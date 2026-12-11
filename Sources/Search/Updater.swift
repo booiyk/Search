@@ -50,6 +50,9 @@ final class Updater: ObservableObject {
         #endif
     }()
 
+    /// agebrowser: update checks are off (the feed belongs to Office Commun).
+    static let enabled = false
+
     static var overridden: Bool {
         Store.testing && ProcessInfo.processInfo.environment["SEARCH_FEED"] != nil
     }
@@ -180,6 +183,7 @@ final class Updater: ObservableObject {
     /// names, or nil when this is the latest; what becomes of it after that
     /// is said through the line handed to `checkIfDue`.
     func check(byHand: Bool = false, then done: @escaping (Release?) -> Void) {
+        guard Updater.enabled else { done(nil); return }
         guard !checking else { return }
         checking = true
         Task { [weak self] in
