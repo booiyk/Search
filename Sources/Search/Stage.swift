@@ -67,6 +67,11 @@ struct Page: View {
                     .id(ObjectIdentifier(document))
                     .clipShape(Metrics.cardOutline(corner, squareTop: squareTop))
             }
+            if let terminal = tab.terminal {
+                TerminalTabView(session: terminal)
+                    .id(ObjectIdentifier(terminal))
+                    .clipShape(Metrics.cardOutline(corner, squareTop: squareTop))
+            }
 
             // In a stack of its own, so that going to another tab takes the
             // picture off at once: the stage is one Page from tab to tab
