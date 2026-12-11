@@ -17,7 +17,7 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
         super.init()
         view.processDelegate = self
         let shell = ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/zsh"
-        view.startProcess(executable: shell, args: ["-l"])
+        view.startProcess(executable: shell, args: ["-l"], currentDirectory: NSHomeDirectory())
     }
 
     /// Dihentikan saat tab ditutup.
