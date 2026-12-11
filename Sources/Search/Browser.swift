@@ -8748,6 +8748,15 @@ final class Browser: NSObject, ObservableObject {
         prefs.newTabsArePrivate ? newShyTab() : newTab()
     }
 
+    /// agebrowser: tab terminal baru, di baris sidebar seperti tab lain.
+    @discardableResult
+    func newTerminalTab() -> Tab {
+        let tab = newTab()
+        tab.openTerminal()
+        editing = false
+        return tab
+    }
+
     /// ⌘N's window with New tabs are private: a private tab in front, and
     /// the empty regular tab it opened with gone.
     func beginPrivate() {
