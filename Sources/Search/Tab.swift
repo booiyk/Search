@@ -703,6 +703,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     /// The letter a pinned tab is reduced to, and what a tab shows in place of
     /// an icon it doesn't have yet.
     var monogram: String {
+        if terminal != nil { return "›" }
         if let page { return String(page.title.prefix(1)) }
         // A file on this Mac has no host: its name's first letter.
         if let address, address.isFileURL {
@@ -714,6 +715,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     }
 
     func adoptIcon() {
+        if terminal != nil { return }
         // Its own page's, while it is on that page: not the one another tab
         // of the site just drew.
         if page == nil, keepsLiveIcon() { return }
@@ -1357,13 +1359,28 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
 
     /// A tab that has never been anywhere shows the address field instead of a
     /// page. It still owns a web view — built now, warm by the time it's needed.
-    var isBlank: Bool { address == nil && page == nil }
+    var isBlank: Bool { address == nil && page == nil && terminal == nil }
     /// A tab with a web page — loaded, on its way or asleep — as opposed to
     /// an empty one or one of Search's own pages.
     var isWeb: Bool { address != nil && !showsMarkdown }
 
     @Published private(set) var markdown: MarkdownDocument?
     private(set) var showsMarkdown = false
+
+    /// agebrowser: sesi terminal yang hidup di tab ini (lihat TerminalSession.swift).
+    @Published private(set) var terminal: TerminalSession?
+    private var terminalWatch: AnyCancellable?
+
+    /// Mengubah tab kosong ini menjadi terminal. Jawab false kalau tab sudah berisi sesuatu.
+    @discardableResult
+    func openTerminal() -> Bool {
+        guard terminal == nil, address == nil, page == nil, markdown == nil, built == nil else { return false }
+        let session = TerminalSession()
+        terminalWatch = session.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+        terminal = session
+        icon = NSImage(systemSymbolName: "terminal", accessibilityDescription: "Terminal")
+        return true
+    }
     // Retain native selection and undo when SwiftUI takes the editor off stage.
     var markdownEditor: MarkdownEditor?
     // Entries beyond the live WebKit list, when a native document splits it.
@@ -1519,6 +1536,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     /// can't find your way back to.
     var label: String {
         if let name, !name.isEmpty { return name }
+        if let terminal { return terminal.title.isEmpty ? "Terminal" : terminal.title }
         if let page { return page.title }
         if atPinnedPage, let pinTitle, !pinTitle.isEmpty { return pinTitle }
         if popup, let host = address?.host(), !host.isEmpty {
@@ -2621,7 +2639,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     /// Back still going back. What was typed and not sent is the one thing
     /// that can't come back, which is why the browser asks `unsaved` first.
     func sleep(picture: Data?, showingConfirmation: Bool = false) {
-        guard markdown == nil else { return }
+        guard markdown == nil, terminal == nil else { return }
         guard let url = address, let built else { return }
         memory = built.interactionState
         // A private tab's stays in memory: nothing of one is written down.
@@ -2673,7 +2691,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
 
     /// A document without hand-edited fields (including a PDF or image) has nothing to ask.
     func unsaved(_ done: @escaping (Bool) -> Void) {
-        if let markdown { done(markdown.isDirty) } else { PageDrafts.unsaved(in: built, done) }
+        if terminal != nil { done(false) } else if let markdown { done(markdown.isDirty) } else { PageDrafts.unsaved(in: built, done) }
     }
 
     /// The page as it looks right now, compressed. Drawn by the page's own
@@ -3209,6 +3227,9 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
                 browser.keepMarkdown(markdown, editor: editor, shy: wasPrivate)
             }
         }
+        terminal?.terminate()
+        terminal = nil
+        terminalWatch = nil
         if showsMarkdown { showsMarkdown = false; markdown = nil; markdownEditor = nil }
         clearMarkdownHistory()
         TidyTitles.closed(self)
