@@ -69,6 +69,8 @@ struct Page: View {
             }
             if let terminal = tab.terminal {
                 TerminalTabView(session: terminal)
+                    .padding(EdgeInsets(top: 10, leading: 12, bottom: 6, trailing: 8))
+                    .background(Color.black)
                     .id(ObjectIdentifier(terminal))
                     .clipShape(Metrics.cardOutline(corner, squareTop: squareTop))
             }
