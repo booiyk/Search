@@ -626,6 +626,8 @@ private struct QuitAndHelp: Commands {
             ))
             .shortcut("view.alwaysOnTop")
             .disabled(browser.fullScreen)
+            Divider()
+            Button("New Terminal") { TerminalWindow.openNew() }
         }
         CommandGroup(replacing: .appTermination) {
             Button("Quit Search") {
