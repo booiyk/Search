@@ -294,6 +294,8 @@ struct Omnibox: View {
                         symbol("return")
                     case .command(.openTerminal):
                         symbol("terminal")
+                    case .command(.openCanvas):
+                        symbol("square.grid.2x2")
                     case .command:
                         symbol("command")
                     case .searched:

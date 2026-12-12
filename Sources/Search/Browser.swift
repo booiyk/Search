@@ -10148,7 +10148,7 @@ final class Browser: NSObject, ObservableObject {
         }
 
         guard !typed.trimmingCharacters(in: .whitespaces).isEmpty else {
-            offers = launching ? [.command(.openBlankTab), .command(.openTerminal)] : []
+            offers = launching ? [.command(.openBlankTab), .command(.openTerminal), .command(.openCanvas)] : []
             if launching, prefs.recentInNewTab { offers += recentPlaces() }
             ending = nil
             picked = launching ? 0 : nil
@@ -10606,6 +10606,19 @@ final class Browser: NSObject, ObservableObject {
         }
     }
 
+    /// agebrowser: "Open Canvas" di daftar saran New tab. Kanvas yang sudah
+    /// terbuka di sebuah tab tidak dibuka dua kali, tab itu yang dipilih.
+    func openCanvasFromMenu() {
+        if let existing = tabs.first(where: { $0.canvas != nil }) {
+            editing = false
+            select(existing, taking: true)
+            return
+        }
+        let tab = newTab()
+        tab.openCanvas()
+        editing = false
+    }
+
     /// agebrowser: "Open Terminal" di daftar saran New tab.
     func openTerminalFromMenu() {
         if let group = launchGroup {
@@ -10780,7 +10793,7 @@ final class Browser: NSObject, ObservableObject {
         // Return goes where it always went.
         let chosen = (picked.flatMap { offers.indices.contains($0) ? offers[$0] : nil }) ?? offers.first
         if case .command(let command) = chosen?.kind {
-            if command == .openBlankTab || command == .openTerminal, aside { return }
+            if command == .openBlankTab || command == .openTerminal || command == .openCanvas, aside { return }
             command.run(on: self)
             editing = false
             typed = ""

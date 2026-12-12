@@ -74,6 +74,12 @@ struct Page: View {
                     .id(ObjectIdentifier(terminal))
                     .clipShape(Metrics.cardOutline(corner, squareTop: squareTop))
             }
+            if let canvas = tab.canvas {
+                CanvasTabView(session: canvas)
+                    .background(Color(white: 0.07))
+                    .id(ObjectIdentifier(canvas))
+                    .clipShape(Metrics.cardOutline(corner, squareTop: squareTop))
+            }
 
             // In a stack of its own, so that going to another tab takes the
             // picture off at once: the stage is one Page from tab to tab

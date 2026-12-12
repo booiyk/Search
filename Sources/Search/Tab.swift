@@ -704,6 +704,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     /// an icon it doesn't have yet.
     var monogram: String {
         if terminal != nil { return "›" }
+        if canvas != nil { return "▦" }
         if let page { return String(page.title.prefix(1)) }
         // A file on this Mac has no host: its name's first letter.
         if let address, address.isFileURL {
@@ -715,7 +716,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     }
 
     func adoptIcon() {
-        if terminal != nil { return }
+        if terminal != nil || canvas != nil { return }
         // Its own page's, while it is on that page: not the one another tab
         // of the site just drew.
         if page == nil, keepsLiveIcon() { return }
@@ -1359,7 +1360,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
 
     /// A tab that has never been anywhere shows the address field instead of a
     /// page. It still owns a web view — built now, warm by the time it's needed.
-    var isBlank: Bool { address == nil && page == nil && terminal == nil }
+    var isBlank: Bool { address == nil && page == nil && terminal == nil && canvas == nil }
     /// A tab with a web page — loaded, on its way or asleep — as opposed to
     /// an empty one or one of Search's own pages.
     var isWeb: Bool { address != nil && !showsMarkdown }
@@ -1370,6 +1371,20 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     /// agebrowser: sesi terminal yang hidup di tab ini (lihat TerminalSession.swift).
     @Published private(set) var terminal: TerminalSession?
     private var terminalWatch: AnyCancellable?
+
+    /// agebrowser: kanvas yang hidup di tab ini (lihat CanvasSession.swift).
+    @Published private(set) var canvas: CanvasSession?
+
+    /// Mengubah tab kosong ini menjadi kanvas. `id` yang sama membuka kanvas yang sama.
+    @discardableResult
+    func openCanvas(id: String = "utama") -> Bool {
+        guard canvas == nil, terminal == nil, address == nil, page == nil, markdown == nil else { return false }
+        if built != nil { discard(closing: true) }
+        draft = ""
+        canvas = CanvasSession(id: id)
+        icon = NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: "Canvas")
+        return true
+    }
 
     /// Mengubah tab kosong ini menjadi terminal. Jawab false kalau tab sudah berisi sesuatu.
     @discardableResult
@@ -1540,6 +1555,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     var label: String {
         if let name, !name.isEmpty { return name }
         if let terminal { return terminal.title.isEmpty ? "Terminal" : terminal.title }
+        if canvas != nil { return "Canvas" }
         if let page { return page.title }
         if atPinnedPage, let pinTitle, !pinTitle.isEmpty { return pinTitle }
         if popup, let host = address?.host(), !host.isEmpty {
@@ -2642,7 +2658,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     /// Back still going back. What was typed and not sent is the one thing
     /// that can't come back, which is why the browser asks `unsaved` first.
     func sleep(picture: Data?, showingConfirmation: Bool = false) {
-        guard markdown == nil, terminal == nil else { return }
+        guard markdown == nil, terminal == nil, canvas == nil else { return }
         guard let url = address, let built else { return }
         memory = built.interactionState
         // A private tab's stays in memory: nothing of one is written down.
@@ -2694,7 +2710,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
 
     /// A document without hand-edited fields (including a PDF or image) has nothing to ask.
     func unsaved(_ done: @escaping (Bool) -> Void) {
-        if terminal != nil { done(false) } else if let markdown { done(markdown.isDirty) } else { PageDrafts.unsaved(in: built, done) }
+        if terminal != nil || canvas != nil { done(false) } else if let markdown { done(markdown.isDirty) } else { PageDrafts.unsaved(in: built, done) }
     }
 
     /// The page as it looks right now, compressed. Drawn by the page's own
@@ -3233,6 +3249,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
         terminal?.terminate()
         terminal = nil
         terminalWatch = nil
+        canvas = nil
         if showsMarkdown { showsMarkdown = false; markdown = nil; markdownEditor = nil }
         clearMarkdownHistory()
         TidyTitles.closed(self)

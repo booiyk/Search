@@ -19,6 +19,7 @@ enum AddressCommand: Equatable {
     case newTab
     case openBlankTab
     case openTerminal
+    case openCanvas
     case newPrivateTab
     case newSpace
     case bookmarks
@@ -33,7 +34,7 @@ enum AddressCommand: Equatable {
 
     /// The words, which run on Return when typed whole.
     static let allCases: [AddressCommand] = [
-        .settings, .newTab, .newPrivateTab, .newSpace, .bookmarks, .history, .downloads, .passwords, .toggleSidebar, .openTerminal,
+        .settings, .newTab, .newPrivateTab, .newSpace, .bookmarks, .history, .downloads, .passwords, .toggleSidebar, .openTerminal, .openCanvas,
     ]
 
     /// What you'd type to reach it. The first is what the list shows.
@@ -43,6 +44,7 @@ enum AddressCommand: Equatable {
         case .newTab: return ["new tab"]
         case .openBlankTab: return ["open blank tab"]
         case .openTerminal: return ["open terminal", "new terminal"]
+        case .openCanvas: return ["open canvas", "new canvas"]
         case .newPrivateTab: return ["new private tab", "private tab"]
         case .newSpace: return ["new space"]
         case .bookmarks: return ["bookmarks"]
@@ -74,7 +76,7 @@ enum AddressCommand: Equatable {
         case .passwords: return "app.passwords"
         case .toggleSidebar: return "view.sidebar"
         case .menu(let id): return id
-        case .openBlankTab, .openTerminal, .newSpace, .page: return nil
+        case .openBlankTab, .openTerminal, .openCanvas, .newSpace, .page: return nil
         }
     }
 
@@ -97,6 +99,7 @@ enum AddressCommand: Equatable {
         case .newTab: browser.newTabByHand()
         case .openBlankTab: browser.openBlankTabFromMenu()
         case .openTerminal: browser.openTerminalFromMenu()
+        case .openCanvas: browser.openCanvasFromMenu()
         case .newPrivateTab: browser.newShyTab()
         case .newSpace: browser.askForSpace()
         case .bookmarks: browser.bookmarking = true
