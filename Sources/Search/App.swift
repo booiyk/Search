@@ -652,7 +652,9 @@ private struct MenuLine: View {
     let url: URL
 
     var body: some View {
-        if let icon = Favicons.shared.cached(for: url) {
+        if url.scheme == "x-terminal" {
+            Label(title, systemImage: "terminal")
+        } else if let icon = Favicons.shared.cached(for: url) {
             Label {
                 Text(title)
             } icon: {

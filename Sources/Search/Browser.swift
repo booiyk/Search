@@ -7001,7 +7001,12 @@ final class Browser: NSObject, ObservableObject {
             tab.groupID = group.id
             regrouped = regrouped || group.back
             tab.muted = ghost.muted
-            tab.restore(url: ghost.url, title: ghost.title, name: ghost.name, state: ghost.keepsake?.state)
+            if ghost.url.scheme == "x-terminal", let session = ghost.url.host {
+                tab.name = ghost.name
+                _ = tab.openTerminal(session: session)
+            } else {
+                tab.restore(url: ghost.url, title: ghost.title, name: ghost.name, state: ghost.keepsake?.state)
+            }
             tabs.insert(tab, at: safeInsertionIndex(ghost.index))
             if let was = ghost.was { back[was] = tab }
             if ghost.front { front = tab }
@@ -7067,14 +7072,22 @@ final class Browser: NSObject, ObservableObject {
         // With its history, the tab wakes as one that slept: the page it
         // was on, Back and Forward, its place on the page. Without (a page
         // still arriving when it closed), from its address.
-        if let keepsake = ghost.keepsake {
+        let terminalSession = ghost.url.scheme == "x-terminal"
+            ? ghost.url.host : nil
+
+        if let terminalSession {
+            _ = tab.openTerminal(session: terminalSession)
+        } else if let keepsake = ghost.keepsake {
             tab.restore(url: ghost.url, title: ghost.title, name: ghost.name, state: keepsake.state)
         } else {
             tab.go(to: ghost.url)
         }
+
         // Pair it while it still sleeps, so it wakes with its history.
         restoreSplit(of: tab, from: ghost)
-        _ = tab.wake()
+        if terminalSession == nil {
+            _ = tab.wake()
+        }
     }
 
     /// Back into its split beside the page it was beside, while that page
@@ -7107,14 +7120,17 @@ final class Browser: NSObject, ObservableObject {
         // Search's own pages have no address, only their search:// one: kept
         // by that, so ⇧⌘T after closing History brings History back rather
         // than the tab closed before it.
-        guard !tab.shy, let url = tab.address ?? tab.page?.url else { return }
+        guard !tab.shy,
+              let url = tab.terminal.flatMap({ URL(string: "x-terminal://\($0.name)") })
+                  ?? tab.address ?? tab.page?.url
+        else { return }
         // The last tab takes its group with it. Keep the group for ⇧⌘T,
         // whether this is a single close or the last tab of a bulk close.
         if let id = group(of: tab), tabs(in: id).count == 1,
            let at = tabGroups.firstIndex(where: { $0.id == id }) {
             closedGroups[id] = (tabGroups[at], at)
         }
-        ghosts.append(Ghost(url: url, title: tab.title, index: index, groupID: tab.groupID,
+        ghosts.append(Ghost(url: url, title: tab.terminal == nil ? tab.title : tab.label, index: index, groupID: tab.groupID,
                             partner: partner, onLeft: onLeft, was: tab.id, batch: batching?.id,
                             kind: batching?.kind ?? .clear, muted: tab.muted,
                             keepsake: tab.keepsake.map(Keepsake.init), name: tab.name))
