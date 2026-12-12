@@ -393,7 +393,7 @@ struct SettingsPanel: View {
                     Image(systemName: page.icon)
                         .font(.system(size: 12, weight: .medium))
                         .frame(width: 16)
-                    Text(page.title)
+                    Text(AppLocalization.text(page.title))
                         .font(.system(size: 13, weight: on ? .medium : .regular))
                     Spacer(minLength: 0)
                     if dot, count == nil {
@@ -438,7 +438,7 @@ struct SettingsPanel: View {
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(Palette.ink)
                 }
-                Text(searching ? "Settings matching “\(query.trimmingCharacters(in: .whitespaces))”" : page.title)
+                Text(searching ? String(format: AppLocalization.text("Settings matching “%@”"), query.trimmingCharacters(in: .whitespaces)) : AppLocalization.text(page.title))
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(1)
@@ -572,7 +572,7 @@ struct SettingsPanel: View {
 
     private func groups(of page: Page) -> some View {
         ForEach(SettingsIndex.groups(of: page).filter { !SettingsIndex.items(in: $0.id).isEmpty }) { group in
-            GroupBlock(title: group.title, icon: group.icon) {
+            GroupBlock(title: AppLocalization.text(group.title), icon: group.icon) {
                 Card { rows(SettingsIndex.items(in: group.id).filter(shown), searched: false) }
             }
         }
@@ -1817,7 +1817,7 @@ struct GroupBlock<Content: View>: View {
             HStack(spacing: 6) {
                 Image(systemName: icon)
                     .font(.system(size: 10.5, weight: .semibold))
-                Text(title.uppercased())
+                Text(AppLocalization.text(title).uppercased())
                     .font(.system(size: 10.5, weight: .semibold))
                     .tracking(0.5)
             }
@@ -1892,7 +1892,7 @@ struct SettingRow<Control: View>: View {
                     .background(Palette.wash, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 5) {
-                        Text(title)
+                        Text(AppLocalization.text(title))
                             .font(.system(size: 13))
                             .foregroundStyle(Palette.ink)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1904,19 +1904,19 @@ struct SettingRow<Control: View>: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .help(more ?? "")
+                            .help(AppLocalization.text(more ?? ""))
                             .accessibilityLabel("More about \(title)")
                         }
                     }
                     if !detail.isEmpty {
-                        Text(detail)
+                        Text(AppLocalization.text(detail))
                             .font(.system(size: 11.5))
                             .foregroundStyle(Palette.muted)
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if open, let more {
-                        Text(more)
+                        Text(AppLocalization.text(more))
                             .font(.system(size: 11.5))
                             .foregroundStyle(Palette.muted)
                             .fixedSize(horizontal: false, vertical: true)

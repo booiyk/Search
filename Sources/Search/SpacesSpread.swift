@@ -878,8 +878,6 @@ private struct SpreadPagePanel: View {
     var body: some View {
         content
             .environment(\.asTab, true)
-            // In English, as the words are (InternalPageView).
-            .environment(\.locale, Locale(languageCode: .english, languageRegion: Locale.current.region))
             // Its own state for each: Bookmarks' search doesn't follow you
             // into Downloads.
             .id(place)

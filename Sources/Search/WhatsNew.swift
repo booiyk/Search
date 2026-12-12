@@ -1398,11 +1398,11 @@ struct WhatsNewCard: View {
     private var showsOptIn: Bool { (optInForced ?? offering ?? OptIn.cardOffers()) && (optInForced != nil || reach.online) }
 
     var body: some View {
-        Plate(Self.title, width: 420, close: close) {
+        Plate(AppLocalization.text(Self.title), width: 420, close: close) {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Self.lines, id: \.self) { line in
-                        Text(line)
+                        Text(AppLocalization.text(line))
                             .font(.system(size: 13))
                             .foregroundStyle(Palette.muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1415,13 +1415,13 @@ struct WhatsNewCard: View {
         } foot: {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
-                    Button("See what changed", action: settings)
+                    Button(AppLocalization.text("See what changed"), action: settings)
                         .buttonStyle(.plain)
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
-                        .accessibilityLabel("See what changed, in Settings")
+                        .accessibilityLabel(AppLocalization.text("See what changed, in Settings"))
                     Spacer()
-                    Pill("Close", filled: true, action: close)
+                    Pill(AppLocalization.text("Close"), filled: true, action: close)
                         .keyboardShortcut(.defaultAction)
                         .accessibilityLabel("Close")
                 }
@@ -1429,15 +1429,15 @@ struct WhatsNewCard: View {
                     HStack(spacing: 6) {
                         Image(systemName: prefs.updateNote ? "square" : "checkmark.square.fill")
                             .font(.system(size: 12))
-                        Text(Self.stopLabel)
+                        Text(AppLocalization.text(Self.stopLabel))
                             .font(.system(size: 11.5))
                     }
                     .foregroundStyle(Palette.muted)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Self.stopLabel)
-                .accessibilityValue(prefs.updateNote ? "off" : "on")
+                .accessibilityLabel(AppLocalization.text(Self.stopLabel))
+                .accessibilityValue(AppLocalization.text(prefs.updateNote ? "off" : "on"))
                 .accessibilityAddTraits(.isButton)
             }
         }
@@ -1465,10 +1465,10 @@ struct HighlightList: View {
                         .frame(width: 22, height: 22)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(item.title)
+                        Text(AppLocalization.text(item.title))
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Palette.ink)
-                        Text(item.text)
+                        Text(AppLocalization.text(item.text))
                             .font(.system(size: 12))
                             .foregroundStyle(Palette.muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1476,7 +1476,7 @@ struct HighlightList: View {
                     Spacer(minLength: 0)
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(item.title). \(item.text)")
+                .accessibilityLabel("\(AppLocalization.text(item.title)). \(AppLocalization.text(item.text))")
             }
         }
     }
@@ -1487,7 +1487,7 @@ struct ReleaseNotesPanel: View {
     let close: () -> Void
 
     var body: some View {
-        Plate("What's New", width: 560, close: close) {
+        Plate(AppLocalization.text("What's New"), width: 560, close: close) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     ForEach(WhatsNew.notes, id: \.version) { note in
@@ -1508,12 +1508,12 @@ struct ReleaseNotesPanel: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Palette.ink)
                 if !note.date.isEmpty {
-                    Text(note.date)
+                    Text(AppLocalization.text(note.date))
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.faint)
                 }
             }
-            Text(note.headline)
+            Text(AppLocalization.text(note.headline))
                 .font(.system(size: 13))
                 .foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1527,13 +1527,13 @@ struct ReleaseNotesPanel: View {
     private func list(_ title: String, _ lines: [String]) -> some View {
         if !lines.isEmpty {
             VStack(alignment: .leading, spacing: 5) {
-                Text(title)
+                Text(AppLocalization.text(title))
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(Palette.muted)
                 ForEach(lines, id: \.self) { line in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text("•").foregroundStyle(Palette.faint)
-                        Text(line)
+                        Text(AppLocalization.text(line))
                             .foregroundStyle(Palette.ink)
                             .fixedSize(horizontal: false, vertical: true)
                     }

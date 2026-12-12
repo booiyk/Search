@@ -1,0 +1,9 @@
+"CFBundleDisplayName" = "x";
+"CFBundleName" = "x";
+"NSLocalNetworkUsageDescription" = "x menggunakan jaringan lokal untuk membuka halaman pada perangkat dan server di rumah atau kantor Anda, seperti alamat .local.";
+"NSCameraUsageDescription" = "Situs web yang Anda kunjungi dapat meminta akses ke kamera. x akan meminta izin saat pertama kali situs melakukannya.";
+"NSMicrophoneUsageDescription" = "Situs web yang Anda kunjungi dapat meminta akses ke mikrofon. x akan meminta izin saat pertama kali situs melakukannya.";
+"NSLocationUsageDescription" = "Situs web yang Anda kunjungi dapat meminta lokasi Anda. x akan meminta izin sesuai pengaturan privasi.";
+"NSLocationWhenInUseUsageDescription" = "Situs web yang Anda kunjungi dapat meminta lokasi Anda. x akan meminta izin sesuai pengaturan privasi.";
+"NSDownloadsFolderUsageDescription" = "File yang Anda unduh disimpan di folder Unduhan.";
+"NSContactsUsageDescription" = "x menggunakan informasi kartu kontak Anda untuk mengisi formulir setelah Anda memilihnya.";

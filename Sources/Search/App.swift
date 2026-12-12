@@ -628,7 +628,6 @@ private struct QuitAndHelp: Commands {
             .disabled(browser.fullScreen)
             Divider()
             Button("New Terminal") { browser.newTerminalTab() }
-            Button("New Terminal Window") { TerminalWindow.openNew() }
         }
         CommandGroup(replacing: .appTermination) {
             Button("Quit x") {
@@ -2776,6 +2775,7 @@ struct SceneRoot: View {
 
     var body: some View {
         Slot(slot: slot)
+            .environment(\.locale, Locale(identifier: "id"))
             .ignoresSafeArea()
             .frame(minWidth: 640, minHeight: 420)
             .onAppear { Browsers.restoreOnce() }
