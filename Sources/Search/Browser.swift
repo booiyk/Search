@@ -3519,6 +3519,76 @@ final class Browser: NSObject, ObservableObject {
 
     /// The bulk close under way, whose tabs are remembered
     /// together (see closingTogether).
+    private struct SavedTerminalGhost: Codable, Sendable {
+        let session: String
+        let title: String
+        let name: String?
+        let index: Int
+        let groupID: UUID?
+        let at: Date
+        let batch: UUID?
+        let front: Bool
+        let muted: Bool
+    }
+
+    private var terminalGhostsFile: URL {
+        Store.file("recently-closed-terminals-\(profileID.uuidString)-\(record.id.uuidString).json")
+    }
+
+    private func restoreTerminalGhosts() {
+        guard !privateWindow, !websitePopup,
+              let data = try? Data(contentsOf: terminalGhostsFile),
+              let saved = try? JSONDecoder().decode([SavedTerminalGhost].self, from: data)
+        else { return }
+
+        ghosts.append(contentsOf: saved.compactMap { item in
+            guard !item.session.isEmpty,
+                  let url = URL(string: "x-terminal://\(item.session)"),
+                  url.host == item.session
+            else { return nil }
+
+            return Ghost(
+                url: url,
+                title: item.title,
+                index: item.index,
+                groupID: item.groupID,
+                at: item.at,
+                batch: item.batch,
+                front: item.front,
+                muted: item.muted,
+                name: item.name
+            )
+        })
+    }
+
+    private func saveTerminalGhosts() {
+        guard !privateWindow, !websitePopup else { return }
+
+        let saved = ghosts.compactMap { ghost -> SavedTerminalGhost? in
+            guard ghost.url.scheme == "x-terminal",
+                  let session = ghost.url.host,
+                  !session.isEmpty
+            else { return nil }
+
+            return SavedTerminalGhost(
+                session: session,
+                title: ghost.title,
+                name: ghost.name,
+                index: ghost.index,
+                groupID: ghost.groupID,
+                at: ghost.at,
+                batch: ghost.batch,
+                front: ghost.front,
+                muted: ghost.muted
+            )
+        }
+
+        let file = terminalGhostsFile
+        Disk.write(file) {
+            try? JSONEncoder().encode(saved)
+        }
+    }
+
     private var batching: (id: UUID, kind: CloseKind)?
     /// The last Clear, and the empty tab it left in front: an undo takes
     /// that tab away again while it is still empty.
@@ -3809,6 +3879,9 @@ final class Browser: NSObject, ObservableObject {
             : { let home = Profiles.shared.profile(profile).home
                 return loaded.contains { $0.id == home } ? home : loaded.first?.id ?? home }()
         super.init()
+        if record == nil, let savedID = Browsers.read().first?.id {
+            self.record.id = savedID
+        }
         let first = !Browser.booted
         Browser.booted = true
         // The session files of a profile are its oldest window's: the first
@@ -3978,6 +4051,7 @@ final class Browser: NSObject, ObservableObject {
             }
         }
         restoreSession()
+        restoreTerminalGhosts()
         // The open tabs every window lists, a turn from now: by then a
         // window made for an extension's pop-up is known to be one, and has
         // none of them (see joinTwins).
@@ -7036,6 +7110,7 @@ final class Browser: NSObject, ObservableObject {
         // made after it, undone first, leaves the Clear's still to undo.
         if lastClear?.batch == batch { lastClear = nil }
         rememberSession()
+        saveTerminalGhosts()
     }
 
     /// One tab or bulk close, from the History menu.
@@ -7045,6 +7120,7 @@ final class Browser: NSObject, ObservableObject {
             return
         }
         ghosts.removeAll { $0.id == ghost.id }
+        saveTerminalGhosts()
         // Keep one tab of each kind of Search page. If the page is already
         // open, reopening still goes there without moving the open tab.
         if let own = InternalPage(url: ghost.url) {
@@ -7156,6 +7232,7 @@ final class Browser: NSObject, ObservableObject {
             if let batch = oldest.batch { ghosts.removeAll { $0.batch == batch } } else { ghosts.removeFirst() }
         }
         closedGroups = closedGroups.filter { id, _ in ghosts.contains { $0.groupID == id } }
+        saveTerminalGhosts()
     }
 
     /// Recently Closed is a list of where you have been, too: cleared with
@@ -7172,6 +7249,7 @@ final class Browser: NSObject, ObservableObject {
             Browser.lastClose = nil
         }
         closedGroups = closedGroups.filter { id, _ in ghosts.contains { $0.groupID == id } }
+        saveTerminalGhosts()
     }
 
     /// Dragged from one place in the row to another.
