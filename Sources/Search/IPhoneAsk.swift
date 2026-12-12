@@ -56,7 +56,7 @@ enum IPhoneAsk {
     /// Whether any place offers it: until the iPhone beta was asked for
     /// from any place, or "Not now" was pressed in one.
     static func open(_ store: UserDefaults = Store.settings) -> Bool {
-        on && !OptIn.askedBeta(store) && !store.bool(forKey: dismissedKey)
+        false
     }
 
     static func dismiss(_ store: UserDefaults = Store.settings) {
@@ -79,7 +79,7 @@ enum IPhoneAsk {
     /// Whether this window's blank tab draws the line: the tab in front is
     /// blank, nothing is typed, and no list stands where it would go.
     @MainActor static func newTabShows(in browser: Browser, store: UserDefaults = Store.settings) -> Bool {
-        on && browser.active?.isBlank == true && browser.typing.typed.isEmpty
+        false && browser.active?.isBlank == true && browser.typing.typed.isEmpty
             && !browser.prefs.recentInNewTab && onNewTab(store)
     }
 }

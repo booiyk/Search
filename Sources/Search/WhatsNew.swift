@@ -484,11 +484,12 @@ enum WhatsNew {
     }
 
     /// This version's card, when it has one.
-    static var current: Release? { releases.first { $0.version == Updater.version } }
+    static let enabled = false  // x: no release card, Office Commun's notes are not ours
+    static var current: Release? { enabled ? releases.first { $0.version == Updater.version } : nil }
 
     /// What Settings › What's New shows: this version's release, or the
     /// newest one before it (a build between releases).
-    static var latest: Release? { latest(for: Updater.version) }
+    static var latest: Release? { enabled ? latest(for: Updater.version) : nil }
 
     static func latest(for version: String) -> Release? {
         releases.first { !older(version, than: $0.version) } ?? releases.first
@@ -564,7 +565,7 @@ enum WhatsNew {
     /// dot, but nothing is shown.
     @MainActor static func due(prefs: Preferences, welcoming: Bool, store: UserDefaults = Store.settings,
                                release: Release? = WhatsNew.current, testing: Bool = Store.testing) -> Bool {
-        guard let current = release, !testing else { return false }
+        guard enabled, let current = release, !testing else { return false }
         if welcoming {
             store.set(current.version, forKey: seenKey)
             return false
