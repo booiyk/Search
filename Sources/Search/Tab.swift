@@ -1388,12 +1388,12 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
 
     /// Mengubah tab kosong ini menjadi terminal. Jawab false kalau tab sudah berisi sesuatu.
     @discardableResult
-    func openTerminal(session name: String? = nil) -> Bool {
+    func openTerminal(session name: String? = nil, directory: String? = nil, command: String? = nil, title: String? = nil) -> Bool {
         guard terminal == nil, address == nil, page == nil, markdown == nil else { return false }
         // Tab kosong kadang sudah punya web view yang dibuat lebih awal: dilepas dulu.
         if built != nil { discard(closing: true) }
         draft = ""
-        let session = TerminalSession(name: name)
+        let session = TerminalSession(name: name, directory: directory, command: command, title: title)
         terminalWatch = session.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         terminal = session
         icon = NSImage(systemSymbolName: "terminal", accessibilityDescription: "Terminal")

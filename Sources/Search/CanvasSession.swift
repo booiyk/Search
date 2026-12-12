@@ -92,6 +92,8 @@ final class CanvasSession: ObservableObject {
 
 struct CanvasTabView: View {
     @ObservedObject var session: CanvasSession
+    /// Dipanggil saat sebuah folder diminta menjalankan agen: folder, perintah, judul tab.
+    var onLaunch: (String, String, String) -> Void = { _, _, _ in }
 
     var body: some View {
         GeometryReader { proxy in
@@ -113,7 +115,8 @@ struct CanvasTabView: View {
                         move: { session.move(node.id, to: $0) },
                         commit: { session.save() },
                         toggle: { session.toggleConnection(node.id) },
-                        remove: { session.remove(node.id) }
+                        remove: { session.remove(node.id) },
+                        launch: { command, label in onLaunch(node.path, command, label) }
                     )
                     .position(x: center.x + node.x, y: center.y + node.y)
                 }
@@ -164,6 +167,7 @@ private struct FolderBox: View {
     let commit: () -> Void
     let toggle: () -> Void
     let remove: () -> Void
+    let launch: (String, String) -> Void
     @State private var start: CGPoint?
 
     var body: some View {
@@ -198,6 +202,10 @@ private struct FolderBox: View {
                 }
         )
         .contextMenu {
+            Button("Jalankan Codex di sini") { launch("codex", node.name + " · Codex") }
+            Button("Jalankan Claude Code di sini") { launch("claude", node.name + " · Claude") }
+            Button("Jalankan OpenCode di sini") { launch("opencode", node.name + " · OpenCode") }
+            Divider()
             Button(node.connected ? "Putuskan dari agen" : "Sambungkan ke agen", action: toggle)
             Button("Tampilkan di Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: node.path)])

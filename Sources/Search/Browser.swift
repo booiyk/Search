@@ -8851,6 +8851,16 @@ final class Browser: NSObject, ObservableObject {
         return tab
     }
 
+    /// agebrowser: tab terminal di sebuah folder yang langsung menjalankan agen
+    /// (dipakai node folder di kanvas).
+    @discardableResult
+    func startAgent(in path: String, command: String, label: String) -> Tab {
+        let tab = newTab()
+        tab.openTerminal(directory: path, command: command, title: label)
+        editing = false
+        return tab
+    }
+
     /// ⌘N's window with New tabs are private: a private tab in front, and
     /// the empty regular tab it opened with gone.
     func beginPrivate() {

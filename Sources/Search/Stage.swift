@@ -75,7 +75,9 @@ struct Page: View {
                     .clipShape(Metrics.cardOutline(corner, squareTop: squareTop))
             }
             if let canvas = tab.canvas {
-                CanvasTabView(session: canvas)
+                CanvasTabView(session: canvas, onLaunch: { path, command, label in
+                    _ = browser?.startAgent(in: path, command: command, label: label)
+                })
                     .background(Color(white: 0.07))
                     .id(ObjectIdentifier(canvas))
                     .clipShape(Metrics.cardOutline(corner, squareTop: squareTop))
