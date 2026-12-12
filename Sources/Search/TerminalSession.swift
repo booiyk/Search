@@ -19,21 +19,36 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
         "/opt/homebrew/bin/tmux", "/usr/local/bin/tmux", "/usr/bin/tmux",
     ].first { FileManager.default.isExecutableFile(atPath: $0) }
 
-    init(name: String? = nil) {
+    /// `directory`: folder awal sesi (bawaan: home). `command`: diketik sekali di
+    /// sesi yang baru dibuat, tidak diulang saat menyambung ke sesi tmux yang
+    /// sudah ada. `title`: judul awal tab.
+    init(name: String? = nil, directory: String? = nil, command: String? = nil, title: String? = nil) {
+        let fresh = name == nil
         let sessionName = name ?? "t-" + UUID().uuidString.prefix(8).lowercased()
         self.name = sessionName
         view = LocalProcessTerminalView(frame: NSRect(x: 0, y: 0, width: 820, height: 520))
         super.init()
+        if let title { self.title = title }
         view.processDelegate = self
+        let start = directory ?? NSHomeDirectory()
+        let typed = fresh ? command : nil
         if let tmux = TerminalSession.tmuxPath {
-            view.startProcess(executable: tmux, args: [
-                "-L", "agebrowser", "new-session", "-A", "-s", sessionName,
+            var args = [
+                "-L", "agebrowser", "new-session", "-A", "-s", sessionName, "-c", start,
                 ";", "set-option", "status", "off",
                 ";", "set-option", "mouse", "on",
-            ], currentDirectory: NSHomeDirectory())
+            ]
+            if let typed, !typed.isEmpty {
+                args += [";", "send-keys", "-l", typed, ";", "send-keys", "Enter"]
+            }
+            view.startProcess(executable: tmux, args: args, currentDirectory: start)
         } else {
             let shell = ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/zsh"
-            view.startProcess(executable: shell, args: ["-l"], currentDirectory: NSHomeDirectory())
+            if let typed, !typed.isEmpty {
+                view.startProcess(executable: shell, args: ["-l", "-i", "-c", typed + "; exec " + shell + " -l"], currentDirectory: start)
+            } else {
+                view.startProcess(executable: shell, args: ["-l"], currentDirectory: start)
+            }
         }
     }
 
