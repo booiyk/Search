@@ -37,12 +37,11 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
         }
     }
 
-    /// Dihentikan saat tab ditutup: shell dan sesi tmux-nya ikut berakhir.
+    /// Dihentikan saat tab ditutup: klien tmux-nya berhenti, sesinya dibiarkan hidup.
     func terminate() {
         guard isRunning else { return }
         isRunning = false
         view.process.terminate()
-        TerminalSession.killSession(name)
     }
 
     nonisolated static func killSession(_ name: String) {
