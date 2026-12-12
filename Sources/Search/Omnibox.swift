@@ -292,6 +292,8 @@ struct Omnibox: View {
                         }
                     case .command(.openBlankTab):
                         symbol("return")
+                    case .command(.openTerminal):
+                        symbol("terminal")
                     case .command:
                         symbol("command")
                     case .searched:

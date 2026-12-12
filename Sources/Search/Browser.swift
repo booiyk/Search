@@ -10044,7 +10044,7 @@ final class Browser: NSObject, ObservableObject {
         }
 
         guard !typed.trimmingCharacters(in: .whitespaces).isEmpty else {
-            offers = launching ? [.command(.openBlankTab)] : []
+            offers = launching ? [.command(.openBlankTab), .command(.openTerminal)] : []
             if launching, prefs.recentInNewTab { offers += recentPlaces() }
             ending = nil
             picked = launching ? 0 : nil
@@ -10502,6 +10502,17 @@ final class Browser: NSObject, ObservableObject {
         }
     }
 
+    /// agebrowser: "Open Terminal" di daftar saran New tab.
+    func openTerminalFromMenu() {
+        if let group = launchGroup {
+            newTab(inGroup: group, allowFloating: false)
+            active?.openTerminal()
+            editing = false
+        } else {
+            newTerminalTab()
+        }
+    }
+
     /// The address bar kept in sight (Settings › Always show the address
     /// bar) is on screen: in the row above the page, which stays with the
     /// column folded away, or at the top of the column or before the tabs
@@ -10665,7 +10676,7 @@ final class Browser: NSObject, ObservableObject {
         // Return goes where it always went.
         let chosen = (picked.flatMap { offers.indices.contains($0) ? offers[$0] : nil }) ?? offers.first
         if case .command(let command) = chosen?.kind {
-            if command == .openBlankTab, aside { return }
+            if command == .openBlankTab || command == .openTerminal, aside { return }
             command.run(on: self)
             editing = false
             typed = ""
