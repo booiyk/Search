@@ -5199,7 +5199,7 @@ final class Browser: NSObject, ObservableObject {
         var indices: [Tab.ID: Int] = [:]
         let liftedIDs = Set(aside.map(\.id))
         for tab in tabs + aside {
-            guard kept(tab), let url = tab.pending ?? tab.address ?? tab.page?.url else { continue }
+            guard kept(tab), let url = tab.terminal.flatMap({ URL(string: "x-terminal://\($0.name)") }) ?? tab.pending ?? tab.address ?? tab.page?.url else { continue }
             if tab.id == id { active = entries.count }
             indices[tab.id] = entries.count
             entries.append(Session.Entry(
@@ -5260,7 +5260,7 @@ final class Browser: NSObject, ObservableObject {
         // code in the address: that is never written down.
         let url = tab.pending ?? tab.address
         return !tab.shy && !tab.bench && tab.held == nil
-            && (url?.scheme?.hasPrefix("http") == true || url?.isFileURL == true || tab.page != nil)
+            && (tab.terminal != nil || url?.scheme?.hasPrefix("http") == true || url?.isFileURL == true || tab.page != nil)
     }
 
     /// Another space's row. Its groups are the ones in its own file, the
@@ -9072,6 +9072,16 @@ final class Browser: NSObject, ObservableObject {
             // An empty page is never written; the first builds of Split View
             // on main wrote one for an empty half.
             guard let saved = URL(string: entry.url), entry.url != "about:blank" else { continue }
+            // agebrowser: a terminal tab is written as x-terminal://<tmux session>.
+            if saved.scheme == "x-terminal", let name = saved.host {
+                let tab = Tab(space: space)
+                prepare(tab)
+                tab.openTerminal(session: name)
+                tab.groupID = groups.contains(where: { $0.id == entry.groupID }) ? entry.groupID : nil
+                row.append(tab)
+                bySavedIndex[savedIndex] = tab
+                continue
+            }
             // A tab still in its small window: written so a quit keeps it,
             // not made a second time while it is open.
             if let lifted = entry.lifted, LittleWindow.holding(lifted) != nil { continue }
