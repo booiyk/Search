@@ -756,6 +756,8 @@ final class ICloudSync: ObservableObject {
     nonisolated static let containerID = "iCloud.com.officecommun.search"
     nonisolated static let zoneName = "Search"
     nonisolated static let recordType = "Item"
+    /// x: iCloud sync is off; the entitlement belongs to Office Commun.
+    nonisolated static let enabled = false
     nonisolated static let onKey = "icloud.sync"
     /// Why sync turned itself off, for the setting's line until it is
     /// turned on again.
@@ -907,7 +909,7 @@ final class ICloudSync: ObservableObject {
 
     /// At launch: carries on if it was on.
     func start() {
-        guard on, available, engine == nil else { return }
+        guard ICloudSync.enabled, on, available, engine == nil else { return }
         if let saved = load() {
             ledger = saved.claimed(by: mac)
             if ledger != saved { save() }
@@ -936,6 +938,7 @@ final class ICloudSync: ObservableObject {
     /// error: Settings says why, as it does for the switch. A later build
     /// that can starts it at launch (`start`).
     func turnOnOrWait() {
+        guard ICloudSync.enabled else { return }
         guard !on else { return }
         if available { turnOn(); return }
         on = true

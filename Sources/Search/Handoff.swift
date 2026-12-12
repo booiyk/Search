@@ -36,10 +36,13 @@ struct Handoff: View {
         if let window { Handoff.offer(prefs.handoff ? tab : nil, in: window) }
     }
 
+    /// x: Handoff is off, so the address of the page in front never leaves this Mac.
+    static let enabled = false
+
     /// Offers the tab's page from this window, or withdraws what was offered
     /// when there is no tab, or nothing that may go.
     static func offer(_ tab: Tab?, in window: NSWindow) {
-        guard let tab, let url = address(of: tab) else {
+        guard Self.enabled, let tab, let url = address(of: tab) else {
             window.userActivity?.invalidate()
             window.userActivity = nil
             return
