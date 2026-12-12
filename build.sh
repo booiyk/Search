@@ -4,7 +4,7 @@
 # fetches.
 #
 #   ./build.sh                 debug-free release build, ad-hoc signed: runs here
-#   SEARCH_DEV=1 ./build.sh    the same as a dev build: yellow icon, named for
+#   SEARCH_DEV=1 ./build.sh    the same as a dev build, named for
 #                              the branch (Search-split-view from
 #                              claude/split-view-4a6927)
 #   SEARCH_DEV=1 SEARCH_FEATURE=name ./build.sh
@@ -57,16 +57,11 @@ case "$ARCH" in
   x86_64) OUT="build/intel"; SUBFOLDER="/intel" ;;
   *) echo "SEARCH_ARCH is arm64 or x86_64, not “$ARCH”" >&2; exit 1 ;;
 esac
-APP="$OUT/Search.app"
-NAME="agebrowser"
-# Asked for with SEARCH_DEV=1, a dev build, on a yellow plate and named for
-# the feature it's built from: "Search-split-view" in the menu bar, the Dock
-# and ⌘Tab, so it's never taken for the installed app beside it, or for the
-# dev build from another worktree. Only the name people see changes. The
-# bundle id stays, so it shares the real app's settings, and so does the
-# folder, build/Search.app, which fresh.sh and the tests open. Not by
-# default: a plain ./build.sh is also the Search people here use every day
-# and the release candidates. What goes in a DMG or a ZIP is never one.
+NAME="x"
+APP="$OUT/$NAME.app"
+# SEARCH_DEV=1 menambahkan nama fitur pada nama tampilan aplikasi.
+# Bundle ID tetap dipakai agar pengaturan dan data pengguna tetap terbaca.
+# Paket aplikasi dibuat di build/x.app; ikon tetap memakai gambar pengguna.
 case "${SEARCH_DEV:-}" in
   0|1) DEV="$SEARCH_DEV" ;;
   "") DEV=0 ;;
@@ -225,41 +220,11 @@ if [ "$CONFIG" = "release" ]; then
   strip -x "$APP/Contents/MacOS/$NAME"
 fi
 
-# The icon, drawn fresh each time — it is thirty lines of Swift, not an asset
-# to keep in step with anything.
-ICONSET="build/AppIcon.iconset"
-ICONDOC="build/AppIcon.icon"
-rm -rf "$ICONSET" "$ICONDOC"
-SEARCH_DEV="$DEV" swift Icon/icon.swift "$ICONSET" "$ICONDOC" > /dev/null
+# Gambar asli pengguna dipakai untuk seluruh ukuran ikon macOS.
+ICONSET="$OUT/AppIcon.iconset"
+swift Icon/icon.swift "$ICONSET" > /dev/null
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 rm -rf "$ICONSET"
-# macOS 26's Dark, Clear and Tinted Dock styles read the icon from an asset
-# catalog compiled from the Icon Composer document; without one the Dock
-# darkens the flat image and the mark goes black on black (#337). actool
-# comes with Xcode 26 — with anything older, or only the command-line tools,
-# the app keeps the .icns alone, as before. Only Assets.car is kept, not
-# actool's own .icns: the one above goes on being the disk image's icon and
-# the fallback. (macOS 14 and 15 show the flat pictures actool puts in
-# Assets.car, drawn from the same document: the same mark, to within a
-# pixel, on a plate with Apple's own corners.) --optimization space keeps
-# those pictures zipped rather than lzfse'd: 666 KB of catalog instead of
-# 800, every style still in it.
-ICONNAME=""
-ICONCAR="build/AppIcon.car"
-rm -rf "$ICONCAR"
-mkdir -p "$ICONCAR"
-# Full paths: actool hands the document to a helper that runs elsewhere, and
-# with "build/…" it finds nothing ("Icon export exited with status 255").
-if xcrun actool "$PWD/$ICONDOC" --compile "$PWD/$ICONCAR" --platform macosx \
-     --minimum-deployment-target "$MINIMUM" --app-icon AppIcon --optimization space \
-     --output-partial-info-plist "$PWD/$ICONCAR/partial.plist" > /dev/null 2>&1 \
-   && [ -f "$ICONCAR/Assets.car" ]; then
-  cp "$ICONCAR/Assets.car" "$APP/Contents/Resources/Assets.car"
-  ICONNAME="<key>CFBundleIconName</key><string>AppIcon</string>"
-else
-  echo "note: actool from Xcode 26 didn't compile the icon — no Dark or Tinted style this time" >&2
-fi
-rm -rf "$ICONCAR" "$ICONDOC"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -274,10 +239,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$BUILD</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
-  $ICONNAME
   <key>LSMinimumSystemVersion</key><string>$MINIMUM</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
-  <key>NSHumanReadableCopyright</key><string>© Office Commun · Search</string>
+  <key>NSHumanReadableCopyright</key><string>© Office Commun · x</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSAppleScriptEnabled</key><true/>
   <key>OSAScriptingDefinition</key><string>Search.sdef</string>
@@ -348,21 +312,21 @@ cat > "$APP/Contents/Info.plist" <<PLIST
        not browsed for, and that list is only for browsing. Chrome lists
        one, _googlecast._tcp, for casting; Safari, part of macOS, needs none. -->
   <key>NSLocalNetworkUsageDescription</key>
-  <string>Search uses the local network to open pages on devices and servers in your home or office, such as .local addresses.</string>
+  <string>x uses the local network to open pages on devices and servers in your home or office, such as .local addresses.</string>
   <!-- A browser is asked for these by the pages it shows, not by itself. macOS
        still wants a sentence to put in its own prompt, and touching the APIs
        without one is a crash rather than a refusal. -->
   <key>NSCameraUsageDescription</key>
-  <string>Websites you visit can ask to use your camera. Search asks you the first time each site does and keeps your answer; Settings › Privacy forgets them.</string>
+  <string>Websites you visit can ask to use your camera. x asks you the first time each site does and keeps your answer; Settings › Privacy forgets them.</string>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Websites you visit can ask to use your microphone. Search asks you the first time each site does and keeps your answer; Settings › Privacy forgets them.</string>
+  <string>Websites you visit can ask to use your microphone. x asks you the first time each site does and keeps your answer; Settings › Privacy forgets them.</string>
   <!-- Location: the first key is the one macOS has always read; the second
        is the one CoreLocation's requestWhenInUseAuthorization documents.
        Same sentence in both. -->
   <key>NSLocationUsageDescription</key>
-  <string>Websites you visit can ask for your location. Search asks you each time a site does, unless you choose Always allow for it; Settings › Privacy forgets those choices.</string>
+  <string>Websites you visit can ask for your location. x asks you each time a site does, unless you choose Always allow for it; Settings › Privacy forgets those choices.</string>
   <key>NSLocationWhenInUseUsageDescription</key>
-  <string>Websites you visit can ask for your location. Search asks you each time a site does, unless you choose Always allow for it; Settings › Privacy forgets those choices.</string>
+  <string>Websites you visit can ask for your location. x asks you each time a site does, unless you choose Always allow for it; Settings › Privacy forgets those choices.</string>
   <key>NSDownloadsFolderUsageDescription</key>
   <string>Files you download are saved to your Downloads folder.</string>
   <!-- Only once you turn on Settings › Passwords › Fill in your contact
@@ -374,7 +338,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 # A dev build's name, as a localised one: under the icon in the Dock, in
 # ⌘Tab and in Finder, macOS shows the bundle's folder name otherwise. The
-# plain names above stay "Search", matching the folder, since a folder named
+# plain names above match the folder, since a folder named
 # otherwise reads to macOS as renamed by hand, and then the folder wins.
 if [ "$DEV" = 1 ]; then
   mkdir -p "$APP/Contents/Resources/en.lproj"

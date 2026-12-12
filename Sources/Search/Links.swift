@@ -50,7 +50,7 @@ final class Links: NSObject, NSApplicationDelegate {
         askingToQuit = true
         defer { askingToQuit = false }
         let alert = NSAlert()
-        alert.messageText = "Quit Search?"
+        alert.messageText = "Quit x?"
         if activeDownloads == 1 {
             alert.informativeText = "A download is still in progress. Quitting now will stop it."
         } else if activeDownloads > 1 {

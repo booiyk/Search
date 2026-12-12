@@ -85,7 +85,7 @@ struct SearchApp: App {
         // shares, and a probe resized for a test once changed the size the
         // real window came back at. The other windows' frames are in
         // windows.json (see Windows.swift).
-        Window("Search", id: Browsers.sceneID) {
+        Window("x", id: Browsers.sceneID) {
             SceneRoot(slot: SceneSlot.shared)
         }
         .windowStyle(.hiddenTitleBar)
@@ -590,7 +590,7 @@ struct SearchApp: App {
             // (About.swift); then Check for Updates…, as in any Mac app, and
             // What's New…, this version's card again (idea 968).
             CommandGroup(replacing: .appInfo) {
-                Button("About Search") { AboutWindow.show() }
+                Button("About x") { AboutWindow.show() }
                 UpdateMenuItem()
                 Button("What's New…") { WhatsNew.showAgain(in: browser) }
                     .disabled(WhatsNew.current == nil)
@@ -631,7 +631,7 @@ private struct QuitAndHelp: Commands {
             Button("New Terminal Window") { TerminalWindow.openNew() }
         }
         CommandGroup(replacing: .appTermination) {
-            Button("Quit Search") {
+            Button("Quit x") {
                 if Links.shouldQuit() { NSApp.terminate(nil) }
             }
             .keyboardShortcut("q", modifiers: .command)
