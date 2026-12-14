@@ -217,7 +217,7 @@ private struct SplitTabHalf: View {
     @State private var memory: String?
 
     private var hovering: Bool { hovered == tab.id }
-    private var title: String { tab.label.isEmpty ? "New Tab" : tab.label }
+    private var title: String { tab.label.isEmpty ? AppLocalization.text("New Tab") : tab.label }
     private var playing: Bool { !nav.loading && (tab.noisy || tab.muted) }
     /// Never in a copy that takes no clicks (the map of every space's rows):
     /// a second field there takes the keys and ends the edit (see SideRow).
@@ -285,7 +285,7 @@ private struct SplitTabHalf: View {
         handled
             .accessibilityElement(children: editing ? .contain : .ignore)
             .accessibilityLabel(title)
-            .accessibilityValue([focused ? "Focused page" : nil, editing ? nil : tab.pullRequestStatus?.label]
+            .accessibilityValue([focused ? AppLocalization.text("Focused page") : nil, editing ? nil : tab.pullRequestStatus?.label]
                 .compactMap { $0 }.joined(separator: ", "))
             .accessibilityHint(interactive ? "Click to focus this page; right-click for tab actions" : "")
             .accessibilityAction(named: "Focus page") { browser.focusPane(tab) }
@@ -293,6 +293,9 @@ private struct SplitTabHalf: View {
             .help(title)
             .tabMemoryTitle(tab, enabled: prefs.showsTabMemory && interactive && !editing && !narrow,
                             hovering: hovering, memory: $memory)
+            // An agent finished in this half while it wasn't watched: it
+            // blinks until the half is picked, as a loose row's does.
+            .modifier(AgentFinishedBlink(unseen: tab.agentFinishedUnseen))
     }
 
     /// The grey's shape: round, but square on the side it shares with the
@@ -357,7 +360,7 @@ private struct SplitTabHalf: View {
                 if interactive && stacked { closeButton }
                 else if interactive && hovering && browser.editingTab == nil {
                     closeButton
-                        .help(first ? "Close the left page" : last ? "Close the right page" : "Close this page")
+                        .help(first ? AppLocalization.text("Close the left page") : last ? AppLocalization.text("Close the right page") : AppLocalization.text("Close this page"))
                         .transition(.opacity)
                 }
             }

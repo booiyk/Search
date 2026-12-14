@@ -802,6 +802,29 @@ struct Shake: GeometryEffect {
     }
 }
 
+/// An agent in this tab finished and the tab hasn't been opened since
+/// (Tab.agentFinishedUnseen): the row pulses until it is picked. With Reduce
+/// Motion nothing moves — a still dot says the same.
+struct AgentFinishedBlink: ViewModifier {
+    let unseen: Bool
+    @State private var dim = false
+
+    func body(content: Content) -> some View {
+        if unseen && Motion.reduced {
+            content.overlay(alignment: .topTrailing) {
+                Circle().fill(Color.accentColor).frame(width: 7, height: 7).padding(4)
+            }
+        } else {
+            content.opacity(unseen && dim ? 0.35 : 1)
+                .task(id: unseen) {
+                    guard unseen, !Motion.reduced else { return }
+                    dim = false
+                    withAnimation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true)) { dim = true }
+                }
+        }
+    }
+}
+
 extension View {
     /// What a popover holds, on the ground colour. From macOS 26 a popover
     /// clips what it holds to its own rounded glass, and the background

@@ -70,7 +70,7 @@ struct Suggestion: Identifiable, Equatable {
     /// `take` and `submit` read the kind first and never follow this one.
     @MainActor
     static func command(_ command: AddressCommand) -> Suggestion {
-        Suggestion(key: command.title, title: "", url: URL(string: "about:blank")!, kind: .command(command))
+        Suggestion(key: command.displayTitle, title: "", url: URL(string: "about:blank")!, kind: .command(command))
     }
 }
 
@@ -493,14 +493,14 @@ final class History: ObservableObject {
 
         var title: String {
             switch self {
-            case .lastHour: return "The last hour"
-            case .today: return "Today"
-            case .todayAndYesterday: return "Today and yesterday"
-            case .lastDay: return "Last 24 hours"
-            case .lastWeek: return "Last 7 days"
-            case .lastMonth: return "Last 30 days"
-            case .all: return "All history"
-            case .custom: return "Custom…"
+            case .lastHour: return AppLocalization.text("The last hour")
+            case .today: return AppLocalization.text("Today")
+            case .todayAndYesterday: return AppLocalization.text("Today and yesterday")
+            case .lastDay: return AppLocalization.text("Last 24 hours")
+            case .lastWeek: return AppLocalization.text("Last 7 days")
+            case .lastMonth: return AppLocalization.text("Last 30 days")
+            case .all: return AppLocalization.text("All history")
+            case .custom: return AppLocalization.text("Custom…")
             }
         }
 

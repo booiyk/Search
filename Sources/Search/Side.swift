@@ -113,11 +113,24 @@ struct SideBar: View {
     private var width: CGFloat { live ?? prefs.columnWidth }
     private static let gap: CGFloat = 2
     private static let groupInset: CGFloat = 4
-    /// A pinned square at its tallest: the classic 34, or, with Roomier
-    /// tabs, as much taller as the rows are (36 for 28), so its icon grows
-    /// with it (PinSquare draws everything off its shorter edge). Bigger
-    /// pinned squares turned off, roomy rows keep the classic 34 (idea 1484).
-    static func square(roomy: Bool, squares: Bool = true) -> CGFloat { roomy && squares ? 44 : 34 }
+    /// A pinned tile's height: three across the column, taller than the
+    /// classic square so the tile reads as a tile, its icon centred (PinSquare
+    /// draws everything off its shorter edge). The height follows the tab
+    /// density; at Roomier, Bigger pinned squares turned off keeps the
+    /// regular height (idea 1484).
+    static func square(_ density: TabDensity, squares: Bool = true) -> CGFloat {
+        switch density {
+        case .compact: return 40
+        case .regular: return 48
+        case .roomy: return squares ? 56 : 48
+        }
+    }
+
+    /// The classic square's height, before the tiles: as tall as the rows
+    /// at Roomier with bigger squares on, the classic 34 otherwise.
+    static func classicSquare(_ density: TabDensity, squares: Bool = true) -> CGFloat {
+        density == .roomy && squares ? 44 : 34
+    }
     private static let pinGap: CGFloat = 4
 
     private var onRight: Bool { prefs.sidePosition == .right }
@@ -1439,25 +1452,48 @@ struct SideBar: View {
     }
 
     private func pinCells(_ count: Int) -> [CGRect] {
-        // Opened from icons, the squares keep the icons' cells: their names
-        // are drawn beside them (pinned), not in a wider grid that would
-        // move every row under them.
         let room = laidRoom
         let gap = SideBar.pinGap
         let square = prefs.pinSquare
         let fits = Int((room + gap) / (square + gap))
-        let rows = SideBar.pinRows(count, most: min(4, max(1, fits)))
-        // A row of fewer than three keeps three places.
-        let slots = rows.map { rows.count == 1 ? max($0, min(3, fits)) : $0 }
-        let widths = slots.map { max(20, (room - CGFloat($0 - 1) * gap) / CGFloat($0)) }
-        let height = min(square, widths.min() ?? square)
-        var cells: [CGRect] = []
-        for (row, n) in rows.enumerated() {
-            for col in 0..<n {
-                cells.append(CGRect(x: CGFloat(col) * (widths[row] + gap),
-                                    y: CGFloat(row) * (height + gap),
-                                    width: widths[row], height: height))
+        guard prefs.pinTiles else {
+            // The classic squares: at most four across, each row splitting
+            // the column's width between its own squares, as even as they go.
+            let rows = SideBar.pinRows(count, most: min(4, max(1, fits)))
+            // A row of fewer than three keeps three places.
+            let slots = rows.map { rows.count == 1 ? max($0, min(3, fits)) : $0 }
+            let widths = slots.map { max(20, (room - CGFloat($0 - 1) * gap) / CGFloat($0)) }
+            let height = min(square, widths.min() ?? square)
+            var cells: [CGRect] = []
+            for (row, n) in rows.enumerated() {
+                for col in 0..<n {
+                    cells.append(CGRect(x: CGFloat(col) * (widths[row] + gap),
+                                        y: CGFloat(row) * (height + gap),
+                                        width: widths[row], height: height))
+                }
             }
+            return cells
+        }
+        // Tiles three across, every tile the same size, a short last row
+        // left-aligned with its places empty — as Arc's favorites are.
+        // Opened from icons, the squares keep the icons' cells: their names
+        // are drawn beside them (pinned), not in a wider grid that would
+        // move every row under them. There the room is the icons' own, so
+        // `fits` is one and the tiles follow it down.
+        let most = min(3, max(1, fits))
+        let tileWidth = max(20, (room - CGFloat(most - 1) * gap) / CGFloat(most))
+        let height = min(square, tileWidth)
+        var cells: [CGRect] = []
+        var left = count, row = 0
+        while left > 0 {
+            let n = min(most, left)
+            for col in 0..<n {
+                cells.append(CGRect(x: CGFloat(col) * (tileWidth + gap),
+                                    y: CGFloat(row) * (height + gap),
+                                    width: tileWidth, height: height))
+            }
+            left -= n
+            row += 1
         }
         return cells
     }
@@ -2010,14 +2046,35 @@ struct SideBar: View {
         }
     }
 
+    /// A canvas terminal let go at loose-row place `looseIndex`: inside its
+    /// canvas's block it docks back under it, anywhere else it is out from
+    /// under it until dragged back. Decided before the move, so the row
+    /// settles the same way the drop showed.
+    private func dockCanvasTerminal(_ tab: Tab, at looseIndex: Int) {
+        guard let headID = browser.canvasHead(of: tab, includingDetached: true),
+              let head = looseTabs.firstIndex(where: { $0.id == headID }) else { return }
+        let count = browser.canvasTerminals()[headID]?.count ?? 0
+        browser.setCanvasTerminalDetached(tab, detached: !(looseIndex > head && looseIndex <= head + 1 + count))
+    }
+
     private func looseRow(_ row: LooseRow, steps looseSteps: [CGFloat], place: CGFloat) -> some View {
         let index = row.index, tab = row.tab
         // Over its own rows, this row's place is shown by a ghost (see
         // columnPlan): it is not faded as a tab crossing the pins is.
         let ghosted = ghostPlace != nil && crossing?.tab == tab.id
+        // A canvas's terminal, set in under its canvas tab on a shared ground
+        // (arrangeCanvasTabs puts it there in the row): the column's one
+        // group whose heading is a tab itself.
+        let underCanvas = !icons && browser.canvasHead(of: tab) != nil
         return rowItem(tab, tabs: browser.tabs, splits: browser.splits,
                        activeID: browser.activeID, interactive: true, pill: pill,
                        close: { browser.close(tab) })
+            .padding(.leading, underCanvas ? 14 : 0)
+            .background {
+                if underCanvas {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(greys.tile)
+                }
+            }
             // Positions here are among the loose rows; the pinned block
             // sits in front of them in the real list.
             .modifier(Carried(index: index, steps: looseSteps, vertical: true,
@@ -2027,6 +2084,7 @@ struct SideBar: View {
                               cross: { cross(tab, $0, from: .rows) },
                               land: { land(tab, $0) }, faded: !ghosted && crossing?.tab == tab.id,
                               showPlace: { showPlace(tab, $0, among: index) }, place: place) {
+                dockCanvasTerminal(tab, at: $0)
                 if prefs.usesTabGroups {
                     browser.move(tab, within: nil, to: $0)
                 } else {
@@ -2268,6 +2326,7 @@ struct SideBar: View {
                     if let place = folderDrop { browser.movePin(tab, to: place) } else { browser.arrangePinFolders() }
                 }
             case .loose(let at):
+                dockCanvasTerminal(tab, at: at)
                 if tab.pin != nil {
                     browser.unpinDropped(tab, at: at)
                 } else if prefs.usesTabGroups {
@@ -2330,7 +2389,7 @@ struct SideBar: View {
             if icons {
                 Quiet(icon: "plus", title: "", height: rowHeight, size: prefs.sideTitle, centred: true) { browser.launch() }
             } else {
-                Quiet(icon: "plus", title: "New tab", height: rowHeight, size: prefs.sideTitle) { browser.launch() }
+                Quiet(icon: "plus", title: AppLocalization.text("New tab"), height: rowHeight, size: prefs.sideTitle) { browser.launch() }
             }
         }
         // Opened over the page from the icons, the plus stays in their
@@ -3099,7 +3158,7 @@ private struct SideRow: View, Equatable {
                     // The site's icon, or with Letters its letter: beside the
                     // title either way, as Settings says (#919).
                     if !tab.isBlank {
-                        Mark(icon: prefs.glyph == .icons ? tab.icon : nil, letter: tab.monogram, size: prefs.roomyTabs ? 17 : 15,
+                        Mark(icon: prefs.glyph == .icons ? tab.icon : nil, letter: tab.monogram, size: prefs.sideMark,
                              dim: putAway || dim, contrast: prefs.highContrastText)
                             .modifier(SleepMoon(visible: interactive && tab.showsSleepMoon))
                             // A coding agent at work here: a dot on the
@@ -3259,6 +3318,7 @@ private struct SideRow: View, Equatable {
         }
         .modifier(Shake(travel: shake))
         .modifier(Give(pressed: pressed && prefs.tabsGive))
+        .modifier(AgentFinishedBlink(unseen: tab.agentFinishedUnseen))
         .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         .modifier(OneClick(double: false) {
             guard interactive, !selectedOnPress, TabClick.flags.intersection([.command, .shift, .option]).isEmpty else { return }
@@ -3419,7 +3479,7 @@ struct KeepLine: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .shortcutHelp { "Close the tabs under the line. Pins and groups stay; \($0.display("file.reopen") ?? "Reopen Closed Tab") brings them all back." }
+                .shortcutHelp { AppLocalization.format("Close the tabs under the line. Pins and groups stay; %@ brings them all back.", $0.display("file.reopen") ?? AppLocalization.text("Reopen Closed Tab")) }
                 .transition(.opacity)
             }
         }
@@ -3482,7 +3542,7 @@ struct Speaker: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .help(tab.muted ? "Unmute Tab" : "Mute Tab")
+        .help(tab.muted ? AppLocalization.text("Unmute Tab") : AppLocalization.text("Mute Tab"))
         .animation(Motion.quick, value: hovering)
     }
 }
@@ -3774,7 +3834,7 @@ struct FoldDoor: View {
              help: browser.folded ? "Keep the Sidebar Out   ⌘S" : "Hide Sidebar   ⌘S") {
             browser.toggleFold()
         }
-        .accessibilityLabel(browser.folded ? "Show Sidebar" : "Hide Sidebar")
+        .accessibilityLabel(browser.folded ? AppLocalization.text("Show Sidebar") : AppLocalization.text("Hide Sidebar"))
     }
 }
 

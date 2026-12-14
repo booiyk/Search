@@ -48,7 +48,7 @@ struct KeyCombo: Codable, Hashable {
     ]
 
     private static let symbols: [String: String] = [
-        "left": "←", "right": "→", "up": "↑", "down": "↓", "return": "↩", "delete": "⌫", "space": "Space",
+        "left": "←", "right": "→", "up": "↑", "down": "↓", "return": "↩", "delete": "⌫", "space": AppLocalization.text("Space"),
         "tab": "⇥", "escape": "⎋",
     ]
 
@@ -192,6 +192,7 @@ struct KeyCombo: Codable, Hashable {
 struct Command: Identifiable {
     enum Section: String, CaseIterable {
         case app = "Search", file = "File", edit = "Edit", view = "View", tabs = "Tabs", spaces = "Spaces", profiles = "Profiles", bookmarks = "Bookmarks", history = "History"
+        var displayTitle: String { self == .app ? "x" : AppLocalization.text(rawValue) }
     }
 
     /// Settings › Shortcuts' search: by name, by key as the menus write it
@@ -202,7 +203,9 @@ struct Command: Identifiable {
         guard !words.isEmpty else { return true }
         let display = key?.display ?? ""
         return title.localizedCaseInsensitiveContains(words)
+            || AppLocalization.text(title).localizedCaseInsensitiveContains(words)
             || section.rawValue.localizedCaseInsensitiveContains(words)
+            || section.displayTitle.localizedCaseInsensitiveContains(words)
             || display.localizedCaseInsensitiveContains(words.replacingOccurrences(of: " ", with: ""))
     }
 
@@ -303,6 +306,7 @@ struct Command: Identifiable {
         Command("view.inspector", "Web Inspector", .view, KeyCombo("i", option: true)) { $0.toggleInspector() },
         Command("view.console", "JavaScript Console", .view, KeyCombo("j", option: true)) { $0.showConsole() },
         Command("view.inspect", "Inspect Element", .view, KeyCombo("c", option: true)) { $0.inspectElement() },
+        Command("view.sendToTerminal", "Send Selection or URL to Terminal", .view, KeyCombo("return", shift: true)) { $0.sendPageToTerminal() },
         // Not ⌃D, Cra's: in a page's text field that deletes forward.
         Command("view.developerMode", "Developer Mode", .view, KeyCombo("i", shift: true, option: true)) {
             $0.toggleDeveloperMode()
@@ -410,7 +414,7 @@ struct Command: Identifiable {
         Command("history.clearData", "Clear Browsing Data…", .history, KeyCombo("delete", shift: true)) { $0.clearBrowsingData() },
         Command("history.clear", "Clear History…", .history, nil) { $0.clearBrowsingData() },
     ] + (1...9).map { number in
-        Command("spaces.\(number)", "Space \(number)", .spaces,
+        Command("spaces.\(number)", AppLocalization.format("Space %@", number), .spaces,
                 KeyCombo(String(number), command: false, control: true)) { browser in
             browser.switchSpace(index: number - 1)
         }
@@ -425,7 +429,7 @@ struct Command: Identifiable {
         Command("profiles.next", "Next Profile", .profiles, nil) { Profiles.step(1, from: $0) },
         Command("profiles.previous", "Previous Profile", .profiles, nil) { Profiles.step(-1, from: $0) },
     ] + (1...9).map { number in
-        Command("profiles.\(number)", "Profile \(number)", .profiles, nil) { Profiles.go(index: number - 1, from: $0) }
+        Command("profiles.\(number)", AppLocalization.format("Profile %@", number), .profiles, nil) { Profiles.go(index: number - 1, from: $0) }
     }
 }
 
@@ -525,7 +529,7 @@ final class ShortcutStore: ObservableObject {
     }
 
     /// A key as menus write it: its modifiers, then the key (see KeyCombo.display).
-    private static let keyWords = try! NSRegularExpression(pattern: "[⌃⌥⇧⌘]+(?:Space|[^\\s⌃⌥⇧⌘])")
+    private static let keyWords = try! NSRegularExpression(pattern: "[⌃⌥⇧⌘]+(?:Space|Spasi|[^\\s⌃⌥⇧⌘])")
 
     /// A press of the recent-tabs switcher's key, and whether it walks back:
     /// its key as set, or the same with ⇧ added. Nil for any other key.
@@ -577,7 +581,7 @@ final class ShortcutStore: ObservableObject {
     /// or an extension's.
     func owner(of combo: KeyCombo, except id: String) -> (id: String, title: String)? {
         if let command = Command.all.first(where: { $0.id != id && key(for: $0.id) == combo }) {
-            return (command.id, command.title)
+            return (command.id, AppLocalization.text(command.title))
         }
         if #available(macOS 15.4, *),
            let other = extensionCommands().first(where: { $0.id != id && key(for: $0.id) == combo }) {
@@ -742,7 +746,7 @@ extension View {
     /// no key, and the title alone.
     @MainActor
     func shortcutHelp(_ title: String, _ id: String?) -> some View {
-        modifier(ShortcutHelp { $0.tip(title, id) })
+        modifier(ShortcutHelp { $0.tip(AppLocalization.text(title), id) })
     }
 
     /// The same, for a tooltip that says the key inside a sentence.

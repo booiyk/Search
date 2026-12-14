@@ -142,7 +142,7 @@ struct PlayerRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Mark(icon: tab.icon, letter: tab.monogram, size: prefs.roomyTabs ? 17 : 15)
+            Mark(icon: tab.icon, letter: tab.monogram, size: prefs.sideMark)
             Text(tab.label)
                 .font(.system(size: prefs.sideTitle))
                 .lineLimit(1)
@@ -152,10 +152,10 @@ struct PlayerRow: View {
             if tab.stilled && hovering {
                 // Paused from here and not wanted again: the row goes until
                 // the tab plays again.
-                PlayerButton(symbol: "xmark", help: "Put Away") { tab.handPause() }
+                PlayerButton(symbol: "xmark", help: AppLocalization.text("Put Away")) { tab.handPause() }
                     .transition(.opacity)
             }
-            PlayerButton(symbol: tab.stilled ? "play.fill" : "pause.fill", help: tab.stilled ? "Play" : "Pause") {
+            PlayerButton(symbol: tab.stilled ? "play.fill" : "pause.fill", help: tab.stilled ? AppLocalization.text("Play") : AppLocalization.text("Pause")) {
                 if tab.stilled { tab.playAgain() } else { tab.still() }
             }
         }

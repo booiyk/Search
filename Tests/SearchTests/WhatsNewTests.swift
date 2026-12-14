@@ -57,10 +57,12 @@ final class WhatsNewTests: XCTestCase {
     func testSettingsAreRealRowsOnce() {
         for release in WhatsNew.releases {
             XCTAssertEqual(Set(release.settings).count, release.settings.count, release.version)
-            for id in release.settings {
+            // Keep the original release history, but only link to available settings.
+            let expected = release.settings.filter { $0 != "news.note" || WhatsNew.enabled }
+            for id in expected {
                 XCTAssertNotNil(SettingsIndex.item(id), "\(release.version): \(id)")
             }
-            XCTAssertEqual(WhatsNew.items(release).map(\.id), release.settings, release.version)
+            XCTAssertEqual(WhatsNew.items(release).map(\.id), expected, release.version)
         }
         XCTAssertTrue(WhatsNew.releases.first { $0.version == "1.0.23" }?.settings.contains("sidebar.roomy") == true,
                       "Roomier tabs now enlarges pinned squares")
@@ -124,6 +126,11 @@ final class WhatsNewTests: XCTestCase {
         let release = WhatsNew.Release(version: "9.9.9")
         // Default: on, with nothing stored.
         prefs.updateNote = true
+        if !WhatsNew.enabled {
+            XCTAssertFalse(WhatsNew.due(prefs: prefs, welcoming: false, store: store, release: release, testing: false))
+            XCTAssertNil(store.object(forKey: WhatsNew.dotKey))
+            return
+        }
         XCTAssertTrue(WhatsNew.due(prefs: prefs, welcoming: false, store: store, release: release, testing: false))
         XCTAssertFalse(WhatsNew.due(prefs: prefs, welcoming: false, store: store, release: release, testing: false), "once per version")
         // Off: a newer version still shows nothing, and the dot is there.
@@ -141,6 +148,11 @@ final class WhatsNewTests: XCTestCase {
         XCTAssertNil(store.object(forKey: Preferences.updateNoteKey))
         XCTAssertEqual(store.object(forKey: Preferences.updateNoteKey) as? Bool ?? true, true)
         XCTAssertEqual(WhatsNewCard.stopLabel, "Don't show this after updates")
+        if !WhatsNew.enabled {
+            XCTAssertNil(SettingsIndex.item("news.note"))
+            XCTAssertTrue(SettingsIndex.find("note after updates").isEmpty)
+            return
+        }
         let row = try XCTUnwrap(SettingsIndex.item("news.note"))
         XCTAssertEqual(row.title, "Show a note after updates")
         XCTAssertFalse(row.advanced, "visible, not under Advanced")
@@ -176,6 +188,12 @@ final class WhatsNewTests: XCTestCase {
     func testDotUntilOpened() throws {
         let store = try XCTUnwrap(UserDefaults(suiteName: "whatsnew-dot-\(UUID().uuidString)"))
         XCTAssertFalse(WhatsNew.unopened(store), "no dot on a fresh install")
+        if !WhatsNew.enabled {
+            store.set(Updater.version, forKey: WhatsNew.dotKey)
+            XCTAssertFalse(WhatsNew.unopened(store), "a stored dot cannot bring back a disabled page")
+            WhatsNew.opened(store)
+            return
+        }
         guard let latest = WhatsNew.latest else { return XCTFail("no release") }
         store.set(latest.version, forKey: WhatsNew.dotKey)
         XCTAssertTrue(WhatsNew.unopened(store))
@@ -194,8 +212,8 @@ final class WhatsNewTests: XCTestCase {
         defer { prefs.handoff = before }
         prefs.handoff = false
         let first = WhatsNew.worthALook(prefs, store)
-        XCTAssertTrue(first.contains("handoff"))
-        XCTAssertEqual(first.contains("icloud"), !ICloudSync.shared.on && !Sync.shared.on)
+        XCTAssertEqual(first.contains("handoff"), Handoff.enabled)
+        XCTAssertEqual(first.contains("icloud"), ICloudSync.enabled && !ICloudSync.shared.on && !Sync.shared.on)
         for id in first { XCTAssertNotNil(SettingsIndex.item(id), id) }
         XCTAssertEqual(WhatsNew.toggles.filter(\.lead).compactMap(\.settingsID), ["icloud", "handoff"])
         // Turned on: not offered.
@@ -206,13 +224,16 @@ final class WhatsNewTests: XCTestCase {
         WhatsNew.sawWorth(first, store)
         XCTAssertEqual(WhatsNew.worthALook(prefs, store), [])
         WhatsNew.sawWorth(first, store)
-        XCTAssertEqual(store.stringArray(forKey: WhatsNew.worthSeenKey)?.count, first.count)
+        XCTAssertEqual(store.stringArray(forKey: WhatsNew.worthSeenKey)?.count ?? 0, first.count)
     }
 
-    func testWhatsNewSectionTopsTheRail() {
-        XCTAssertEqual(SettingsPanel.Page.blocks.first?.first, .whatsNew)
-        XCTAssertEqual(SettingsPanel.Page.named("whatsnew"), .whatsNew)
-        XCTAssertEqual(SettingsPanel.Page.named(SettingsPanel.Page.whatsNew.rawValue), .whatsNew)
+    func testEmptyWhatsNewSectionFallsBackToGeneral() {
+        let pages = SettingsPanel.Page.blocks.flatMap { $0 }
+        XCTAssertEqual(pages.first, .general)
+        XCTAssertFalse(pages.contains(.whatsNew))
+        for name in ["whatsnew", "new", SettingsPanel.Page.whatsNew.rawValue] {
+            XCTAssertEqual(SettingsPanel.Page.named(name), .general, name)
+        }
     }
 
     func testURLBarFindsTheAddressBar() {
@@ -222,9 +243,8 @@ final class WhatsNewTests: XCTestCase {
     }
 
     func testRoomierPinSquares() {
-        XCTAssertEqual(SideBar.square(roomy: false), 34)
-        // As much taller as the rows: 36 for 28.
-        XCTAssertEqual(SideBar.square(roomy: true), 44)
-        XCTAssertEqual(SideBar.square(roomy: true) / SideBar.square(roomy: false), 36 / 28, accuracy: 0.02)
+        XCTAssertEqual(SideBar.square(.regular), 48)
+        XCTAssertEqual(SideBar.square(.roomy), 56)
+        XCTAssertEqual(SideBar.square(.roomy, squares: false), 48)
     }
 }

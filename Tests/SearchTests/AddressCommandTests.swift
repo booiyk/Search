@@ -80,6 +80,7 @@ final class AddressCommandTests: XCTestCase {
         XCTAssertEqual(AddressCommand.listed("priv tab", in: browser).first, .menu("file.newPrivateTab"))
         XCTAssertEqual(AddressCommand.listed("appear", in: browser).first, .page(.appearance))
         XCTAssertEqual(AddressCommand.listed("privacy", in: browser).first, .page(.privacy))
+        XCTAssertFalse(AddressCommand.listed("what new", in: browser).contains(.page(.whatsNew)))
         XCTAssertTrue(AddressCommand.listed("zoom", in: browser).starts(with: [.menu("view.zoomIn"), .menu("view.zoomOut")]))
         XCTAssertEqual(AddressCommand.menu("view.hide").title, "Hide Elements…")
         XCTAssertEqual(AddressCommand.menu("view.hide").key, ShortcutStore.shared.key(for: "view.hide")?.display)

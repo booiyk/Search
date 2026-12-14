@@ -23,7 +23,7 @@ final class FollowFileTests: XCTestCase {
         let read = Set(source[start.upperBound..<end.lowerBound].components(separatedBy: "take(\\.").dropFirst()
             .map { String($0.prefix { $0.isLetter || $0.isNumber }) })
         XCTAssertEqual(read, [
-            "look", "navigationLeft", "sidebar", "sidePosition", "sideHides", "roomyTabs", "sideIcons", "sideWidth",
+            "look", "navigationLeft", "sidebar", "sidePosition", "sideHides", "tabDensity", "sideIcons", "sideWidth",
             "sidePanelWidth", "cards", "glyph", "tabsGive", "showsTabShortcuts", "showsPullRequestStatus", "bookmarksBar", "alwaysShowsDownloads",
             "foldsToIcons", "instantMotion", "compactStrip",
             // Look and layout settings added since, each read again as it was
@@ -74,8 +74,11 @@ final class FollowFileTests: XCTestCase {
             "clearKeepsFront",
             // Pinned extensions at the address (#1793).
             "extensionsAtAddress",
-            // Bigger pinned squares with Roomier tabs (idea 1484).
+            // Bigger pinned squares with Roomier tabs (idea 1484); the row
+            // size itself is tabDensity above, reading the old roomy line too.
             "roomySquares",
+            // Pinned tabs as big tiles, three across.
+            "pinTiles",
             // Arc's address bar: only the site, and a row on each page of a split.
             "siteOnlyAddress", "paneToolbars", "floatingAddressOnClick",
         ])
@@ -83,7 +86,7 @@ final class FollowFileTests: XCTestCase {
 
     func testAProtectionWrittenFromOutsideWaitsForLaunch() {
         let prefs = Preferences()
-        let keys = ["shield", "tabs.address", "sidebar.roomy"]
+        let keys = ["shield", "tabs.address", "sidebar.roomy", "sidebar.density"]
         defer { keys.forEach(Store.settings.removeObject) }
         Store.settings.set(false, forKey: "shield")
         Store.settings.set(false, forKey: "tabs.address")

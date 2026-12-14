@@ -120,6 +120,47 @@ enum SidebarPosition: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+/// How tall the column's tab rows are: compact fits more tabs, roomy is
+/// easier to read and to hit. Regular is what every build before this had.
+enum TabDensity: String, CaseIterable, Identifiable {
+    case compact, regular, roomy
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .compact: return "Compact"
+        case .regular: return "Regular"
+        case .roomy: return "Roomier"
+        }
+    }
+
+    var row: CGFloat {
+        switch self {
+        case .compact: return 24
+        case .regular: return 28
+        case .roomy: return 36
+        }
+    }
+
+    var titleSize: CGFloat {
+        switch self {
+        case .compact: return 11.5
+        case .regular: return 12.5
+        case .roomy: return 14
+        }
+    }
+
+    /// A tab row's site mark, beside its title.
+    var mark: CGFloat {
+        switch self {
+        case .compact: return 13
+        case .regular: return 15
+        case .roomy: return 17
+        }
+    }
+}
+
 /// Where the tabs go when the settings have no line for it. Down the side,
 /// as Arc has them, for a Search opened for the first time (Drice, 17 Nov
 /// 2026); across the top before that. Nobody already using Search sees the
@@ -405,16 +446,29 @@ final class Preferences: ObservableObject {
     @Published var slidesColumn: Bool {
         didSet { store.set(slidesColumn, forKey: Motion.slidesKey) }
     }
-    /// Taller lines and larger titles in the column, for anyone who finds
-    /// the default hard to read (#570). Off unless asked for.
-    @Published var roomyTabs: Bool {
-        didSet { store.set(roomyTabs, forKey: "sidebar.roomy") }
+    /// How tall the column's tab rows are, titles and marks with them.
+    /// Regular unless asked for; a roomy choice made under the old switch
+    /// (`sidebar.roomy`) is read once at launch and becomes .roomy.
+    @Published var tabDensity: TabDensity {
+        didSet { store.set(tabDensity.rawValue, forKey: "sidebar.density") }
+    }
+    /// Roomier or not, as the old switch said it. Kept for callers that
+    /// speak bool (the bench probe, What's New's old rows).
+    var roomyTabs: Bool {
+        get { tabDensity == .roomy }
+        set { tabDensity = newValue ? .roomy : .regular }
     }
     /// With Roomier tabs, the pinned squares grow with the rows (idea 1383);
     /// turned off, roomy rows keep the usual squares, as in Arc, for a small
     /// screen (idea 1484). On unless turned off: no line reads as on.
     @Published var roomySquares: Bool {
         didSet { store.set(roomySquares, forKey: "sidebar.roomy.squares") }
+    }
+    /// Pinned tabs as big tiles, three across the column's top, as Arc's
+    /// favorites are. Turned off, they are the classic squares again.
+    /// On unless turned off: no line reads as on.
+    @Published var pinTiles: Bool {
+        didSet { store.set(pinTiles, forKey: "sidebar.pinTiles") }
     }
     /// The foot's doors — spaces, extensions, bookmarks, downloads — up in
     /// the lights' row, right of back, forward and reload, and no foot.
@@ -548,10 +602,15 @@ final class Preferences: ObservableObject {
         didSet { store.set(showsPlayer, forKey: "sidebar.player") }
     }
     /// One tab's line in the column, and the size its title is set in.
-    var sideRow: CGFloat { iconColumn ? Metrics.iconTile : roomyTabs ? 36 : 28 }
-    var sideTitle: CGFloat { roomyTabs ? 14 : 12.5 }
+    var sideRow: CGFloat { iconColumn ? Metrics.iconTile : tabDensity.row }
+    var sideTitle: CGFloat { tabDensity.titleSize }
+    /// A tab row's site mark, beside its title.
+    var sideMark: CGFloat { tabDensity.mark }
     /// A pinned square at its tallest in the column (SideBar.square).
-    var pinSquare: CGFloat { SideBar.square(roomy: roomyTabs, squares: roomySquares) }
+    var pinSquare: CGFloat {
+        pinTiles ? SideBar.square(tabDensity, squares: roomySquares)
+                 : SideBar.classicSquare(tabDensity, squares: roomySquares)
+    }
     /// How wide the column is. Pulled by its edge, and remembered.
     @Published var sideWidth: CGFloat {
         didSet { store.set(Double(sideWidth), forKey: "sidebar.width") }
@@ -1224,7 +1283,7 @@ final class Preferences: ObservableObject {
     /// its title says where (#1210).
     var actualSizeTitle: String {
         let percent = Int((pageZoom * 100).rounded())
-        return percent == 100 ? "Actual Size" : "Actual Size (\(percent)%)"
+        return percent == 100 ? AppLocalization.text("Actual Size") : AppLocalization.format("Actual Size (%@%)", percent)
     }
     /// The stops the setting steps through — every 5%, from as small as
     /// anyone reads to as big as a page is worth.
@@ -2077,8 +2136,20 @@ final class Preferences: ObservableObject {
         sidePosition = store.string(forKey: "sidebar.position").flatMap(SidebarPosition.init) ?? .left
         sideHides = store.bool(forKey: "sidebar.hides")
         slidesColumn = store.bool(forKey: Motion.slidesKey)
-        roomyTabs = store.bool(forKey: "sidebar.roomy")
+        // The density's new key wins; the old roomy switch is read once,
+        // written as the density, and taken away so it cannot win later.
+        if let stored = store.string(forKey: "sidebar.density").flatMap(TabDensity.init) {
+            tabDensity = stored
+        } else if let legacy = store.object(forKey: "sidebar.roomy") as? Bool {
+            let migrated: TabDensity = legacy ? .roomy : .regular
+            tabDensity = migrated
+            store.set(migrated.rawValue, forKey: "sidebar.density")
+            store.removeObject(forKey: "sidebar.roomy")
+        } else {
+            tabDensity = .regular
+        }
         roomySquares = store.object(forKey: "sidebar.roomy.squares") as? Bool ?? true
+        pinTiles = store.object(forKey: "sidebar.pinTiles") as? Bool ?? true
         doorsUp = store.bool(forKey: "sidebar.doorsUp")
         extensionsAtAddress = store.bool(forKey: "extensions.atAddress")
         foldButton = store.bool(forKey: "sidebar.foldButton")
@@ -2503,8 +2574,12 @@ final class Preferences: ObservableObject {
              or: .left)
         take(\.sideHides, store.bool(forKey: "sidebar.hides"))
         take(\.slidesColumn, store.bool(forKey: Motion.slidesKey))
-        take(\.roomyTabs, store.bool(forKey: "sidebar.roomy"))
+        take(\.tabDensity, "sidebar.density",
+             store.string(forKey: "sidebar.density").flatMap(TabDensity.init)
+                 ?? (store.object(forKey: "sidebar.roomy") as? Bool).map { $0 ? TabDensity.roomy : .regular },
+             or: .regular)
         take(\.roomySquares, "sidebar.roomy.squares", store.object(forKey: "sidebar.roomy.squares") as? Bool, or: true)
+        take(\.pinTiles, "sidebar.pinTiles", store.object(forKey: "sidebar.pinTiles") as? Bool, or: true)
         take(\.doorsUp, store.bool(forKey: "sidebar.doorsUp"))
         take(\.extensionsAtAddress, store.bool(forKey: "extensions.atAddress"))
         take(\.foldButton, store.bool(forKey: "sidebar.foldButton"))

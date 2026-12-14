@@ -34,7 +34,7 @@ struct PinFolderHeading: View {
     }
 
     /// The width a tab row gives its site's icon (SideRow's Mark).
-    private var mark: CGFloat { prefs.roomyTabs ? 17 : 15 }
+    private var mark: CGFloat { prefs.sideMark }
 
     private var editing: Bool { interactive && browser.editingPinFolder == folder.id }
 
@@ -171,7 +171,7 @@ struct PinFolderHeading: View {
     private var menu: some View {
         let folders = browser.pinFolders
         Button("Rename Folder") { browser.editingPinFolder = folder.id }
-        Button(folder.collapsed ? "Expand Folder" : "Collapse Folder") { browser.togglePinFolder(folder.id) }
+        Button(folder.collapsed ? AppLocalization.text("Expand Folder") : AppLocalization.text("Collapse Folder")) { browser.togglePinFolder(folder.id) }
         if folder.isLive {
             Button("Refresh") { LiveFolders.refresh(folder.id, in: browser.spaceID) }
         } else {

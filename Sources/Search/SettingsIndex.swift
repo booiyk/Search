@@ -106,7 +106,8 @@ enum SettingsIndex {
         .init(id: "mouse", page: .keyboard, title: "Mouse and trackpad", icon: "computermouse"),
         .init(id: "anywhere", page: .keyboard, title: "From any app", icon: "macwindow.on.rectangle"),
 
-        .init(id: "updates", page: .about, title: "Updates", icon: "arrow.triangle.2.circlepath"),
+        .init(id: "updates", page: .about, title: Updater.enabled ? "Updates" : "Help",
+              icon: Updater.enabled ? "arrow.triangle.2.circlepath" : "questionmark.circle"),
         .init(id: "news", page: .about, title: "News by email", icon: "envelope.open"),
         .init(id: "developer", page: .about, title: "Developer", icon: "hammer"),
 
@@ -182,7 +183,7 @@ enum SettingsIndex {
               keys: ["handoff"], words: ["handoff", "continuity", "iphone", "ipad", "devices", "app switcher", "multitasking"]),
         .init(id: "sync", group: "devices", icon: "folder.badge.gearshape",
               title: "Sync Macs through a folder", detail: "Keeps other Macs the same through a folder you choose. Macs only",
-              more: "The older way, from before Sync with iCloud: no iPhone and no open tabs, but no iCloud needed either, and every profile, not only Personal. Choose a folder your Macs share, in Dropbox or iCloud Drive for example, and turn this on with the same folder in Search on each Mac. Never your history, passwords, cookies, sign-ins or open tabs. No account and no server: only small files in that folder. With Sync with iCloud on as well, this Mac passes pins, spaces, bookmarks and settings between the two, so a Mac on another iCloud account reaches your iPhone through it (open tabs stay with iCloud).",
+              more: "Choose the same shared folder on each Mac, for example in Dropbox or iCloud Drive. Syncs pins, spaces, bookmarks and settings for every profile. Open tabs, history, passwords, cookies and sign-ins stay on this Mac.",
               keys: ["sync.folder"], words: ["sync", "folder", "dropbox", "icloud drive", "other mac", "devices", "mac", "profiles", "legacy", "older"], advanced: true),
         .init(id: "quit.confirm", group: "browser", icon: "power",
               title: "Confirm before quitting", detail: "Ask before ⌘Q or Quit Search closes the browser",
@@ -363,12 +364,18 @@ enum SettingsIndex {
               title: "Glass on pinned squares", detail: "The pinned square you're on sits under the glass too",
               keys: ["tabs.liquid.pins"], words: ["liquid glass", "glass", "pinned", "pin", "square"], advanced: true, within: "tabs.liquid"),
         .init(id: "sidebar.roomy", group: "tablook", icon: "textformat.size.larger",
-              title: "Roomier tabs", detail: "Taller rows, larger titles and bigger pinned squares in the column",
-              keys: ["sidebar.roomy"], words: ["bigger", "larger", "text size", "accessibility"], parent: "tabs.layout"),
+              title: "Tab row size", detail: "Compact, regular or roomier rows, titles and pinned tiles in the column",
+              more: "Compact rows are shorter with smaller titles, for many tabs at once. Roomier is taller and larger, for anyone who finds the default hard to read (#570).",
+              keys: ["sidebar.roomy"], words: ["bigger", "larger", "text size", "accessibility", "compact", "dense", "row height", "roomier", "small rows"], parent: "tabs.layout"),
         .init(id: "sidebar.roomy.squares", group: "tablook", icon: "square.grid.2x2",
               title: "Bigger pinned squares", detail: "The pinned squares grow with the rows; off, they keep their usual size",
               keys: ["sidebar.roomy.squares"], words: ["pins", "pinned", "squares", "small", "smaller", "favorites", "arc", "laptop"],
               within: "sidebar.roomy"),
+        .init(id: "sidebar.pinTiles", group: "tablook", icon: "square.grid.3x3",
+              title: "Pinned tiles", detail: "Big tiles, three across, at the top of the column",
+              more: "Off, pinned tabs are the classic squares again, up to four across.",
+              keys: ["sidebar.pinTiles"], words: ["tiles", "grid", "squares", "pins", "pinned", "classic", "favorites", "arc"],
+              parent: "tabs.layout"),
         .init(id: "sidebar.doorsUp", group: "tablook", icon: "rectangle.topthird.inset.filled",
               title: "Buttons at the top", detail: "Bookmarks, extensions and downloads beside back, forward and reload, when they fit",
               keys: ["sidebar.doorsUp"], words: ["minimal", "toolbar", "footer", "bottom", "icons", "clean"], advanced: true, within: "window.column"),
@@ -1162,10 +1169,14 @@ enum SettingsIndex {
               keys: ["float.flicks"], words: ["flick", "corner"], kind: .note, findOnly: true),
     ] as [SettingsItem]).filter(offered)
 
-    /// Rows for a feature this Mac's WebKit doesn't have aren't listed at
-    /// all, on the page or in the find field (see Privacy.swift).
+    /// Omit unavailable features from both the page and the find field.
     private static func offered(_ item: SettingsItem) -> Bool {
         switch item.id {
+        case "icloud", "icloud.erase": return ICloudSync.enabled
+        case "handoff": return Handoff.enabled
+        case "news.note": return WhatsNew.enabled
+        case "updates.version", "updates.auto", "updates.notice": return Updater.enabled
+        case "news.updates", "news.iphone": return OptIn.networkEnabled
         case "privacy.clickIDs": return ClickIDs.possible
         case "privacy.gpc": return PrivacySignal.possible
         case "tabs.tidy": return TidyTitles.available
@@ -1174,6 +1185,11 @@ enum SettingsIndex {
     }
 
     static func item(_ id: String) -> SettingsItem? { items.first { $0.id == id } }
+
+    /// Earlier choices appear in General and in search, outside the regular rows.
+    static func earlierChoices(_ store: UserDefaults = Store.settings) -> [Retired.Switch] {
+        Retired.earlier(store).filter { $0.key != UpdateNotice.key || Updater.enabled }
+    }
 
     // MARK: - finding
 
@@ -1216,9 +1232,10 @@ enum SettingsIndex {
             .map { item -> (item: SettingsItem, hay: String, starts: Set<Character>, rank: (Int, Int)) in
                 let page = pageOf[item.group] ?? .general
                 // A row under Advanced is found by that word too.
-                let hay = ([item.title, item.detail, item.more ?? "", group(item.group)?.title ?? "", page.title,
-                            item.advanced ? "advanced" : ""]
-                    + item.words + item.keys).joined(separator: " ").lowercased()
+                let labels = [item.title, item.detail, item.more ?? "", group(item.group)?.title ?? "",
+                              page.title, item.advanced ? "advanced" : ""]
+                let translated = labels.map(AppLocalization.text)
+                let hay = (labels + translated + item.words + item.keys).joined(separator: " ").lowercased()
                 let starts = Set(hay.split { !$0.isLetter && !$0.isNumber }.compactMap(\.first))
                 return (item, hay, starts, (order.firstIndex(of: page) ?? 0, groupIndex[item.group] ?? 0))
             }
@@ -1240,7 +1257,7 @@ enum SettingsIndex {
         // Shown while on whatever the look, so it can always be turned off.
         case "pages.dusk": return prefs.look != .light || prefs.darkensPages
         case "inspector.dark": return prefs.look != .dark
-        case "sidebar.roomy", "sidebar.player", "sidebar.doorsUp", "sidebar.foldButton", "sidebar.narrowIcons": return prefs.sidebar && !prefs.sideIcons
+        case "sidebar.roomy", "sidebar.player", "sidebar.doorsUp", "sidebar.foldButton", "sidebar.narrowIcons", "sidebar.pinTiles": return prefs.sidebar && !prefs.sideIcons
         case "sidebar.roomy.squares": return prefs.sidebar && !prefs.sideIcons && prefs.roomyTabs
         case "tabs.sleep.selfSaving": return prefs.sleepsTabs
         case "sidebar.hides", "sidebar.slides", "layout.cards", "pins.list": return prefs.sidebar
@@ -1309,7 +1326,7 @@ enum SettingsIndex {
         case "toolbar.left", "tabs.compact", "address.width", "window.top": return "Only with the tabs across the top"
         case "bookmarks.extras": return "Only with the bookmarks bar shown"
         case "tabs.click": return "Only with titles in the column or tabs across the top"
-        case "sidebar.roomy", "sidebar.doorsUp", "sidebar.foldButton", "sidebar.narrowIcons": return "Only with titles in the column"
+        case "sidebar.roomy", "sidebar.doorsUp", "sidebar.foldButton", "sidebar.narrowIcons", "sidebar.pinTiles": return "Only with titles in the column"
         case "sidebar.roomy.squares": return "Only with Roomier tabs on and titles in the column"
         case "extensions.atAddress": return "Only with the address in the column"
         case "address.floatingOnCommand", "address.floatingOnClick": return "Only with Always show the address bar on"
@@ -1369,8 +1386,9 @@ enum SleepChoice: String, CaseIterable, Identifiable {
     var title: String { self == .never ? "Never" : pace!.title }
     var pace: SleepPace? { SleepPace(rawValue: rawValue) }
     var detail: String {
-        guard let pace else { return "Every tab keeps its page, however long you leave it." }
-        return pace.detail.replacingOccurrences(of: ".", with: "") + ", a tab rests and wakes when you go back to it."
+        guard let pace else { return AppLocalization.text("Every tab keeps its page, however long you leave it.") }
+        let delay = AppLocalization.text(pace.detail).trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        return AppLocalization.format("%@, a tab rests and wakes when you go back to it.", delay)
     }
 }
 
@@ -1562,7 +1580,8 @@ final class LikeArc: ObservableObject {
     func undoable(_ prefs: Preferences) -> Bool { before != nil && prefs.looksLikeArc }
 
     static func said(_ changed: [String]) -> String {
-        changed.isEmpty ? "Already set up like Arc" : "Turned on: " + changed.joined(separator: ", ")
+        changed.isEmpty ? AppLocalization.text("Already set up like Arc")
+            : AppLocalization.text("Turned on: ") + changed.map(AppLocalization.text).joined(separator: ", ")
     }
 }
 

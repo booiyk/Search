@@ -64,6 +64,17 @@ enum AddressCommand: Equatable {
         }
     }
 
+    var displayTitle: String {
+        if case .page(let page) = self {
+            return AppLocalization.format("%@ Settings", AppLocalization.text(page.title))
+        }
+        return AppLocalization.text(title)
+    }
+
+    private var searchTerms: [String] {
+        aliases + aliases.map { AppLocalization.text($0).lowercased() }
+    }
+
     /// The menu command that does the same, whose key the row shows.
     var commandID: String? {
         switch self {
@@ -88,7 +99,7 @@ enum AddressCommand: Equatable {
         switch self {
         case .newSpace: return browser.prefs.usesSpaces
         case .menu(let id): return Self.offers(id, in: browser)
-        case .page(let page): return page != .ai || AI.shipped
+        case .page(let page): return page.available
         default: return true
         }
     }
@@ -119,7 +130,7 @@ enum AddressCommand: Equatable {
     /// "settings for gmail" or "sett" still searches.
     static func matching(_ typed: String, in browser: Browser) -> AddressCommand? {
         let needle = typed.trimmingCharacters(in: .whitespaces).lowercased()
-        return allCases.first { $0.available(in: browser) && $0.aliases.contains(needle) }
+        return allCases.first { $0.available(in: browser) && $0.searchTerms.contains(needle) }
     }
 
     /// A command that partly matches: "down", "dwn" or "downlaods" for
@@ -136,7 +147,7 @@ enum AddressCommand: Equatable {
             { Fuzzy.nearly(letters, in: $0) },
         ]
         for test in tests {
-            if let found = available.first(where: { $0.aliases.contains(where: test) }) { return found }
+            if let found = available.first(where: { $0.searchTerms.contains(where: test) }) { return found }
         }
         return nil
     }
@@ -177,6 +188,7 @@ enum AddressCommand: Equatable {
         if Command.capture.contains(id), !prefs.capturesPages { return false }
         if Command.styles.contains(id), !prefs.sitesStyles || browser.active?.shy == true { return false }
         if id == "view.sitePanel", !prefs.sitesInPanel { return false }
+        if id == "view.sendToTerminal", browser.terminalForWeb == nil { return false }
         if id == "tabs.pinRow", !prefs.showsPinRows { return false }
         if id == "tabs.sleep", browser.activeSplit != nil { return false }
         if id == "view.foldGroups", !browser.canFoldAllGroups { return false }
@@ -202,11 +214,12 @@ enum AddressCommand: Equatable {
         for candidate in candidates {
             if let id = candidate.commandID, taken.contains(id) { continue }
             let name = candidate.title.lowercased().replacingOccurrences(of: "…", with: "")
+            let translated = candidate.displayTitle.lowercased().replacingOccurrences(of: "…", with: "")
             let extra = candidate.commandID.flatMap { alsoCalled[$0] } ?? ""
-            let words = (name + " " + extra).split(separator: " ")
+            let words = [name, translated, extra, AppLocalization.text(extra)].joined(separator: " ").split(separator: " ")
             guard asked.allSatisfy({ typed in words.contains { $0.hasPrefix(typed) } }),
                   candidate.available(in: browser) else { continue }
-            if name.hasPrefix(needle) { first.append(candidate) } else { rest.append(candidate) }
+            if name.hasPrefix(needle) || translated.hasPrefix(needle) { first.append(candidate) } else { rest.append(candidate) }
         }
         return Array((first + rest).prefix(limit))
     }

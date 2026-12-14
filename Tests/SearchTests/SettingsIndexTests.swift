@@ -117,6 +117,27 @@ final class SettingsIndexTests: XCTestCase {
         XCTAssertEqual(SettingsPanel.Page.named("privacy"), .privacy)
     }
 
+    func testDisabledServicesLeaveNoSettingsAndKeepWorkingAlternatives() throws {
+        let disabled: Set<String> = ["icloud", "icloud.erase", "handoff", "news.note", "news.updates", "news.iphone",
+                                     "updates.version", "updates.auto", "updates.notice"]
+        XCTAssertTrue(disabled.isDisjoint(with: SettingsIndex.items.map(\.id)))
+        for query in ["icloud", "handoff", "update", "newsletter", "iphone", "release notes"] {
+            XCTAssertTrue(disabled.isDisjoint(with: SettingsIndex.find(query).map(\.id)), query)
+        }
+        for (query, id) in [("sync folder", "sync"), ("keychain", "passwords.apple"),
+                            ("feedback", "about.feedback"), ("release notes", "about.notes")] {
+            XCTAssertTrue(SettingsIndex.find(query).contains { $0.id == id }, query)
+        }
+
+        let suite = "settings-disabled-\(UUID().uuidString)"
+        let store = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { store.removePersistentDomain(forName: suite) }
+        store.set(false, forKey: UpdateNotice.key)
+        store.set(false, forKey: "tabs.pinCounts")
+        XCTAssertEqual(SettingsIndex.earlierChoices(store).map(\.key), ["tabs.pinCounts"])
+        XCTAssertEqual(store.object(forKey: UpdateNotice.key) as? Bool, false)
+    }
+
     func testDefaultsForUntouchedKeys() {
         fresh {
             let prefs = Preferences()
@@ -452,7 +473,7 @@ final class SettingsIndexTests: XCTestCase {
     /// still says they are always there, or finds them in their menu.
     func testRetiredSwitchesAreFoundAsAlwaysOn() {
         for id in ["sidebar.player", "tabs.undoReopens", "meet.pip", "video.keys", "pins.keep", "commandbar",
-                   "updates.notice", "newtab.recent"] {
+                   "newtab.recent"] {
             let item = SettingsIndex.item(id)
             XCTAssertEqual(item?.kind, .note, id)
             XCTAssertEqual(item?.findOnly, true, id)
