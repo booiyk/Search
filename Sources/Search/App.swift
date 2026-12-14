@@ -25,8 +25,6 @@ struct SearchApp: App {
     @ObservedObject private var profiles = Profiles.shared
     /// Only for History's tabs on your other devices (Sync with iCloud).
     @ObservedObject private var icloud = ICloudSync.shared
-    /// Only for Help › Search for iPhone…, for now (IPhoneAsk.swift).
-    @ObservedObject private var iphoneAsk = IPhoneAskWatch.shared
     /// Links from other apps, and the Dock icon.
     @NSApplicationDelegateAdaptor(Links.self) private var links
 
@@ -607,7 +605,7 @@ struct SearchApp: App {
                 Button("Passwords…") { browser.managing = true }
                     .shortcut("app.passwords")
             }
-            QuitAndHelp(browser: browser, iphoneAsk: iphoneAsk.open)
+            QuitAndHelp(browser: browser)
         }
     }
 }
@@ -619,8 +617,6 @@ private struct QuitAndHelp: Commands {
     /// The window in front's browser. Not observed: the menu would be built
     /// again on every change of it, as the other menu toggles aren't.
     let browser: Browser
-    /// Whether Help offers Search for iPhone… (IPhoneAsk.swift).
-    let iphoneAsk: Bool
 
     var body: some Commands {
         CommandGroup(after: .windowArrangement) {
@@ -641,10 +637,6 @@ private struct QuitAndHelp: Commands {
         }
         CommandGroup(replacing: .help) {
             Button("Send Feedback…") { Links.writeFeedback() }
-            // For now, until the iPhone beta opens (IPhoneAsk.swift).
-            if iphoneAsk {
-                Button(AppLocalization.text(IPhoneAsk.menuTitle)) { Browsers.frontBrowser.iphoneAsking = true }
-            }
         }
     }
 }
@@ -1236,8 +1228,6 @@ struct ContentView: View {
                         .ignoresSafeArea()
                 }
                 HomeGrid(browser: browser)
-                // The iPhone beta, a line under the field for now (IPhoneAsk.swift).
-                IPhoneAskNewTab(browser: browser)
                 // Higher up on an empty tab for whoever asked (Settings ›
                 // A new tab's field higher up); over a page it stays put.
                 Omnibox(browser: browser, over: !(browser.active?.isBlank ?? true),
@@ -1271,15 +1261,6 @@ struct ContentView: View {
                     _ = browser.open(url, foreground: true)
                 })
             } close: { browser.newsShowing = false }
-        }
-        // Help › Search for iPhone… (see IPhoneAsk.swift).
-        if browser.iphoneAsking {
-            sheet {
-                IPhoneAskCard(close: { browser.iphoneAsking = false }, open: { url in
-                    browser.iphoneAsking = false
-                    _ = browser.open(url, foreground: true)
-                })
-            } close: { browser.iphoneAsking = false }
         }
         if browser.reviewing {
             // No dimming for this one: the whole point is to keep looking at
@@ -1545,7 +1526,6 @@ struct ContentView: View {
             .onChange(of: browser.activeID) { _, _ in handBack() }
             .animation(Motion.settle, value: browser.welcoming)
             .animation(Motion.settle, value: browser.newsShowing)
-            .animation(Motion.settle, value: browser.iphoneAsking)
             .animation(Motion.settle, value: browser.reviewing)
             .animation(Motion.settle, value: browser.styling)
         .onAppear {

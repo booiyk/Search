@@ -1076,18 +1076,6 @@ enum SettingsIndex {
               title: "Found something wrong?", detail: "Opens a draft with the version already in it", words: ["bug", "feedback", "report"]),
         .init(id: "about.notes", group: "updates", icon: "sparkles",
               title: "What's new", detail: "Every version's notes, newest first", words: ["release notes", "changelog"]),
-        // An email field each, never sent without a press (OptIn.swift).
-        // Only booleans are kept, never the address.
-        .init(id: "news.updates", group: "news", icon: "envelope",
-              title: "News by email", detail: "Rare emails: useful new features and big updates, nothing else",
-              more: "Your email goes to searchbrowser.app with the word app-settings and which Mac download this is, and through Resend, our email service. Every email has a link to stop them. This Mac remembers only that you joined, never the address.",
-              keys: [OptIn.joinedKey],
-              words: ["newsletter", "email", "mailing list", "subscribe", "news", "updates by email"], kind: .wide),
-        .init(id: "news.iphone", group: "news", icon: "iphone",
-              title: "Search for iPhone beta", detail: "Ask for the iPhone beta, sent to your email",
-              more: "Your email goes to searchbrowser.app with the word app-settings, for your beta access and now and then news about the beta. Every email has a link to stop them. This Mac remembers only that you asked, never the address.",
-              keys: [OptIn.betaKey],
-              words: ["iphone", "ios", "beta", "testflight", "mobile", "phone", "email"], kind: .wide),
         .init(id: "devtools", group: "developer", icon: "hammer",
               title: "Developer Tools", detail: "Optional extra tools for web developers: Lite, or Full like Chrome's",
               more: "Web Inspector stays in View › Web Inspector; Developer Tools Full, while it is the one View › Developer uses, takes ⌥⌘I, ⌥⌘J and ⌥⌘C. Each package is downloaded only when you ask, checked against Office Commun's signature before every use, and loaded only when you first open one of its tools. Their scripts run in a world of their own, only on a tab you open them on. Remove deletes every file of it.",
@@ -1176,7 +1164,6 @@ enum SettingsIndex {
         case "handoff": return Handoff.enabled
         case "news.note": return WhatsNew.enabled
         case "updates.version", "updates.auto", "updates.notice": return Updater.enabled
-        case "news.updates", "news.iphone": return OptIn.networkEnabled
         case "privacy.clickIDs": return ClickIDs.possible
         case "privacy.gpc": return PrivacySignal.possible
         case "tabs.tidy": return TidyTitles.available

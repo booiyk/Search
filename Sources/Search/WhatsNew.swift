@@ -571,9 +571,6 @@ enum WhatsNew {
             return false
         }
         guard store.string(forKey: seenKey) != current.version else { return false }
-        // A card seen since the iPhone block came onto it (1.0.18) already
-        // offered it, or the welcome did: not offered again (OptIn.shownKey).
-        if let before = store.string(forKey: seenKey), !older(before, than: OptIn.shownSince) { OptIn.markShown(store) }
         store.set(current.version, forKey: seenKey)
         store.set(current.version, forKey: dotKey)
         return prefs.updateNote
@@ -1366,8 +1363,7 @@ enum WhatsNew {
 
 /// The card after an update, as simple as it can be (Drice, 28 Nov 2026:
 /// it must not list what is new, the details live in Settings › What's
-/// New): that Search was updated, one line, and the email box, in plain
-/// view, for whoever hasn't left an email yet. Close, and a quiet way to
+/// New): that Search was updated, one line. Close, and a quiet way to
 /// Settings › What's New.
 struct WhatsNewCard: View {
     let release: WhatsNew.Release
@@ -1376,11 +1372,6 @@ struct WhatsNewCard: View {
     let settings: () -> Void
     /// A link from the card (the privacy page), opened in a tab.
     var open: (URL) -> Void = { NSWorkspace.shared.open($0) }
-    /// For pictures: the email block's state, and whether it is offered
-    /// whatever this Mac remembers.
-    var optInStart: OptInForm.Phase = .idle
-    var optInEmail = ""
-    var optInForced: Bool? = nil
     /// Where "Don't show this after updates" is kept.
     @ObservedObject var prefs: Preferences = Shared.prefs
 
@@ -1388,15 +1379,6 @@ struct WhatsNewCard: View {
     static let title = "Search is up to date"
     static let stopLabel = "Don't show this after updates"
     static let lines = ["A few small improvements and fixes.", "New: addresses like umbrel.local now open."]
-
-    /// The email block (OptIn.swift), read once as the card opens: offered
-    /// on one card only (OptIn.cardOffers), and kept after an email is
-    /// given, for its thanks.
-    @State private var offering: Bool?
-    @ObservedObject private var reach = OptIn.Reach.shared
-
-    /// Left off while the Mac is offline, where a press could only fail.
-    private var showsOptIn: Bool { (optInForced ?? offering ?? OptIn.cardOffers()) && (optInForced != nil || reach.online) }
 
     var body: some View {
         Plate(AppLocalization.text(Self.title), width: 420, close: close) {
@@ -1408,9 +1390,6 @@ struct WhatsNewCard: View {
                             .foregroundStyle(Palette.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                }
-                if showsOptIn {
-                    OptInBlock(source: .whatsNew, open: open, start: optInStart, startEmail: optInEmail)
                 }
             }
         } foot: {
@@ -1443,11 +1422,6 @@ struct WhatsNewCard: View {
             }
         }
         .onExitCommand(perform: close)
-        .onAppear {
-            if offering == nil { offering = OptIn.cardOffers() }
-            // Seen once is enough: the next version's card leaves it out.
-            if optInForced == nil, showsOptIn { OptIn.markShown() }
-        }
     }
 }
 
