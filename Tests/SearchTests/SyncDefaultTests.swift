@@ -138,10 +138,10 @@ final class SyncDefaultTests: XCTestCase {
         defer { prefs.handoff = handoff; icloud.turnOff() }
         prefs.handoff = false
         SyncDefault.welcomeLeft(sync: true, handoff: true, prefs: prefs, icloud: icloud)
-        XCTAssertTrue(icloud.on)
-        XCTAssertTrue(icloud.isScheduled)
-        XCTAssertEqual(store.object(forKey: ICloudSync.onKey) as? Bool, true)
-        XCTAssertTrue(prefs.handoff)
+        XCTAssertEqual(icloud.on, ICloudSync.enabled)
+        XCTAssertEqual(icloud.isScheduled, ICloudSync.enabled)
+        XCTAssertEqual(store.object(forKey: ICloudSync.onKey) as? Bool, ICloudSync.enabled ? true : nil)
+        XCTAssertEqual(prefs.handoff, Handoff.enabled)
     }
 
     func testBothTurnedOffInTheWelcomeStayOff() {
@@ -163,7 +163,7 @@ final class SyncDefaultTests: XCTestCase {
     func testWithoutICloudInThisBuildTheChoiceWaits() {
         let icloud = sync(available: false)
         icloud.turnOnOrWait()
-        XCTAssertTrue(icloud.on)
+        XCTAssertEqual(icloud.on, ICloudSync.enabled)
         XCTAssertFalse(icloud.isScheduled)
         XCTAssertNil(icloud.engine)
         XCTAssertNil(icloud.problem)
@@ -180,7 +180,7 @@ final class SyncDefaultTests: XCTestCase {
         engine.state = .signedOut
         let icloud = sync(engine: engine)
         defer { icloud.turnOff() }
-        icloud.turnOnOrWait()
+        icloud.turnOn()
         await icloud.join()
         await icloud.join()
         XCTAssertFalse(icloud.joined)

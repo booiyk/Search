@@ -72,7 +72,7 @@ struct MergeHint: View {
             HStack(spacing: 8) {
                 Mark(icon: tab.icon, letter: tab.monogram, size: 15, dim: tab.asleep)
                     .frame(width: 15, height: 15)
-                Text(tab.label.isEmpty ? "New Tab" : tab.label)
+                Text(tab.label.isEmpty ? AppLocalization.text("New Tab") : tab.label)
                     .font(.system(size: sideTitle))
                     .foregroundStyle(carried ? Palette.ink : Palette.muted)
                     .lineLimit(1)

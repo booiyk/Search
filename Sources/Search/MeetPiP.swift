@@ -612,15 +612,15 @@ final class MeetPiPContainerView: NSView {
         web.frame = bounds
         addSubview(web)
 
-        let symbol = NSImage(systemSymbolName: "pip.exit", accessibilityDescription: "Back to tab")
+        let symbol = NSImage(systemSymbolName: "pip.exit", accessibilityDescription: AppLocalization.text("Back to tab"))
         let look = NSImage.SymbolConfiguration(pointSize: 12, weight: .medium)
             .applying(.init(paletteColors: [.white]))
         backButton.image = symbol?.withSymbolConfiguration(look)
         backButton.isBordered = false
         backButton.bezelStyle = .regularSquare
         backButton.imagePosition = .imageOnly
-        backButton.toolTip = "Back to tab"
-        backButton.setAccessibilityLabel("Back to tab")
+        backButton.toolTip = AppLocalization.text("Back to tab")
+        backButton.setAccessibilityLabel(AppLocalization.text("Back to tab"))
         backButton.wantsLayer = true
         backButton.layer?.backgroundColor = NSColor(white: 0.1, alpha: 0.55).cgColor
         backButton.layer?.cornerRadius = Self.buttonSize / 2

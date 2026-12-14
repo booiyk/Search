@@ -153,10 +153,10 @@ enum SpaceStrength: String, CaseIterable, Codable, Hashable {
 
     var name: String {
         switch self {
-        case .subtle: return "Subtle"
-        case .rich: return "Rich"
-        case .vivid: return "Vivid"
-        case .bold: return "Bold"
+        case .subtle: return AppLocalization.text("Subtle")
+        case .rich: return AppLocalization.text("Rich")
+        case .vivid: return AppLocalization.text("Vivid")
+        case .bold: return AppLocalization.text("Bold")
         }
     }
 
@@ -452,10 +452,10 @@ extension Space {
     /// What the picker's preview says it is.
     var lookName: String {
         switch lookChoice {
-        case .none: return "No colour"
-        case .colour(let colour): return Spaces.colourNames[colour]
-        case .preset(let at): return SpaceGradient.presets[at].name
-        case .custom: return "Custom gradient"
+        case .none: return AppLocalization.text("No colour")
+        case .colour(let colour): return AppLocalization.text(Spaces.colourNames[colour])
+        case .preset(let at): return AppLocalization.text(SpaceGradient.presets[at].name)
+        case .custom: return AppLocalization.text("Custom gradient")
         }
     }
 }
@@ -535,8 +535,8 @@ struct ColourSwatches: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .help(name)
-        .accessibilityLabel(name)
+        .help(AppLocalization.text(name))
+        .accessibilityLabel(AppLocalization.text(name))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -579,22 +579,22 @@ struct SpaceLookPicker: View {
     }
 
     static let directions: [(angle: Double, symbol: String, name: String)] = [
-        (0, "arrow.up", "Up"), (45, "arrow.up.right", "Up and right"), (90, "arrow.right", "Right"),
-        (135, "arrow.down.right", "Down and right"), (180, "arrow.down", "Down"), (225, "arrow.down.left", "Down and left"),
-        (270, "arrow.left", "Left"), (315, "arrow.up.left", "Up and left"),
+        (0, "arrow.up", AppLocalization.text("Up")), (45, "arrow.up.right", AppLocalization.text("Up and right")), (90, "arrow.right", AppLocalization.text("Right")),
+        (135, "arrow.down.right", AppLocalization.text("Down and right")), (180, "arrow.down", AppLocalization.text("Down")), (225, "arrow.down.left", AppLocalization.text("Down and left")),
+        (270, "arrow.left", AppLocalization.text("Left")), (315, "arrow.up.left", AppLocalization.text("Up and left")),
     ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             preview
 
-            section("Colour") {
+            section(AppLocalization.text("Colour")) {
                 ColourSwatches(selected: solidColour) { index in
                     browser.chooseLook(id, index == 0 ? .none : .colour(index))
                 }
             }
 
-            section("Gradient") {
+            section(AppLocalization.text("Gradient")) {
                 HStack(spacing: 10) {
                     ForEach(SpaceGradient.presets.indices, id: \.self) { at in
                         let preset = SpaceGradient.presets[at]
@@ -607,16 +607,16 @@ struct SpaceLookPicker: View {
                 }
             }
 
-            section("Strength") { strengthControl }
+            section(AppLocalization.text("Strength")) { strengthControl }
 
             // With the window as glass (Settings › Appearance › Window ›
             // Glass): how much of the colour lies over it, and its grain.
             // For every space alike, as the glass is the window's.
             if browser.prefs.glass {
-                section("Glass") {
+                section(AppLocalization.text("Glass")) {
                     VStack(alignment: .leading, spacing: 10) {
-                        GlassSlider(name: "Transparency", value: Binding(get: { browser.prefs.glassClear }, set: { browser.prefs.glassClear = $0 }))
-                        GlassSlider(name: "Grain", value: Binding(get: { browser.prefs.glassGrain }, set: { browser.prefs.glassGrain = $0 }))
+                        GlassSlider(name: AppLocalization.text("Transparency"), value: Binding(get: { browser.prefs.glassClear }, set: { browser.prefs.glassClear = $0 }))
+                        GlassSlider(name: AppLocalization.text("Grain"), value: Binding(get: { browser.prefs.glassGrain }, set: { browser.prefs.glassGrain = $0 }))
                     }
                 }
             }
@@ -719,7 +719,7 @@ struct SpaceLookPicker: View {
         .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Palette.hover))
         .opacity(off ? 0.45 : 1)
         .disabled(off)
-        .help(off ? "Choose a colour or a gradient first" : "How strongly the space's colour shows")
+        .help(off ? AppLocalization.text("Choose a colour or a gradient first") : AppLocalization.text("How strongly the space's colour shows"))
     }
 
     private var custom: some View {
@@ -727,17 +727,17 @@ struct SpaceLookPicker: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 ForEach(gradient.colours.indices, id: \.self) { index in
-                    ColourSwatches.swatch(selected: well == index, name: "Colour \(index + 1)", action: { well = index }) {
+                    ColourSwatches.swatch(selected: well == index, name: AppLocalization.format("Colour %@", index + 1), action: { well = index }) {
                         Circle().fill(colour(gradient.colours[index]))
                     }
                 }
                 if gradient.colours.count < SpaceGradient.most {
-                    round("plus", "Add a Colour") {
+                    round("plus", AppLocalization.text("Add a Colour")) {
                         browser.editGradient(id) { $0.colours.append($0.colours.last ?? SpaceGradient.swatches[0].hex) }
                         well = min(gradient.colours.count, SpaceGradient.most - 1)
                     }
                 } else {
-                    round("minus", "Remove the Last Colour") {
+                    round("minus", AppLocalization.text("Remove the Last Colour")) {
                         browser.editGradient(id) { $0.colours.removeLast() }
                         well = min(well, gradient.colours.count - 2)
                     }
@@ -756,8 +756,8 @@ struct SpaceLookPicker: View {
                             }
                     }
                     .buttonStyle(.plain)
-                    .help(pick.name)
-                    .accessibilityLabel(pick.name)
+                    .help(AppLocalization.text(pick.name))
+                    .accessibilityLabel(AppLocalization.text(pick.name))
                 }
             }
             HStack(spacing: 0) {
@@ -818,8 +818,8 @@ struct SpaceLookPicker: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .help(name)
-        .accessibilityLabel(name)
+        .help(AppLocalization.text(name))
+        .accessibilityLabel(AppLocalization.text(name))
     }
 
     private func colour(_ hex: String) -> Color {
@@ -926,7 +926,7 @@ struct GlassSlider: View {
             Slider(value: $value, in: 0...1)
                 .controlSize(.small)
                 .labelsHidden()
-                .accessibilityLabel(name)
+                .accessibilityLabel(AppLocalization.text(name))
         }
     }
 }

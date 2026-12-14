@@ -57,7 +57,7 @@ struct UnreadBadge: View {
             }
             .shadow(color: .black.opacity(ring == nil ? 0.2 : 0), radius: 1, y: 0.5)
             .allowsHitTesting(false)
-            .accessibilityLabel(Text("\(count) unread"))
+            .accessibilityLabel(Text(AppLocalization.format("%@ unread", count)))
     }
 }
 

@@ -12,6 +12,8 @@ import XCTest
 final class PinStuckTests: XCTestCase {
     private var browsers: [Browser] = []
     private var windows: [NSWindow] = []
+    /// From the strip's foot to under the pinned grid: its top gap and height.
+    private var pinGrid: CGFloat { 10 + Shared.prefs.pinSquare }
     private var restorePreferences: (() -> Void)?
     private var activationPolicy: NSApplication.ActivationPolicy?
 
@@ -92,7 +94,7 @@ final class PinStuckTests: XCTestCase {
         let room = browser.prefs.sideWidth - 20
         let last = try await carry(from: point(x: 10 + room / 6, y: Metrics.strip + 17, in: window), through: [
             point(x: 10 + room / 6, y: Metrics.strip + 40, in: window),
-            point(x: 80, y: Metrics.strip + 44 + 30 + 30 + 4, in: window),
+            point(x: 80, y: Metrics.strip + pinGrid + 30 + 30 + 4, in: window),
         ], in: window)
         iconArrives(t[0], in: browser)
         try await settle()
@@ -104,7 +106,7 @@ final class PinStuckTests: XCTestCase {
         XCTAssertEqual(browser.squarePins.map(\.id), [t[0], t[1]].map(\.id))
         let loose = browser.tabs.filter { $0.pin == nil }
         for row in [1, 2, 0] {
-            try await click(point(x: 160, y: Metrics.strip + 44 + 14 + CGFloat(row) * 30, in: window), in: window)
+            try await click(point(x: 160, y: Metrics.strip + pinGrid + 14 + CGFloat(row) * 30, in: window), in: window)
             try await until("row \(row) where it was before the carry") { browser.activeID == loose[row].id }
         }
     }
@@ -119,7 +121,7 @@ final class PinStuckTests: XCTestCase {
         browser.select(t[5])
         let window = makeWindow(browser)
         try await settle()
-        let top = Metrics.strip + 44
+        let top = Metrics.strip + pinGrid
         let room = browser.prefs.sideWidth - 20
         let last = try await carry(from: point(x: 70, y: top + 14, in: window), through: [
             point(x: 70, y: Metrics.strip + 30, in: window),

@@ -41,7 +41,7 @@ struct Profile: Codable, Identifiable, Equatable {
 
     static let personalID = UUID(uuidString: "00000000-0000-0000-0000-0000000000A1") ?? UUID()
     var isPersonal: Bool { id == Profile.personalID }
-    static let personal = Profile(id: personalID, name: "Personal", home: Space.firstID)
+    static let personal = Profile(id: personalID, name: AppLocalization.text("Personal"), home: Space.firstID)
 }
 
 @MainActor
@@ -351,7 +351,7 @@ enum ProfileMenu {
             })
         }
         items.append(.separator())
-        items.append(item("New Profile…") { askNew() })
+        items.append(item(AppLocalization.text("New Profile…")) { askNew() })
         return items
     }
 
@@ -364,10 +364,10 @@ enum ProfileMenu {
 
     /// Its name, then a window of its own.
     static func askNew() {
-        Ask.name("New Profile", detail: OneWindow.on
-                    ? "A separate set of spaces with its own sign-ins, history and bookmarks."
-                    : "A separate set of spaces with its own sign-ins, history and bookmarks, in a window of its own.",
-                 placeholder: "Work", confirm: "Create") { name in
+        Ask.name(AppLocalization.text("New Profile"), detail: OneWindow.on
+                    ? AppLocalization.text("A separate set of spaces with its own sign-ins, history and bookmarks.")
+                    : AppLocalization.text("A separate set of spaces with its own sign-ins, history and bookmarks, in a window of its own."),
+                 placeholder: AppLocalization.text("Work"), confirm: AppLocalization.text("Create")) { name in
             let made = Profiles.shared.add(named: name)
             Browsers.open(profile: made.id)
         }
@@ -403,8 +403,8 @@ struct OrderButtons: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            OrderButton(symbol: "chevron.up", label: "Move \(name) up", enabled: index > 0, step: -1, move: move)
-            OrderButton(symbol: "chevron.down", label: "Move \(name) down", enabled: index + 1 < count, step: 1, move: move)
+            OrderButton(symbol: "chevron.up", label: AppLocalization.format("Move %@ up", name), enabled: index > 0, step: -1, move: move)
+            OrderButton(symbol: "chevron.down", label: AppLocalization.format("Move %@ down", name), enabled: index + 1 < count, step: 1, move: move)
         }
     }
 }
@@ -456,7 +456,7 @@ struct ProfilesSettings: View {
 
     var body: some View {
         Card {
-            Line("Profiles", "Separate sets of spaces, each with its own sign-ins, history and bookmarks, in windows of their own. Extensions, passwords and settings are shared.") {
+            Line(AppLocalization.text("Profiles"), AppLocalization.text("Separate sets of spaces, each with its own sign-ins, history and bookmarks, in windows of their own. Extensions, passwords and settings are shared.")) {
                 Pill("New Profile…") { ProfileMenu.askNew() }
             }
             ProfileList(browser: browser)
@@ -471,7 +471,7 @@ struct ProfilesSettings: View {
         let count: Int
 
         var body: some View {
-            Line(profile.name + (current ? " — this window" : ""), spaces.joined(separator: ", ")) {
+            Line(profile.name + (current ? AppLocalization.text(" — this window") : ""), spaces.joined(separator: ", ")) {
                 HStack(spacing: 6) {
                     if count > 1 {
                         OrderButtons(name: profile.name, index: index, count: count) { step in
@@ -480,15 +480,15 @@ struct ProfilesSettings: View {
                     }
                     if !current { Pill("Open") { Browsers.open(profile: profile.id) } }
                     Pill("Rename…") {
-                        Ask.name("Rename Profile", placeholder: profile.name, initial: profile.name, confirm: "Rename") {
+                        Ask.name(AppLocalization.text("Rename Profile"), placeholder: profile.name, initial: profile.name, confirm: AppLocalization.text("Rename")) {
                             Profiles.shared.rename(profile.id, to: $0)
                         }
                     }
                     if !profile.isPersonal {
                         Pill("Delete…", tint: .red) {
-                            Ask.sure("Delete “\(profile.name)”?",
-                                     detail: "Its windows close, its spaces go with their tabs and pins, and its cookies, sign-ins, history and bookmarks are erased from this Mac.",
-                                     confirm: "Delete", returnCancels: true) {
+                            Ask.sure(AppLocalization.format("Delete “%@”?", profile.name),
+                                     detail: AppLocalization.text("Its windows close, its spaces go with their tabs and pins, and its cookies, sign-ins, history and bookmarks are erased from this Mac."),
+                                     confirm: AppLocalization.text("Delete"), returnCancels: true) {
                                 Profiles.shared.delete(profile.id)
                             }
                         }

@@ -999,7 +999,7 @@ struct NewSpaceCard: View {
     @State private var shown = false
 
     private var saying: String {
-        shared ? "Signed in wherever your other spaces are." : "Its own cookies and sign-ins, starting from none."
+        shared ? AppLocalization.text("Signed in wherever your other spaces are.") : AppLocalization.text("Its own cookies and sign-ins, starting from none.")
     }
 
     var body: some View {
@@ -1098,12 +1098,12 @@ struct NewSpaceCard: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .help(inline ? "New space — choose its icon" : "Choose an icon")
+        .help(inline ? AppLocalization.text("New space — choose its icon") : AppLocalization.text("Choose an icon"))
         .popover(isPresented: $choosing, hangingFrom: .bottom) { icons }
     }
 
     private var field: some View {
-        TextField(inline ? "New space" : "Name", text: $name)
+        TextField(inline ? AppLocalization.text("New space") : AppLocalization.text("Name"), text: $name)
             .textFieldStyle(.plain)
             .font(.system(size: inline ? 12.5 : 13))
             .padding(.horizontal, 10)

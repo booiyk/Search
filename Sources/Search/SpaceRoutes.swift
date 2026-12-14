@@ -226,8 +226,8 @@ struct SpaceRouteList: View {
         let choices = SpaceRoutes.choices
         ForEach(prefs.spaceRoutes) { route in
             Rule()
-            Line(route.site, choices.first { $0.id == route.space }.map { "Opens in \($0.name)" }
-                 ?? "Its space is gone, so links open as usual") {
+            Line(route.site, choices.first { $0.id == route.space }.map { AppLocalization.format("Opens in %@", $0.name) }
+                 ?? AppLocalization.text("Its space is gone, so links open as usual")) {
                 Pill("Remove") { SpaceRoutes.remove(route.site) }
             }
         }
@@ -241,7 +241,7 @@ struct SpaceRouteList: View {
                 .padding(.vertical, 6)
                 .background(Palette.wash, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .onSubmit(add)
-            Picker("Space", selection: Binding(get: { chosen ?? choices.first?.id }, set: { chosen = $0 })) {
+            Picker("Workspace", selection: Binding(get: { chosen ?? choices.first?.id }, set: { chosen = $0 })) {
                 ForEach(choices, id: \.id) { Text($0.name).tag(Optional($0.id)) }
             }
             .labelsHidden()
@@ -254,7 +254,7 @@ struct SpaceRouteList: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
         Rule()
-        Line("Everything else", "Default space for links that match no site") {
+        Line(AppLocalization.text("Everything else"), AppLocalization.text("Default space for links that match no site")) {
             // A deleted space shows as Current space, which is where links go then.
             Picker("Everything else", selection: Binding(
                 get: { prefs.spaceForOtherLinks.flatMap { id in choices.contains { $0.id == id } ? id : nil } },

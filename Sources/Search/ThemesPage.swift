@@ -221,7 +221,7 @@ struct ThemesPage: View {
                     get: { Color(hex: prefs.homeTuning.gradientB) },
                     set: { prefs.homeTuning.gradientB = $0.hex; prefs.homeTheme = .gradient }), supportsOpacity: false)
             }
-            ThemeSlider(title: "Angle", value: prefs.homeTuning.angle, range: 0...360, unit: "°") {
+            ThemeSlider(title: AppLocalization.text("Angle"), value: prefs.homeTuning.angle, range: 0...360, unit: "°") {
                 prefs.homeTuning.angle = $0
                 prefs.homeTheme = .gradient
             }
@@ -267,7 +267,7 @@ struct ThemesPage: View {
     @ViewBuilder
     private var sliders: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ThemeSlider(title: "Intensity", value: prefs.homeTuning.intensity * 100, range: 0...100, unit: "%") {
+            ThemeSlider(title: AppLocalization.text("Intensity"), value: prefs.homeTuning.intensity * 100, range: 0...100, unit: "%") {
                 prefs.homeTuning.intensity = $0 / 100
             }
         }

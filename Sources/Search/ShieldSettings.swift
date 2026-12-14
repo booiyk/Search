@@ -17,7 +17,7 @@ struct ShieldSettings: View {
 
     var body: some View {
         Rule()
-        Line("Sites it's off for", "Includes subdomains. Open pages change when reloaded.") {
+        Line(AppLocalization.text("Sites it's off for"), AppLocalization.text("Includes subdomains. Open pages change when reloaded.")) {
             HStack(spacing: 8) {
                 TextField("Site", text: $site, prompt: Text(verbatim: "example.com"))
                     .frame(maxWidth: 145)
@@ -35,7 +35,7 @@ struct ShieldSettings: View {
             }
         }
         Rule()
-        Line("Use my own filters", "Add rules and filter lists in uBlock Origin or Adblock Plus syntax.") {
+        Line(AppLocalization.text("Use my own filters"), AppLocalization.text("Add rules and filter lists in uBlock Origin or Adblock Plus syntax.")) {
             Switch(on: Binding(get: { custom.enabled }, set: custom.setEnabled))
                 .accessibilityLabel("Use my own filters")
         }
@@ -69,7 +69,7 @@ struct ShieldSettings: View {
                 if draft == old { draft = new }
             }
             Rule()
-            Line("Filter subscriptions", "Add an HTTPS filter list URL.") {
+            Line(AppLocalization.text("Filter subscriptions"), AppLocalization.text("Add an HTTPS filter list URL.")) {
                 HStack(spacing: 8) {
                     TextField("Filter list URL", text: $listURL, prompt: Text(verbatim: "https://example.com/filters.txt"))
                         .frame(maxWidth: 160)
@@ -87,9 +87,9 @@ struct ShieldSettings: View {
                 }
             }
             Rule()
-            Line("\(custom.ruleCount) rules, \(custom.skippedCount) skipped",
-                 custom.trouble ?? (custom.refreshing ? "Updating subscriptions…"
-                    : (custom.compiling ? "Preparing filters, this can take a few minutes…" : nil))) {
+            Line(AppLocalization.format("%@ rules, %@ skipped", custom.ruleCount, custom.skippedCount),
+                 custom.trouble ?? (custom.refreshing ? AppLocalization.text("Updating subscriptions…")
+                    : (custom.compiling ? AppLocalization.text("Preparing filters, this can take a few minutes…") : nil))) {
                 Pill("Update now") { custom.updateNow() }
                     .disabled(custom.lists.isEmpty || custom.refreshing)
             }
@@ -109,11 +109,11 @@ struct ShieldSettings: View {
     }
 
     private func listStatus(_ list: String) -> String? {
-        let date = custom.lastUpdated[list]?.formatted(date: .abbreviated, time: .shortened)
+        let date = custom.lastUpdated[list]?.formatted(.dateTime.day().month().year().hour().minute().locale(AppLocalization.locale))
         if let trouble = custom.listTrouble[list] {
-            if let date { return "\(trouble). Last updated \(date)" }
+            if let date { return AppLocalization.format("%@. Last updated %@", trouble, date) }
             return trouble
         }
-        return date.map { "Last updated \($0)" }
+        return date.map { AppLocalization.format("Last updated %@", $0) }
     }
 }

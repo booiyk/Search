@@ -172,6 +172,6 @@ enum SelectedAddress {
         if shown.count > limit {
             shown = String(shown.prefix(limit / 2)) + "\u{2026}" + String(shown.suffix(limit / 2 - 1))
         }
-        return "Go to \(shown)"
+        return AppLocalization.format("Go to %@", shown)
     }
 }

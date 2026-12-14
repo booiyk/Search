@@ -797,11 +797,11 @@ final class ICloudSync: ObservableObject {
     nonisolated static func line(_ account: Account) -> String? {
         switch account {
         case .signedIn, .unknown: return nil
-        case .signedOut: return "Sign in to iCloud in System Settings"
-        case .offForSearch: return "Turn on iCloud for Search in System Settings › Apple Account › iCloud"
-        case .restricted: return "iCloud is restricted on this Mac"
-        case .needsAttention: return "Your Apple Account needs attention in System Settings"
-        case .unreachable: return "Couldn't reach iCloud. Trying again."
+        case .signedOut: return AppLocalization.text("Sign in to iCloud in System Settings")
+        case .offForSearch: return AppLocalization.text("Turn on iCloud for Search in System Settings › Apple Account › iCloud")
+        case .restricted: return AppLocalization.text("iCloud is restricted on this Mac")
+        case .needsAttention: return AppLocalization.text("Your Apple Account needs attention in System Settings")
+        case .unreachable: return AppLocalization.text("Couldn't reach iCloud. Trying again.")
         }
     }
 
@@ -816,7 +816,7 @@ final class ICloudSync: ObservableObject {
     /// another profile's, whose tabs, pins and bookmarks don't sync.
     nonisolated static func profileLine(several: Bool, name: String, elsewhere: Bool) -> String? {
         guard several else { return nil }
-        return elsewhere ? "Syncs the \(name) profile · Switch to \(name) to sync" : "Syncs the \(name) profile"
+        return elsewhere ? AppLocalization.format("Syncs the %@ profile · Switch to %@ to sync", name, name) : AppLocalization.format("Syncs the %@ profile", name)
     }
 
     /// Turned on in Settings.
@@ -1588,7 +1588,7 @@ final class ICloudSync: ObservableObject {
         problem = nil
     }
 
-    static let deletedElsewhere = "Off: Search's data was deleted from iCloud, on another device. Turn on to start again"
+    static let deletedElsewhere = AppLocalization.text("Off: Search's data was deleted from iCloud, on another device. Turn on to start again")
 
     /// Why it is off, when it turned itself off.
     var offReason: String? { on ? nil : defaults.string(forKey: ICloudSync.offKey) }
@@ -1644,7 +1644,7 @@ final class ICloudSync: ObservableObject {
         for (_, device) in devices {
             for page in device.tabs where page.title.lowercased().contains(words) || page.url.lowercased().contains(words) {
                 guard let url = URL(string: page.url) else { continue }
-                out.append(Suggestion(key: Address.editable(url), title: "On \(ICloudSync.title(device))", url: url, kind: .elsewhere))
+                out.append(Suggestion(key: Address.editable(url), title: AppLocalization.format("On %@", ICloudSync.title(device)), url: url, kind: .elsewhere))
                 if out.count == limit { return out }
             }
         }
@@ -1655,20 +1655,20 @@ final class ICloudSync: ObservableObject {
     func summary(otherwise: String) -> String {
         guard available else {
             // A signed build in a test run is a build that could: it says so.
-            return Store.testing && ICloudSync.entitled ? "Off in a test run" : "Needs a build of Search signed for iCloud"
+            return Store.testing && ICloudSync.entitled ? AppLocalization.text("Off in a test run") : AppLocalization.text("Needs a build of Search signed for iCloud")
         }
         guard on else { return offReason ?? otherwise }
         switch account {
-        case .unknown: return problem ?? "Checking iCloud…"
+        case .unknown: return problem ?? AppLocalization.text("Checking iCloud…")
         case .signedOut, .offForSearch, .restricted, .needsAttention, .unreachable:
-            return ICloudSync.line(account) ?? "Checking iCloud…"
+            return ICloudSync.line(account) ?? AppLocalization.text("Checking iCloud…")
         case .signedIn:
-            if let problem { return "Signed in to iCloud · \(problem)" }
-            guard let lastSynced else { return "Signed in to iCloud · syncing…" }
-            let when = RelativeDateTimeFormatter().localizedString(for: lastSynced, relativeTo: Date())
+            if let problem { return AppLocalization.format("Signed in to iCloud · %@", problem) }
+            guard let lastSynced else { return AppLocalization.text("Signed in to iCloud · syncing…") }
+            let when = lastSynced.formatted(.relative(presentation: .numeric).locale(AppLocalization.locale))
             let count = devices.count
-            let with = count == 0 ? "" : count == 1 ? " · 1 other device" : " · \(count) other devices"
-            return "Signed in to iCloud · synced \(when)\(with)"
+            let with = count == 0 ? "" : count == 1 ? AppLocalization.text(" · 1 other device") : AppLocalization.format(" · %@ other devices", count)
+            return AppLocalization.format("Signed in to iCloud · synced %@%@", when, with)
         }
     }
 
@@ -1690,17 +1690,17 @@ final class ICloudSync: ObservableObject {
             return nil
         default:
             let why = say(error)
-            return "Couldn\u{2019}t send \(what(key)): \(why.prefix(1).lowercased() + why.dropFirst())"
+            return AppLocalization.format("Couldn’t send %@: %@", AppLocalization.text(what(key)), why.prefix(1).lowercased() + why.dropFirst())
         }
     }
 
     nonisolated static func say(_ error: Error) -> String {
         guard let error = error as? CKError else { return error.localizedDescription }
         switch error.code {
-        case .notAuthenticated: return "Sign in to iCloud in System Settings to sync"
-        case .quotaExceeded: return "Your iCloud is full"
-        case .limitExceeded: return "Too big for iCloud to take in one piece"
-        case .networkFailure, .networkUnavailable: return "Offline. Sync carries on when you're back"
+        case .notAuthenticated: return AppLocalization.text("Sign in to iCloud in System Settings to sync")
+        case .quotaExceeded: return AppLocalization.text("Your iCloud is full")
+        case .limitExceeded: return AppLocalization.text("Too big for iCloud to take in one piece")
+        case .networkFailure, .networkUnavailable: return AppLocalization.text("Offline. Sync carries on when you're back")
         default: return error.localizedDescription
         }
     }

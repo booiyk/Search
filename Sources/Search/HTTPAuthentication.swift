@@ -70,16 +70,16 @@ final class HTTPAuthPrompt {
     let alert = NSAlert()
     let name = NSTextField(frame: NSRect(x: 0, y: 60, width: 260, height: 24))
     let password = NSSecureTextField(frame: NSRect(x: 0, y: 28, width: 260, height: 24))
-    let remember = NSButton(checkboxWithTitle: "Remember this sign-in", target: nil, action: nil)
+    let remember = NSButton(checkboxWithTitle: AppLocalization.text("Remember this sign-in"), target: nil, action: nil)
 
     init(space: URLProtectionSpace, failures: Int, canRemember: Bool) {
-        alert.messageText = "\(HTTPAuthSpace(space)?.origin ?? space.host) asks you to sign in"
-        alert.informativeText = space.realm.map { "“\($0)”" } ?? "The site wants a name and a password."
+        alert.messageText = AppLocalization.format("%@ asks you to sign in", HTTPAuthSpace(space)?.origin ?? space.host)
+        alert.informativeText = space.realm.map { "“\($0)”" } ?? AppLocalization.text("The site wants a name and a password.")
         if failures > 0 { alert.informativeText += "\nThat wasn't accepted. Try again." }
-        alert.addButton(withTitle: "Sign In")
-        alert.addButton(withTitle: "Cancel")
-        name.placeholderString = "Name"
-        password.placeholderString = "Password"
+        alert.addButton(withTitle: AppLocalization.text("Sign In"))
+        alert.addButton(withTitle: AppLocalization.text("Cancel"))
+        name.placeholderString = AppLocalization.text("Name")
+        password.placeholderString = AppLocalization.text("Password")
         for field in [name, password] {
             field.cell?.usesSingleLineMode = true
             field.cell?.wraps = false
@@ -89,7 +89,7 @@ final class HTTPAuthPrompt {
         password.nextKeyView = remember
         remember.frame = NSRect(x: 0, y: 0, width: 260, height: 20)
         remember.isEnabled = canRemember
-        remember.toolTip = canRemember ? "Keep this sign-in in the macOS keychain" : "This sign-in is for this session only"
+        remember.toolTip = canRemember ? AppLocalization.text("Keep this sign-in in the macOS keychain") : AppLocalization.text("This sign-in is for this session only")
         let box = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 84))
         [name, password, remember].forEach { box.addSubview($0) }
         alert.accessoryView = box

@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import split_view as sv  # noqa: E402
 
 sv.use("bld-set2")
+sv.APP = str(sv.ROOT / "build" / "x.app")
 
 # Every key a switch or choice of Settings wrote before the rework, with
 # words that should find it.
@@ -44,7 +45,7 @@ BEFORE = {
     "passwords.fill": "fill", "passkeys": "passkeys", "passwords.apple": "apple passwords",
     "shield": "ads", "sites.keep": "tracking", "notifications.ask": "notifications",
     "links.peek": "peek", "links.peekClick": "peek", "autoscroll": "middle button",
-    "swipe.history": "swipe", "auto.install": "updates", "bench": "script",
+    "swipe.history": "swipe", "bench": "script",
     "autocorrect": "spelling",
     # Always on now: the find field says so.
     "splitView": "split", "tabs.groups": "groups", "panel.sites": "side panel",
@@ -74,16 +75,19 @@ def case_reachable(t):
     every = settings()
     items = every["items"]
     keys = {k for i in items for k in i["keys"]}
-    # The updates switch's key, as Updater names it.
-    install = next((i["keys"][0] for i in items if i["id"] == "updates.auto"), None)
+    disabled = {"icloud", "icloud.erase", "handoff", "news.note", "updates.version", "updates.auto",
+                "updates.notice", "news.updates", "news.iphone"}
+    t.ok("disabled services leave no rows", disabled.isdisjoint(i["id"] for i in items))
+    for word in ["icloud", "handoff", "update", "iphone", "newsletter"]:
+        ids = {row["id"] for row in settings(find=word)["found"]}
+        t.ok(f"{word} leaves out disabled services", disabled.isdisjoint(ids), ids)
     for key, words in BEFORE.items():
-        key = install if key == "auto.install" else key
         found = settings(find=words)["found"]
         hit = [i for i in found if key in i["keys"]]
         t.ok(f"“{words}” finds {key}", bool(hit), [i["id"] for i in found])
         if hit and key in ALWAYS:
             t.ok(f"…and says {key} is always there", hit[0]["note"] and hit[0]["findOnly"], hit[0])
-    t.ok("no key is left out of the rows", set(BEFORE) - {"auto.install"} <= keys, set(BEFORE) - keys)
+    t.ok("no active key is left out of the rows", set(BEFORE) <= keys, set(BEFORE) - keys)
     for key, words in GONE.items():
         t.ok(f"{key} is gone from the rows", key not in keys, key)
     # Every result names its section and group.
@@ -96,16 +100,19 @@ def case_reachable(t):
     t.ok("at most half of 163 rows on the pages", 60 <= len(shown) <= 81, len(shown))
     t.ok("about 110 with every Advanced open", len(drawn) <= 112, len(drawn))
     # Under Advanced, or a line of a row of several: still found.
-    for words, id in [("middle button", "autoscroll"), ("liquid glass", "tabs.liquid"), ("rename", "tabs.clickRenames"),
+    for words, id in [("kata sandi", "passwords.open"), ("middle button", "autoscroll"), ("liquid glass", "tabs.liquid"), ("rename", "tabs.clickRenames"),
                       ("advanced", "bench")]:
         found = settings(find=words)["found"]
         t.ok(f"“{words}” finds {id}", any(i["id"] == id for i in found), [i["id"] for i in found])
-    t.ok("twelve sections, What's New first and Themes among them (#1318)",
-         len(every["pages"]) == 12 and every["pages"][0] == "whatsNew" and "themes" in every["pages"], every["pages"])
+    t.ok("General first, Themes available, no empty What's New section",
+         every["pages"][0] == "general" and "themes" in every["pages"] and "whatsNew" not in every["pages"], every["pages"])
     # Old addresses land in the new sections.
     sv.cmd({"do": "ui", "show": "search://settings/shortcuts"}); time.sleep(0.6)
     t.ok("search://settings/shortcuts opens Keyboard & Mouse", settings()["settingsPage"] == "keyboard",
          settings()["settingsPage"])
+    sv.cmd({"do": "ui", "show": "search://settings/whatsnew"}); time.sleep(0.6)
+    t.ok("a saved What's New address opens General", settings()["settingsPage"] == "general")
+    sv.cmd({"do": "ui", "show": "search://settings/privacy"}); time.sleep(0.6)
     sv.cmd({"do": "ui", "show": "search://settings/downloads"}); time.sleep(0.6)
     t.ok("search://settings/downloads opens General", settings()["settingsPage"] == "general")
 

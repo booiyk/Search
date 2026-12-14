@@ -70,13 +70,13 @@ struct Keyword: Codable, Identifiable, Equatable {
     /// a line Settings can show — or nil when they can.
     static func problem(word: String, template: String, among keywords: [Keyword]) -> String? {
         let word = word.trimmingCharacters(in: .whitespacesAndNewlines)
-        if word.isEmpty { return "A word to type first, like yt" }
-        if word.contains(where: \.isWhitespace) { return "One word, with no spaces in it" }
+        if word.isEmpty { return AppLocalization.text("A word to type first, like yt") }
+        if word.contains(where: \.isWhitespace) { return AppLocalization.text("One word, with no spaces in it") }
         if let taken = keywords.first(where: { $0.keyword.caseInsensitiveCompare(word) == .orderedSame }) {
-            return "\(taken.keyword) already goes to \(taken.name)"
+            return AppLocalization.format("%@ already goes to %@", taken.keyword, taken.name)
         }
         guard accepts(address(template)) else {
-            return "An http or https address with %s once, where the words go"
+            return AppLocalization.text("An http or https address with %s once, where the words go")
         }
         return nil
     }

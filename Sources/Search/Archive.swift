@@ -194,7 +194,7 @@ struct ArchivePanel: View {
 
     var body: some View {
         let listed = self.listed
-        Plate("Archived Tabs", width: 600, close: { browser.archiving = false }) {
+        Plate(AppLocalization.text("Archived Tabs"), width: 600, close: { browser.archiving = false }) {
             VStack(alignment: .leading, spacing: 14) {
                 Hunt(text: $hunt, prompt: "Search the tabs Search closed", focus: $hunting)
                 if listed.isEmpty {
@@ -234,7 +234,7 @@ struct ArchivePanel: View {
             }
         } foot: {
             HStack {
-                Text(listed.count == 1 ? "1 tab" : "\(listed.count) tabs")
+                Text(listed.count == 1 ? AppLocalization.text("1 tab") : AppLocalization.format("%@ tabs", listed.count))
                     .font(.system(size: 12))
                     .foregroundStyle(Palette.muted)
                 Text("· kept for 30 days")
@@ -251,8 +251,8 @@ struct ArchivePanel: View {
 
     private var empty: String {
         browser.prefs.tabLife.interval == nil
-            ? "Tabs never close by themselves (Settings › Tabs)."
-            : "Nothing yet. Tabs Search closes for you land here."
+            ? AppLocalization.text("Tabs never close by themselves (Settings › Tabs).")
+            : AppLocalization.text("Nothing yet. Tabs Search closes for you land here.")
     }
 
     private struct Line: Identifiable {

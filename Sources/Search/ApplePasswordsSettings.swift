@@ -10,7 +10,7 @@ struct ApplePasswordsCard: View {
     @ObservedObject private var apple = ApplePasswords.shared
     @State private var code = ""
     @FocusState private var typing: Bool
-    private static let fillPrompt = "Turn on Fill in sign-ins in Passwords settings to see Apple Passwords suggestions."
+    private static let fillPrompt = AppLocalization.text("Turn on Fill in sign-ins in Passwords settings to see Apple Passwords suggestions.")
 
     var body: some View {
         Group {
@@ -21,8 +21,8 @@ struct ApplePasswordsCard: View {
                 }
             } else {
                 Card {
-                    Line("Passwords from Apple's Passwords app",
-                         "Accounts and verification codes appear when Fill in sign-ins is on. Unofficial. Search talks to the helper Apple made for its Chrome extension, as that extension. Never in private tabs.") {
+                    Line(AppLocalization.text("Passwords from Apple's Passwords app"),
+                         AppLocalization.text("Accounts and verification codes appear when Fill in sign-ins is on. Unofficial. Search talks to the helper Apple made for its Chrome extension, as that extension. Never in private tabs.")) {
                         Switch(on: $prefs.applePasswords)
                     }
                     if prefs.applePasswords {
@@ -44,20 +44,20 @@ struct ApplePasswordsCard: View {
             // One row for both, its button kept and only greyed while
             // starting: a start that fails at once leaves it as it was (idea 781).
             if apple.refused {
-                Line(apple.trouble ?? "Not connected", "macOS stops Apple's helper the moment Search starts it. The iCloud Passwords extension needs that helper too.") { EmptyView() }
+                Line(apple.trouble ?? AppLocalization.text("Not connected"), AppLocalization.text("macOS stops Apple's helper the moment Search starts it. The iCloud Passwords extension needs that helper too.")) { EmptyView() }
             } else {
-                let timing = prefs.appleStaysConnected ? "Once, and again after a restart of your Mac" : "Once per launch of Search"
+                let timing = prefs.appleStaysConnected ? AppLocalization.text("Once, and again after a restart of your Mac") : AppLocalization.text("Once per launch of Search")
                 let suggestions = prefs.fillsPasswords
-                    ? "You can also connect under a sign-in box when you first need an account."
+                    ? AppLocalization.text("You can also connect under a sign-in box when you first need an account.")
                     : Self.fillPrompt
                 Line(ApplePasswords.title(state: apple.state, trouble: apple.trouble, connecting: apple.connecting),
-                     "Your Mac shows a code, and you type it here. \(timing). \(suggestions)") {
+                     AppLocalization.format("Your Mac shows a code, and you type it here. %@. %@", timing, suggestions)) {
                     Pill("Connect…") { Task { await apple.connect() } }
                         .disabled(apple.state == .starting)
                 }
             }
         case .code, .checking:
-            Line("Enter the code your Mac shows", apple.state == .checking ? "Checking…" : "Six digits, from the Passwords window") {
+            Line(AppLocalization.text("Enter the code your Mac shows"), apple.state == .checking ? AppLocalization.text("Checking…") : AppLocalization.text("Six digits, from the Passwords window")) {
                 Pill("Cancel") { apple.disconnect() }
             }
             PairingCodeField(code: $code, checking: apple.state == .checking, focus: $typing, send: send)
@@ -68,14 +68,14 @@ struct ApplePasswordsCard: View {
                 // Stay connected turned on after this pairing was made: it
                 // still ends with Search, so the row says so, and offers the
                 // one way to keep it (reported by email, 8 Dec).
-                Line("Connected", Self.connectedDetail(kept: false, fromNextConnect: true, fillsPasswords: prefs.fillsPasswords)) {
+                Line(AppLocalization.text("Connected"), Self.connectedDetail(kept: false, fromNextConnect: true, fillsPasswords: prefs.fillsPasswords)) {
                     HStack(spacing: 6) {
                         Pill("Connect again") { Task { await apple.reconnect() } }
                         Pill("Disconnect") { apple.disconnect() }
                     }
                 }
             } else {
-                Line("Connected", Self.connectedDetail(kept: apple.kept && prefs.appleStaysConnected, fillsPasswords: prefs.fillsPasswords)) {
+                Line(AppLocalization.text("Connected"), Self.connectedDetail(kept: apple.kept && prefs.appleStaysConnected, fillsPasswords: prefs.fillsPasswords)) {
                     Pill("Disconnect") { apple.disconnect() }
                 }
             }
@@ -83,12 +83,12 @@ struct ApplePasswordsCard: View {
     }
 
     static func connectedDetail(kept: Bool, fromNextConnect: Bool = false, fillsPasswords: Bool) -> String {
-        let duration = kept ? "Until you disconnect or restart your Mac"
+        let duration = kept ? AppLocalization.text("Until you disconnect or restart your Mac")
             : fromNextConnect
-            ? "Until Search quits: this connection was made before Stay connected was on. Connect again once, with a new code, to stay connected after Search quits"
-            : "Until Search quits"
+            ? AppLocalization.text("Until Search quits: this connection was made before Stay connected was on. Connect again once, with a new code, to stay connected after Search quits")
+            : AppLocalization.text("Until Search quits")
         let suggestions = fillsPasswords
-            ? "Accounts show under sign-in boxes, marked Apple Passwords. macOS may ask for Touch ID before filling."
+            ? AppLocalization.text("Accounts show under sign-in boxes, marked Apple Passwords. macOS may ask for Touch ID before filling.")
             : fillPrompt
         return "\(duration). \(suggestions)"
     }
@@ -172,19 +172,19 @@ struct ApplePairingCard: View {
 
     private var title: String {
         switch apple.state {
-        case .idle: return apple.trouble ?? "Not connected"
-        case .starting: return apple.connecting ? "Connecting to Apple Passwords…" : apple.trouble ?? "Connecting to Apple Passwords…"
-        case .code: return "Enter the code your Mac shows"
-        case .checking: return "Checking…"
-        case .paired: return "Connected"
+        case .idle: return apple.trouble ?? AppLocalization.text("Not connected")
+        case .starting: return apple.connecting ? AppLocalization.text("Connecting to Apple Passwords…") : apple.trouble ?? AppLocalization.text("Connecting to Apple Passwords…")
+        case .code: return AppLocalization.text("Enter the code your Mac shows")
+        case .checking: return AppLocalization.text("Checking…")
+        case .paired: return AppLocalization.text("Connected")
         }
     }
 
     private var detail: String {
         switch apple.state {
-        case .starting: return "Your Mac shows a six-digit code in a moment"
-        case .code, .checking: return "Six digits, from the Passwords window. Once per launch of Search."
-        default: return "Apple Passwords"
+        case .starting: return AppLocalization.text("Your Mac shows a six-digit code in a moment")
+        case .code, .checking: return AppLocalization.text("Six digits, from the Passwords window. Once per launch of Search.")
+        default: return AppLocalization.text("Apple Passwords")
         }
     }
 

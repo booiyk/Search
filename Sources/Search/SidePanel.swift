@@ -853,7 +853,7 @@ private struct SiteLine: View {
         }
         nonisolated static func name(_ url: URL?) -> String {
             guard let url, let host = url.host() else { return "" }
-            return Address.withoutWWW(host) + (url.scheme?.lowercased() == "http" ? " (not secure)" : "")
+            return Address.withoutWWW(host) + (url.scheme?.lowercased() == "http" ? AppLocalization.text(" (not secure)") : "")
         }
     }
 

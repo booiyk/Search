@@ -173,8 +173,8 @@ enum OptIn {
 
         var line: String {
             switch self {
-            case .notAnEmail: return "That doesn't look like an email address."
-            case .tooMany: return "Too many tries just now. Wait a few minutes."
+            case .notAnEmail: return AppLocalization.text("That doesn't look like an email address.")
+            case .tooMany: return AppLocalization.text("Too many tries just now. Wait a few minutes.")
             case .unreachable: return "Couldn't reach searchbrowser.app. Try again in a moment."
             }
         }
@@ -248,7 +248,7 @@ struct OptInForm: View {
     @State private var suggestedFor: String?
 
     /// `start` and `email`: where the form starts, for pictures.
-    init(source: OptIn.Source, betaOnly: Bool = false, button: String = "Join", offersBeta: Bool = true,
+    init(source: OptIn.Source, betaOnly: Bool = false, button: String = AppLocalization.text("Join"), offersBeta: Bool = true,
          store: UserDefaults = Store.settings, compact: Bool = false,
          start: Phase = .idle, email: String = "", beta: Bool = true,
          joined: @escaping (Bool) -> Void = { _ in }) {
@@ -280,7 +280,7 @@ struct OptInForm: View {
                     hint(suggestion)
                 }
                 if offersBeta && !betaOnly {
-                    Tick(on: $beta, title: "Also send me the iPhone beta")
+                    Tick(on: $beta, title: AppLocalization.text("Also send me the iPhone beta"))
                 }
                 if case .failed(let failure) = phase {
                     Text(failure.line)
@@ -352,10 +352,10 @@ struct OptInForm: View {
     }
 
     private var thanksLine: String {
-        if betaOnly { return "Thanks. We'll email you when your iPhone beta spot opens." }
+        if betaOnly { return AppLocalization.text("Thanks. We'll email you when your iPhone beta spot opens.") }
         return betaSent
-            ? "Thanks, you're on the list. We'll email you when your iPhone beta spot opens."
-            : "Thanks, you're on the list."
+            ? AppLocalization.text("Thanks, you're on the list. We'll email you when your iPhone beta spot opens.")
+            : AppLocalization.text("Thanks, you're on the list.")
     }
 
     private func send() {
@@ -514,13 +514,13 @@ struct OptInSettingsField: View {
                     Image(systemName: "checkmark")
                         .font(.system(size: 10.5, weight: .semibold))
                         .foregroundStyle(Palette.safe)
-                    Text(betaOnly ? "You've asked for the beta." : "You're on the list.")
+                    Text(betaOnly ? AppLocalization.text("You've asked for the beta.") : AppLocalization.text("You're on the list."))
                         .font(.system(size: 12.5))
                         .foregroundStyle(Palette.ink)
                     Quick(betaOnly ? "Ask for another address" : "Add another address") { another = true }
                 }
             } else {
-                OptInForm(source: .settings, betaOnly: betaOnly, button: betaOnly ? "Ask" : "Join", offersBeta: false, compact: true) { _ in
+                OptInForm(source: .settings, betaOnly: betaOnly, button: betaOnly ? AppLocalization.text("Ask") : AppLocalization.text("Join"), offersBeta: false, compact: true) { _ in
                     given = true
                 }
                 if !betaOnly { OptInFinePrint(open: open) }

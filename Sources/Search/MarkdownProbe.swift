@@ -63,7 +63,7 @@ enum MarkdownProbe {
                 answer(["error": "no File menu"]); return
             }
             menu.delegate?.menuNeedsUpdate?(menu)
-            let item = menu.item(withTitle: "Save As…")
+            let item = menu.item(withTitle: AppLocalization.text("Save As…"))
             answer(["available": item?.isEnabled == true && item?.isHidden == false])
         case "state":
             var state: [String: Any] = [
@@ -183,7 +183,7 @@ enum MarkdownProbe {
                     answer(["error": "no File menu"]); return
                 }
                 menu.delegate?.menuNeedsUpdate?(menu)
-                guard let item = menu.item(withTitle: "Save As…"), !item.isHidden, item.isEnabled else {
+                guard let item = menu.item(withTitle: AppLocalization.text("Save As…")), !item.isHidden, item.isEnabled else {
                     answer(["error": "no enabled File > Save As… in \(menu.items.map(\.title))"]); return
                 }
                 var result = cancelling(NSSavePanel(), selector: #selector(NSSavePanel.runModal)) {
@@ -247,7 +247,7 @@ enum MarkdownProbe {
         let cancel: @convention(block) (NSObject) -> Int = { dialog in
             if let alert = dialog as? NSAlert {
                 dialogs.append(alert.messageText)
-                guard let index = alert.buttons.firstIndex(where: { $0.title == "Cancel" }) else {
+                guard let index = alert.buttons.firstIndex(where: { $0.title == AppLocalization.text("Cancel") }) else {
                     return NSApplication.ModalResponse.abort.rawValue
                 }
                 return NSApplication.ModalResponse.alertFirstButtonReturn.rawValue + index

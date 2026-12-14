@@ -37,7 +37,7 @@ struct Handoff: View {
     }
 
     /// x: Handoff is off, so the address of the page in front never leaves this Mac.
-    static let enabled = false
+    nonisolated static let enabled = false
 
     /// Offers the tab's page from this window, or withdraws what was offered
     /// when there is no tab, or nothing that may go.

@@ -498,10 +498,10 @@ enum WhatsNew {
     /// The card's one sentence: "26 new features and changes, 63 fixes in
     /// 1.0.22", or plainer while the counts aren't in.
     static func summary(_ release: Release) -> String {
-        let parts = [release.changes.map { "\($0) new \($0 == 1 ? "feature or change" : "features and changes")" },
-                     release.fixes.map { "\($0) \($0 == 1 ? "fix" : "fixes")" }].compactMap { $0 }
-        guard !parts.isEmpty else { return "What's new in \(release.version)" }
-        return parts.joined(separator: ", ") + " in \(release.version)"
+        let parts = [release.changes.map { AppLocalization.format($0 == 1 ? "%@ new feature or change" : "%@ new features and changes", $0) },
+                     release.fixes.map { AppLocalization.format($0 == 1 ? "%@ fix" : "%@ fixes", $0) }].compactMap { $0 }
+        guard !parts.isEmpty else { return AppLocalization.format("What's new in %@", release.version) }
+        return parts.joined(separator: ", ") + AppLocalization.format(" in %@", release.version)
     }
 
     /// The rows Settings › What's New lists for a release: its ids, in its

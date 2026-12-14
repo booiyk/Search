@@ -50,9 +50,14 @@ final class UpdateNoticeTests: XCTestCase {
     }
 
     func testOnByDefaultAndInSettings() throws {
-        let item = try XCTUnwrap(SettingsIndex.items.first { $0.id == "updates.notice" })
-        XCTAssertEqual(item.keys, [UpdateNotice.key])
-        XCTAssertEqual(item.page, .about)
+        if Updater.enabled {
+            let item = try XCTUnwrap(SettingsIndex.item("updates.notice"))
+            XCTAssertEqual(item.keys, [UpdateNotice.key])
+            XCTAssertEqual(item.page, .about)
+        } else {
+            XCTAssertNil(SettingsIndex.item("updates.notice"))
+            XCTAssertTrue(SettingsIndex.find("update ready").isEmpty)
+        }
         let fresh = UserDefaults(suiteName: "update-notice-\(getpid())")!
         XCTAssertNil(fresh.object(forKey: UpdateNotice.key))
         XCTAssertTrue(fresh.object(forKey: UpdateNotice.key) as? Bool ?? true, "on unless switched off")

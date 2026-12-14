@@ -11,7 +11,7 @@ struct PasswordsPanel: View {
     @State private var adding = false
 
     var body: some View {
-        Plate("Passwords", width: 620, close: { browser.managing = false }) {
+        Plate(AppLocalization.text("Passwords"), width: 620, close: { browser.managing = false }) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 10) {
                     Hunt(text: $browser.hunting, prompt: "Search sites and accounts", focus: $hunting)
@@ -63,12 +63,12 @@ struct PasswordsPanel: View {
                     // leaves: never more than can be seen (Browser.forgetShown).
                     let shown = browser.shownSites.reduce(0) { $0 + $1.logins.count }
                     if shown > 0 {
-                        Pill(browser.hunting.trimmingCharacters(in: .whitespaces).isEmpty ? "Remove All…" : "Remove \(shown)…") {
+                        Pill(browser.hunting.trimmingCharacters(in: .whitespaces).isEmpty ? "Remove All…" : AppLocalization.format("Remove %@…", shown)) {
                             browser.forgetShown()
                         }
                         .disabled(browser.forgetting)
                     }
-                    Text(browser.saved.count == 1 ? "1 password" : "\(browser.saved.count) passwords")
+                    Text(browser.saved.count == 1 ? AppLocalization.text("1 password") : AppLocalization.format("%@ passwords", browser.saved.count))
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                 }
@@ -103,7 +103,7 @@ struct PasswordsPanel: View {
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
                     if logins.count > 1 {
-                        Text("\(logins.count) accounts")
+                        Text(AppLocalization.format("%@ accounts", logins.count))
                             .font(.system(size: 11.5))
                             .foregroundStyle(Palette.muted)
                     } else if let only = logins.first, !only.user.isEmpty, !open {
@@ -159,7 +159,7 @@ struct PasswordsPanel: View {
         var body: some View {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(login.user.isEmpty ? "No username" : login.user)
+                    Text(login.user.isEmpty ? AppLocalization.text("No username") : login.user)
                         .font(.system(size: 12))
                         .foregroundStyle(login.user.isEmpty ? Palette.faint : Palette.ink)
                         .lineLimit(1)
@@ -207,7 +207,7 @@ struct PasswordsPanel: View {
         }
 
         private func reveal() {
-            Vault.prove("show the password for \(login.host)") { ok in
+            Vault.prove(AppLocalization.format("show the password for %@", login.host)) { ok in
                 // Read after the Mac has said who this is, not before: the
                 // secret is asked for here and let go with the row.
                 guard ok, let password = Vault.secret(of: login) else { return }
@@ -243,8 +243,8 @@ struct PasswordsPanel: View {
         var body: some View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
-                    field("Site", text: $site, tag: 0)
-                    field("Username", text: $user, tag: 1)
+                    field(AppLocalization.text("Site"), text: $site, tag: 0)
+                    field(AppLocalization.text("Username"), text: $user, tag: 1)
                 }
                 HStack(spacing: 8) {
                     TypedPasswordBox(password: $password, focus: $focus, tag: 2, submit: keep)

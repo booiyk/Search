@@ -263,16 +263,16 @@ final class ApplePasswords: ObservableObject {
             // on the screen of whoever is working beside it, and ask their
             // real Passwords app. Tests hand in a helper of their own.
             guard !Store.testing else { throw Unavailable(errorDescription: "Apple's Passwords helper isn't run in a test") }
-            guard #available(macOS 15.4, *) else { throw Unavailable(errorDescription: "Needs macOS 15.4 or later") }
+            guard #available(macOS 15.4, *) else { throw Unavailable(errorDescription: AppLocalization.text("Needs macOS 15.4 or later")) }
             guard let program = AppleHelper.program() else {
-                throw Unavailable(errorDescription: "Apple's Passwords helper isn't on this Mac")
+                throw Unavailable(errorDescription: AppLocalization.text("Apple's Passwords helper isn't on this Mac"))
             }
             return ApplePasswords.link(to: program, kept: keeps())
         }
         // Turned off: the helper is told goodbye and stopped, and the key
         // goes with it.
         prefs?.$applePasswords.dropFirst()
-            .sink { [weak self] on in if !on { self?.disconnect(because: "turned off in Settings") } }
+            .sink { [weak self] on in if !on { self?.disconnect(because: AppLocalization.text("turned off in Settings")) } }
             .store(in: &bag)
         // Published before it's set: read once it is.
         prefs?.$appleStaysConnected.dropFirst().receive(on: DispatchQueue.main)
@@ -324,7 +324,7 @@ final class ApplePasswords: ObservableObject {
                 let hello = try await request(AppleMessages.hello(), timeout: 5)
                 let capabilities = hello["capabilities"] as? [String: Any] ?? [:]
                 if let version = capabilities["secretSessionVersion"] as? Int, version != 1 {
-                    throw Unavailable(errorDescription: "This Mac's Passwords helper is too old")
+                    throw Unavailable(errorDescription: AppLocalization.text("This Mac's Passwords helper is too old"))
                 }
                 fillsCodes = capabilities["canFillOneTimeCodes"] as? Bool ?? false
                 let client = SRPClient(base64: capabilities["shouldUseBase64"] as? Bool ?? false)
@@ -341,7 +341,7 @@ final class ApplePasswords: ObservableObject {
                Date().timeIntervalSince(began) < goneAtOnce, entitled {
                 Self.log.notice("The helper was stopped as it started: its launch constraint doesn't admit Search on this macOS")
                 refused = true
-                fail(Unavailable(errorDescription: "Apple's Passwords helper isn't available to Search on this version of macOS"), stop: true)
+                fail(Unavailable(errorDescription: AppLocalization.text("Apple's Passwords helper isn't available to Search on this version of macOS")), stop: true)
                 return
             }
             fail(error, stop: true)
@@ -350,7 +350,7 @@ final class ApplePasswords: ObservableObject {
 
     /// The Settings row's title while not connected or starting.
     nonisolated static func title(state: State, trouble: String?, connecting: Bool) -> String {
-        state == .starting && connecting ? "Connecting…" : trouble ?? "Not connected"
+        state == .starting && connecting ? AppLocalization.text("Connecting…") : trouble ?? AppLocalization.text("Not connected")
     }
 
     nonisolated static let holdsBrowserEntitlement: Bool = {
@@ -387,7 +387,7 @@ final class ApplePasswords: ObservableObject {
             self.numbers = nil
             self.client = nil
             state = .idle
-            trouble = "That code didn't match. Connect again for a new one."
+            trouble = AppLocalization.text("That code didn't match. Connect again for a new one.")
         } catch {
             guard pairing == dropped else { return }
             fail(error, stop: true)
@@ -695,7 +695,7 @@ final class ApplePasswords: ObservableObject {
         case AppleCommand.passwordsDisabled.rawValue, AppleCommand.reloginNeeded.rawValue:
             // iCloud Keychain turned off, or signed out: the pairing is over.
             disconnect(because: "the helper said \(command == AppleCommand.passwordsDisabled.rawValue ? "passwords are off" : "sign in again")")
-            trouble = "Apple Passwords needs you to sign in again"
+            trouble = AppLocalization.text("Apple Passwords needs you to sign in again")
         default:
             resolve(command, with: .success(message))
         }
@@ -800,7 +800,7 @@ final class ApplePasswords: ObservableObject {
         switch error {
         case ApplePasswordsError.status(9), ApplePasswordsError.gone, ApplePasswordsError.notTheHelper:
             disconnect(because: "a request failed (\(String(describing: error)))")
-            trouble = "Apple Passwords was disconnected. Connect again to use it."
+            trouble = AppLocalization.text("Apple Passwords was disconnected. Connect again to use it.")
         default:
             Self.log.notice("A request failed, pairing kept: \(String(describing: error), privacy: .public), \(self.context, privacy: .public)")
         }
@@ -815,13 +815,13 @@ final class ApplePasswords: ObservableObject {
 
     nonisolated static func words(for error: Error) -> String {
         switch error {
-        case let error as Unavailable: return error.errorDescription ?? "Apple Passwords isn't available"
-        case ApplePasswordsError.timedOut: return "Apple's Passwords helper didn't answer"
-        case ApplePasswordsError.gone: return "Apple's Passwords helper wouldn't run for this copy of Search"
-        case ApplePasswordsError.notTheHelper: return "The pairing couldn't be checked. Connect again."
+        case let error as Unavailable: return error.errorDescription ?? AppLocalization.text("Apple Passwords isn't available")
+        case ApplePasswordsError.timedOut: return AppLocalization.text("Apple's Passwords helper didn't answer")
+        case ApplePasswordsError.gone: return AppLocalization.text("Apple's Passwords helper wouldn't run for this copy of Search")
+        case ApplePasswordsError.notTheHelper: return AppLocalization.text("The pairing couldn't be checked. Connect again.")
         case ApplePasswordsError.badHello, ApplePasswordsError.malformed:
-            return "Apple's Passwords helper answered in a way Search doesn't know"
-        default: return "Apple Passwords isn't available on this Mac"
+            return AppLocalization.text("Apple's Passwords helper answered in a way Search doesn't know")
+        default: return AppLocalization.text("Apple Passwords isn't available on this Mac")
         }
     }
 

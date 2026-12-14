@@ -3,7 +3,7 @@ import SwiftUI
 enum PullRequestStatus: String {
     case open, draft, merged, closed
 
-    var label: String { "Pull request \(rawValue)" }
+    var label: String { AppLocalization.text("Pull request \(rawValue)") }
 
     /// The conversation path identifies the PR across GitHub's tabbed views.
     static func path(for url: URL?) -> String? {

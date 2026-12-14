@@ -22,7 +22,7 @@ struct ClientIdentity {
 
     var label: String {
         var text = name
-        if !issuer.isEmpty { text += " — issued by \(issuer)" }
+        if !issuer.isEmpty { text += AppLocalization.format(" — issued by %@", issuer) }
         if let expires { text += ", expires \(expires.formatted(date: .abbreviated, time: .omitted))" }
         return text
     }
@@ -124,7 +124,7 @@ enum ClientCertificates {
                   seen.insert(SecCertificateCopyData(cert) as Data).inserted else { return nil }
             let (issuer, expires) = describe(cert)
             if let expires, expires < Date() { return nil }
-            let name = SecCertificateCopySubjectSummary(cert) as String? ?? "Certificate"
+            let name = SecCertificateCopySubjectSummary(cert) as String? ?? AppLocalization.text("Certificate")
             return ClientIdentity(identity: identity, certificate: cert, name: name, issuer: issuer, expires: expires)
         }
     }
@@ -281,10 +281,10 @@ extension Browser {
             return finish(nil, false)
         }
         let alert = NSAlert()
-        alert.messageText = "\(host) asks for a certificate"
-        alert.informativeText = "Choose the certificate to identify yourself to this site. It is sent only if you continue."
-        alert.addButton(withTitle: "Continue")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = AppLocalization.format("%@ asks for a certificate", host)
+        alert.informativeText = AppLocalization.text("Choose the certificate to identify yourself to this site. It is sent only if you continue.")
+        alert.addButton(withTitle: AppLocalization.text("Continue"))
+        alert.addButton(withTitle: AppLocalization.text("Cancel"))
         let menu = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 360, height: 26), pullsDown: false)
         // Items made one by one, each tagged with its place: addItem(withTitle:)
         // drops a title already there, and two cards can hold certificates

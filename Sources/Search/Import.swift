@@ -217,22 +217,22 @@ enum Chromium {
         var message: String {
             let looked = source.root.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
             guard let error else {
-                return "\(source.name) is on this Mac, but no browser profile was found in \(looked)."
+                return AppLocalization.format("%@ is on this Mac, but no browser profile was found in %@.", source.name, looked)
             }
             let failure = error as NSError
             if failure.domain == NSCocoaErrorDomain && failure.code == NSFileReadNoSuchFileError {
-                return "\(source.name) is on this Mac, but its data folder was not found at \(looked)."
+                return AppLocalization.format("%@ is on this Mac, but its data folder was not found at %@.", source.name, looked)
             }
             if partial {
                 let reason = Self.permissionDenied(failure)
-                    ? "macOS hasn't allowed Search to read all of them."
+                    ? AppLocalization.text("macOS hasn't allowed Search to read all of them.")
                     : failure.localizedDescription
-                return "Some of \(source.name)'s profiles in \(looked) couldn't be read: \(reason) Choose its data folder in Settings › Bring Things Over to allow access for this session."
+                return AppLocalization.format("Some of %@'s profiles in %@ couldn't be read: %@ Choose its data folder in Settings › Bring Things Over to allow access for this session.", source.name, looked, reason)
             }
             if Self.permissionDenied(failure) {
-                return "macOS hasn't allowed Search to read \(source.name)'s data in \(looked). Choose its data folder in Settings › Bring Things Over to allow access for this session."
+                return AppLocalization.format("macOS hasn't allowed Search to read %@'s data in %@. Choose its data folder in Settings › Bring Things Over to allow access for this session.", source.name, looked)
             }
-            return "Search couldn't read \(source.name)'s data in \(looked): \(failure.localizedDescription)"
+            return AppLocalization.format("Search couldn't read %@'s data in %@: %@", source.name, looked, failure.localizedDescription)
         }
 
         private static func permissionDenied(_ error: NSError) -> Bool {
@@ -1460,7 +1460,7 @@ enum ImportSource: Identifiable, Hashable {
 
     /// The same, as a line: "Bookmarks, history, passwords and open tabs".
     var canBringLine: String {
-        let line = ListFormatter.localizedString(byJoining: canBring)
+        let line = canBring.map(AppLocalization.text).formatted(.list(type: .and).locale(AppLocalization.locale))
         return line.prefix(1).uppercased() + line.dropFirst()
     }
 

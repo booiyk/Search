@@ -234,13 +234,13 @@ final class DevToolsPackages: ObservableObject {
 
         var errorDescription: String? {
             switch self {
-            case .missing: "The package's files are missing."
-            case .hash: "The package isn't the one the feed lists."
-            case .signature: "The package's signature doesn't hold up."
-            case .searchTooOld: "This package needs a newer Search. Update Search."
-            case .packageTooOld: "This package is too old for this Search. Update the package."
-            case .notAPackage: "This isn't a developer tools package."
-            case .layout: "The download isn't laid out as a package should be."
+            case .missing: AppLocalization.text("The package's files are missing.")
+            case .hash: AppLocalization.text("The package isn't the one the feed lists.")
+            case .signature: AppLocalization.text("The package's signature doesn't hold up.")
+            case .searchTooOld: AppLocalization.text("This package needs a newer Search. Update Search.")
+            case .packageTooOld: AppLocalization.text("This package is too old for this Search. Update the package.")
+            case .notAPackage: AppLocalization.text("This isn't a developer tools package.")
+            case .layout: AppLocalization.text("The download isn't laid out as a package should be.")
             }
         }
     }
@@ -505,7 +505,7 @@ final class DevToolsPackages: ObservableObject {
             // (Updater.overridden), as the feed itself; the package is still
             // checked by hash and by the release signature rules.
             guard scheme == "https" || (scheme == "http" && Updater.overridden) else {
-                throw AIDownload.Failure("Not a secure address.")
+                throw AIDownload.Failure(AppLocalization.text("Not a secure address."))
             }
             let configuration = URLSessionConfiguration.ephemeral
             configuration.httpCookieStorage = nil
@@ -524,7 +524,7 @@ final class DevToolsPackages: ObservableObject {
         let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? -1
         let hash = try await Task.detached(priority: .utility) { try digest(file) }.value
         guard size == offer.size, hash == offer.sha256 else {
-            throw AIDownload.Failure("What arrived isn't what the feed lists, so it was deleted.")
+            throw AIDownload.Failure(AppLocalization.text("What arrived isn't what the feed lists, so it was deleted."))
         }
         return file
     }
@@ -536,11 +536,11 @@ final class DevToolsPackages: ObservableObject {
         let (bytes, response) = try await session.bytes(from: url)
         guard (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? false else {
             bytes.task.cancel()
-            throw AIDownload.Failure("The download was refused.")
+            throw AIDownload.Failure(AppLocalization.text("The download was refused."))
         }
-        let tooBig = AIDownload.Failure("What arrived isn't what the feed lists, so it was deleted.")
+        let tooBig = AIDownload.Failure(AppLocalization.text("What arrived isn't what the feed lists, so it was deleted."))
         if response.expectedContentLength > limit { bytes.task.cancel(); throw tooBig }
-        guard FileManager.default.createFile(atPath: file.path, contents: nil) else { throw AIDownload.Failure("The package couldn't be saved.") }
+        guard FileManager.default.createFile(atPath: file.path, contents: nil) else { throw AIDownload.Failure(AppLocalization.text("The package couldn't be saved.")) }
         let handle = try FileHandle(forWritingTo: file)
         defer { try? handle.close() }
         var written: Int64 = 0
@@ -897,7 +897,7 @@ struct DevToolsPackageList: View {
         let installed = packages.installed
         if listed.isEmpty {
             Rule()
-            Line("No packages offered right now", "They come with the next check for updates") { EmptyView() }
+            Line(AppLocalization.text("No packages offered right now"), AppLocalization.text("They come with the next check for updates")) { EmptyView() }
         }
         ForEach(listed) { offer in
             Rule()
@@ -905,9 +905,9 @@ struct DevToolsPackageList: View {
         }
         if installed.count > 1 {
             Rule()
-            Line("View › Developer uses", "Its menu and keys") {
+            Line(AppLocalization.text("View › Developer uses"), AppLocalization.text("Its menu and keys")) {
                 Picker("", selection: Binding(get: { packages.primary?.offer.id ?? "" }, set: { packages.primaryID = $0 })) {
-                    ForEach(installed.values.map(\.offer).sorted { $0.id < $1.id }) { Text($0.name).tag($0.id) }
+                    ForEach(installed.values.map(\.offer).sorted { $0.id < $1.id }) { Text(AppLocalization.text($0.name)).tag($0.id) }
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
@@ -920,24 +920,25 @@ struct DevToolsPackageList: View {
     private func row(_ offer: DevToolsOffer, installed: DevToolsPackages.Installed?) -> some View {
         let fresh = packages.offered.first { $0.id == offer.id }
         let size = ByteCountFormatter.string(fromByteCount: (fresh ?? offer).size, countStyle: .file)
-        let version = installed != nil ? "Installed" : "\(size) download"
-        let adds = offer.adds.isEmpty ? "" : "\nAdds: " + offer.adds.joined(separator: ", ")
+        let name = AppLocalization.text(offer.name)
+        let version = installed != nil ? AppLocalization.text("Installed") : AppLocalization.format("%@ download", size)
+        let adds = offer.adds.isEmpty ? "" : "\n" + AppLocalization.format("Adds: %@", offer.adds.map(AppLocalization.text).joined(separator: ", "))
         switch packages.states[offer.id] ?? .idle {
         case .downloading(let done):
-            Line(offer.name, "Downloading… \(Int(done * 100))%") { Pill("Cancel") { packages.cancel(offer.id) } }
+            Line(name, AppLocalization.format("Downloading… %@%", Int(done * 100))) { Pill("Cancel") { packages.cancel(offer.id) } }
         case .failed(let why):
-            Line(offer.name, why) {
+            Line(name, why) {
                 HStack(spacing: 6) {
                     if fresh != nil { Pill("Try Again") { packages.install(offer.id) } }
                     if installed != nil { Pill("Remove") { packages.remove(offer.id) } }
                 }
             }
         case .removedLoaded:
-            Line(offer.name, "Removed. Restart Search to unload it.") { Pill("Restart") { Updater.shared.relaunch() } }
+            Line(name, AppLocalization.text("Removed. Restart Search to unload it.")) { Pill("Restart") { Updater.shared.relaunch() } }
         case .updatedLoaded:
-            Line(offer.name, "Updated. Restart Search to use the new version.") { Pill("Restart") { Updater.shared.relaunch() } }
+            Line(name, AppLocalization.text("Updated. Restart Search to use the new version.")) { Pill("Restart") { Updater.shared.relaunch() } }
         case .idle:
-            Line(offer.name + (installed.map { " \($0.offer.display)" } ?? ""), "\(offer.summary)\(adds)\n\(version)") {
+            Line(name + (installed.map { " \($0.offer.display)" } ?? ""), "\(AppLocalization.text(offer.summary))\(adds)\n\(version)") {
                 HStack(spacing: 6) {
                     if let fresh, let installed, fresh.version > installed.offer.version {
                         Pill("Update", filled: true) { packages.install(offer.id) }

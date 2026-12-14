@@ -25,12 +25,12 @@ struct HiddenPanel: View {
     }
 
     var body: some View {
-        Plate(browser.hereHost ?? "This page", width: 380, close: { browser.reviewing = false }) {
+        Plate(browser.hereHost ?? AppLocalization.text("This page"), width: 380, close: { browser.reviewing = false }) {
             if browser.hereVeils.isEmpty {
                 Card { Nothing("Nothing is hidden here.") }
             } else {
                 VStack(alignment: .leading, spacing: 6) {
-                    Caption("Hidden on this site — rest on a line to see it")
+                    Caption(AppLocalization.text("Hidden on this site — rest on a line to see it"))
                     ScrollView(showsIndicators: false) {
                         Card {
                             ForEach(Array(browser.hereVeils.enumerated()), id: \.element.id) { index, veil in

@@ -79,7 +79,7 @@ extension Browser {
         rearrangeTabs(row)
         arrangePinFolders()
         writeSession(now: true)
-        announce("Move undone")
+        announce(AppLocalization.text("Move undone"))
     }
 
     /// Pinned rows into a folder (nil: the top) together, in the order the
@@ -129,7 +129,7 @@ extension Browser {
     /// Makes a new pin folder holding several picked tabs at once, pinning any
     /// unpinned web tabs as rows first (#1402, idea 930).
     @discardableResult
-    func newPinFolder(named name: String = "New Folder", holding several: [Tab], rename: Bool = true) -> UUID? {
+    func newPinFolder(named name: String = AppLocalization.text("New Folder"), holding several: [Tab], rename: Bool = true) -> UUID? {
         let eligible = several.filter { canEnterFolder($0) }
         guard let first = eligible.first else { return nil }
         let allPinned = eligible.allSatisfy { $0.pin != nil }

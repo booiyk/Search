@@ -56,7 +56,7 @@ struct Veil: Codable, Identifiable, Equatable {
         var resized: Bool { width != nil || height != nil }
 
         /// What was done, in words, for the list of what was changed here.
-        var done: String { moved && resized ? "Moved and resized" : moved ? "Moved" : "Resized" }
+        var done: String { moved && resized ? AppLocalization.text("Moved and resized") : moved ? AppLocalization.text("Moved") : AppLocalization.text("Resized") }
     }
 
     /// The name the page's marks give it (data-office-veiled), the same
@@ -129,7 +129,7 @@ final class Curtain: ObservableObject {
         if let old, old.shape == nil { return nil }
         var made = veil
         made.shape = shape.over(old?.shape)
-        made.label = (made.shape?.done ?? "Moved") + " · " + veil.label
+        made.label = (made.shape?.done ?? AppLocalization.text("Moved")) + " · " + veil.label
         return list.filter { $0.selector != veil.selector } + [made]
     }
 

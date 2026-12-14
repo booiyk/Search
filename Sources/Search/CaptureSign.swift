@@ -24,14 +24,14 @@ struct CaptureSign: View {
         if tab.capture.camera != .none {
             mark(live: tab.capture.camera == .active, on: "video.fill", off: "video.slash.fill",
                  tint: Color(nsColor: .systemGreen),
-                 label: tab.capture.camera == .active ? "Pause Camera" : "Resume Camera") {
+                 label: tab.capture.camera == .active ? AppLocalization.text("Pause Camera") : AppLocalization.text("Resume Camera")) {
                 tab.pauseCamera(tab.capture.camera == .active)
             }
         }
         if tab.capture.microphone != .none {
             mark(live: tab.capture.microphone == .active, on: "mic.fill", off: "mic.slash.fill",
                  tint: Color(nsColor: .systemOrange),
-                 label: tab.capture.microphone == .active ? "Pause Microphone" : "Resume Microphone") {
+                 label: tab.capture.microphone == .active ? AppLocalization.text("Pause Microphone") : AppLocalization.text("Resume Microphone")) {
                 tab.pauseMicrophone(tab.capture.microphone == .active)
             }
         }
@@ -60,13 +60,13 @@ struct CaptureSign: View {
     static func words(_ tab: Tab) -> [String] {
         var said: [String] = []
         switch tab.capture.camera {
-        case .active: said.append("Using the camera")
-        case .muted: said.append("Camera paused")
+        case .active: said.append(AppLocalization.text("Using the camera"))
+        case .muted: said.append(AppLocalization.text("Camera paused"))
         default: break
         }
         switch tab.capture.microphone {
-        case .active: said.append("Using the microphone")
-        case .muted: said.append("Microphone paused")
+        case .active: said.append(AppLocalization.text("Using the microphone"))
+        case .muted: said.append(AppLocalization.text("Microphone paused"))
         default: break
         }
         return said
@@ -98,12 +98,12 @@ struct CaptureMenuItems: View {
 
     var body: some View {
         if tab.capture.camera != .none {
-            Button(tab.capture.camera == .active ? "Pause Camera" : "Resume Camera") {
+            Button(tab.capture.camera == .active ? AppLocalization.text("Pause Camera") : AppLocalization.text("Resume Camera")) {
                 tab.pauseCamera(tab.capture.camera == .active)
             }
         }
         if tab.capture.microphone != .none {
-            Button(tab.capture.microphone == .active ? "Pause Microphone" : "Resume Microphone") {
+            Button(tab.capture.microphone == .active ? AppLocalization.text("Pause Microphone") : AppLocalization.text("Resume Microphone")) {
                 tab.pauseMicrophone(tab.capture.microphone == .active)
             }
         }

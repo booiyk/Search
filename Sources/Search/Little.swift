@@ -513,7 +513,7 @@ final class LittleWindow: NSObject, NSWindowDelegate {
         guard let url = tab.address else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(markdown ? Browser.markdownLink(Browser.ownTitle(of: tab), url) : url.absoluteString, forType: .string)
-        note.say(markdown ? "Link copied" : "Address copied")
+        note.say(markdown ? AppLocalization.text("Link copied") : AppLocalization.text("Address copied"))
     }
 
     /// Into the browser's row, after the tab on screen (never among the
@@ -542,12 +542,12 @@ final class LittleWindow: NSObject, NSWindowDelegate {
             self.keep(into: browser)
         }
         guard !tab.shy, tab.store !== Spaces.store(for: space) else { return go() }
-        let name = Spaces.known[space]?.name ?? "that Space"
+        let name = Spaces.known[space]?.name ?? AppLocalization.text("that Space")
         tab.unsaved { unsaved in
             guard unsaved else { return go() }
-            Ask.sure("Open in “\(name)”?",
-                     detail: "This page has unsaved form entries. It will reopen in “\(name)” with that Space’s sign-ins, so the entries may be lost.",
-                     confirm: "Open", then: go)
+            Ask.sure(AppLocalization.format("Open in “%@”?", name),
+                     detail: AppLocalization.format("This page has unsaved form entries. It will reopen in “%@” with that Space’s sign-ins, so the entries may be lost.", name),
+                     confirm: AppLocalization.text("Open"), then: go)
         }
     }
 
@@ -754,9 +754,9 @@ struct LittleView: View {
         guard let url = arrived ?? opened else { return "" }
         switch url.scheme?.lowercased() {
         case "https": return SiteCard.site(url)
-        case "http": return "Not secure — " + SiteCard.site(url)
-        case "chrome-extension", "webkit-extension": return "Extension page"
-        default: return url.absoluteString == "about:blank" ? "" : "Not a website"
+        case "http": return AppLocalization.text("Not secure — ") + SiteCard.site(url)
+        case "chrome-extension", "webkit-extension": return AppLocalization.text("Extension page")
+        default: return url.absoluteString == "about:blank" ? "" : AppLocalization.text("Not a website")
         }
     }
 
@@ -804,9 +804,9 @@ struct OpenInPill: View {
     /// menu with one space, or spaces off: Open in Search.
     @MainActor static func choices(home: UUID?) -> (label: String, others: [LinkChooser.Row]) {
         let all = Shared.prefs.usesSpaces ? LinkChooserPanel.allRows : []
-        guard all.count > 1 else { return ("Open in Search", []) }
+        guard all.count > 1 else { return (AppLocalization.text("Open in Search"), []) }
         let here = all.first { $0.space == home }
-        return ("Open in \(here?.name ?? "Search")", all.filter { $0.space != here?.space })
+        return (AppLocalization.format("Open in %@", here?.name ?? "x"), all.filter { $0.space != here?.space })
     }
 
     static let font = Font.system(size: 11.5)

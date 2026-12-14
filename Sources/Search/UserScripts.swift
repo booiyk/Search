@@ -492,7 +492,7 @@ final class UserScripts: ObservableObject {
 
             let resolved = file.resolvingSymlinksInPath().standardizedFileURL
             guard resolved.path.hasPrefix(rootPrefix) else {
-                skipped.append(Skipped(id: name, reason: "Link points outside Scripts folder"))
+                skipped.append(Skipped(id: name, reason: AppLocalization.text("Link points outside Scripts folder")))
                 continue
             }
 
@@ -500,7 +500,7 @@ final class UserScripts: ObservableObject {
             guard values?.isRegularFile == true else { continue }
 
             if let size = values?.fileSize, size > sizeLimit {
-                skipped.append(Skipped(id: name, reason: "Larger than 1 MB"))
+                skipped.append(Skipped(id: name, reason: AppLocalization.text("Larger than 1 MB")))
                 continue
             }
 
@@ -508,13 +508,13 @@ final class UserScripts: ObservableObject {
                   data.count <= sizeLimit,
                   let source = String(data: data, encoding: .utf8)
             else {
-                skipped.append(Skipped(id: name, reason: "Couldn't read as UTF-8 text"))
+                skipped.append(Skipped(id: name, reason: AppLocalization.text("Couldn't read as UTF-8 text")))
                 continue
             }
 
             let header = UserScript.parseHeader(from: source)
             guard !header.matches.isEmpty else {
-                skipped.append(Skipped(id: name, reason: "No valid @match rule"))
+                skipped.append(Skipped(id: name, reason: AppLocalization.text("No valid @match rule")))
                 continue
             }
 
@@ -522,8 +522,8 @@ final class UserScripts: ObservableObject {
         }
         if scripts.count > fileLimit {
             let more = scripts.count - fileLimit
-            skipped.append(Skipped(id: "\(more) more file\(more == 1 ? "" : "s")",
-                                   reason: "Only the first \(fileLimit) scripts are read"))
+            skipped.append(Skipped(id: AppLocalization.format(more == 1 ? "%@ more file" : "%@ more files", more),
+                                   reason: AppLocalization.format("Only the first %@ scripts are read", fileLimit)))
         }
         return (found, skipped)
     }
@@ -559,7 +559,7 @@ struct UserScriptsControl: View {
             }
             if prefs.userScripts {
                 if scripts.loaded.isEmpty, scripts.skipped.isEmpty {
-                    Caption("No scripts found. Put .js files with a // @match header in the Scripts folder, then Reload.")
+                    Caption(AppLocalization.text("No scripts found. Put .js files with a // @match header in the Scripts folder, then Reload."))
                 } else {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(scripts.loaded) { item in
@@ -601,6 +601,6 @@ struct UserScriptsControl: View {
         let first = item.matches.first?.raw ?? ""
         let count = item.matches.count
         let matchText = count == 1 ? first : "\(first) +\(count - 1)"
-        return item.world == .page ? "\(matchText) · page" : matchText
+        return item.world == .page ? AppLocalization.format("%@ · page", matchText) : matchText
     }
 }

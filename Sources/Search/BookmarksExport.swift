@@ -28,8 +28,8 @@ extension Browser {
         panel.allowedContentTypes = [.html]
         panel.nameFieldStringValue = Browser.bookmarksFileName(profile, several: profiles.several)
         panel.message = profiles.several
-            ? "\(profile.name)'s bookmarks as a bookmarks file (.html) any browser can import."
-            : "Your bookmarks as a bookmarks file (.html) any browser can import."
+            ? AppLocalization.format("%@'s bookmarks as a bookmarks file (.html) any browser can import.", profile.name)
+            : AppLocalization.text("Your bookmarks as a bookmarks file (.html) any browser can import.")
         let id = profileID
         let save: (NSApplication.ModalResponse) -> Void = { [weak self] answer in
             guard answer == .OK, let file = panel.url, let self else { return }
@@ -41,7 +41,7 @@ extension Browser {
     /// The file's name: the profile's in it once there are several, so
     /// each profile's file can sit beside the others'.
     static func bookmarksFileName(_ profile: Profile, several: Bool) -> String {
-        several ? "Search Bookmarks (\(profile.name)).html" : "Search Bookmarks.html"
+        several ? AppLocalization.format("Search Bookmarks (%@).html", profile.name) : AppLocalization.text("Search Bookmarks.html")
     }
 
     /// Writes the profile's bookmarks to the file. Says what it wrote.
@@ -51,9 +51,9 @@ extension Browser {
         do {
             try Data(BookmarksFile.html(roots).utf8).write(to: file, options: .atomic)
         } catch {
-            return "Couldn't save the bookmarks: \(error.localizedDescription)"
+            return AppLocalization.format("Couldn't save the bookmarks: %@", error.localizedDescription)
         }
         let count = Bookmarks.count(roots)
-        return count == 1 ? "1 bookmark exported" : "\(count.formatted()) bookmarks exported"
+        return count == 1 ? AppLocalization.text("1 bookmark exported") : AppLocalization.format("%@ bookmarks exported", count.formatted())
     }
 }

@@ -50,14 +50,14 @@ struct InternalPage: Equatable {
 
     var title: String {
         switch kind {
-        case .settings: return "Settings"
-        case .history: return "History"
-        case .downloads: return "Downloads"
-        case .bookmarks: return "Bookmarks"
-        case .passwords: return "Passwords"
-        case .archive: return "Archived Tabs"
-        case .importing: return "Bring Things Over"
-        case .notes: return "What's New"
+        case .settings: return AppLocalization.text("Settings")
+        case .history: return AppLocalization.text("History")
+        case .downloads: return AppLocalization.text("Downloads")
+        case .bookmarks: return AppLocalization.text("Bookmarks")
+        case .passwords: return AppLocalization.text("Passwords")
+        case .archive: return AppLocalization.text("Archived Tabs")
+        case .importing: return AppLocalization.text("Bring Things Over")
+        case .notes: return AppLocalization.text("What's New")
         }
     }
 

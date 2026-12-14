@@ -136,7 +136,7 @@ struct AddressLine: View {
                         // split page's own line, on its page.
                         HStack(spacing: 2) {
                             if tab.isWeb {
-                                button("link", help: "Copy Address") { browser.copyAddress(of: tab) }
+                                button("link", help: AppLocalization.text("Copy Address")) { browser.copyAddress(of: tab) }
                             }
                             label
                         }
@@ -150,7 +150,7 @@ struct AddressLine: View {
                     if let trailing { trailing }
                     // The site card (#1240), for a page on the web.
                     if tab.isWeb {
-                        button("slider.horizontal.3", help: "Site Settings") {
+                        button("slider.horizontal.3", help: AppLocalization.text("Site Settings")) {
                             guard let under = line.view, let from = options.view else { return }
                             SiteCardPanel.toggle(for: tab, in: browser, under: under, button: from, trailing: cardAtEnd)
                         }

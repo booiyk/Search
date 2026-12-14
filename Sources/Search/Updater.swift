@@ -51,7 +51,7 @@ final class Updater: ObservableObject {
     }()
 
     /// agebrowser: update checks are off (the feed belongs to Office Commun).
-    static let enabled = false
+    nonisolated static let enabled = false
 
     static var overridden: Bool {
         Store.testing && ProcessInfo.processInfo.environment["SEARCH_FEED"] != nil
@@ -163,18 +163,18 @@ final class Updater: ObservableObject {
     func checkByHand() {
         switch stage {
         case .ready(let next):
-            say?("x \(next.version) is ready — relaunch to use it")
+            say?(AppLocalization.format("x %@ is ready — relaunch to use it", next.version))
             return
         case .fetching(let next):
-            say?("x \(next.version) is downloading…")
+            say?(AppLocalization.format("x %@ is downloading…", next.version))
             return
         default: break
         }
         guard !checking else { return }
-        say?("Checking for updates…")
+        say?(AppLocalization.text("Checking for updates…"))
         check(byHand: true) { [weak self] found in
             guard let self else { return }
-            if found == nil { self.say?("x is up to date"); return }
+            if found == nil { self.say?(AppLocalization.text("x is up to date")); return }
             // The waiting branch or `take` announces the next state afterward.
         }
     }
@@ -218,7 +218,7 @@ final class Updater: ObservableObject {
             case .waiting(let known) where known == found: break
             case .none, .offered, .waiting:
                 stage = .waiting(found)
-                say?("x \(found.version) is out — choose Install Update in the x menu")
+                say?(AppLocalization.format("x %@ is out — choose Install Update in the x menu", found.version))
             }
         }
     }
@@ -273,7 +273,7 @@ final class Updater: ObservableObject {
     func openDisk() {
         guard case .offered(let release) = stage, !fetchingDisk else { return }
         fetchingDisk = true
-        say?("Downloading x \(release.version)…")
+        say?(AppLocalization.format("Downloading x %@…", release.version))
         Task.detached(priority: .utility) {
             let result: Result<URL, Error>
             do { result = .success(try await Swap.disk(release)) } catch { result = .failure(error) }
@@ -285,7 +285,7 @@ final class Updater: ObservableObject {
                     if Store.testing { Updater.diskVerdict = "verified" } else { NSWorkspace.shared.open(dmg) }
                 case .failure(let error):
                     Updater.diskVerdict = "refused: \(error)"
-                    say?("That download didn't check out — get Search from searchbrowser.app")
+                    say?(AppLocalization.text("That download didn't check out — get Search from searchbrowser.app"))
                 }
             }
         }
@@ -308,7 +308,7 @@ final class Updater: ObservableObject {
         case .none, .offered, .waiting: break
         }
         stage = .fetching(release)
-        say?("x \(release.version) is downloading…")
+        say?(AppLocalization.format("x %@ is downloading…", release.version))
         Task.detached(priority: .utility) {
             let worked: Bool
             do {
@@ -337,8 +337,8 @@ final class Updater: ObservableObject {
         }
         stage = worked ? .ready(release) : .offered(release)
         say?(worked
-            ? "x \(release.version) is ready — it's there the next time you open it"
-            : "x \(release.version) is out — choose Download Update in the x menu")
+            ? AppLocalization.format("x %@ is ready — it's there the next time you open it", release.version)
+            : AppLocalization.format("x %@ is out — choose Download Update in the x menu", release.version))
     }
 
     /// A test run's stage, set as told (the bench's `update stage`, and the

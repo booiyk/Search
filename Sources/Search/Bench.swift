@@ -205,6 +205,9 @@ final class Bench {
 
         let fd = Darwin.socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { return }
+        // A terminal started by a bench command must not keep the listener
+        // or the reply connection open in its shell or detached tmux server.
+        guard fcntl(fd, F_SETFD, FD_CLOEXEC) == 0 else { close(fd); return }
         var address = sockaddr_un()
         address.sun_family = sa_family_t(AF_UNIX)
         let room = MemoryLayout.size(ofValue: address.sun_path)
@@ -255,6 +258,7 @@ final class Bench {
     private func accept() {
         let fd = Darwin.accept(listener, nil, nil)
         guard fd >= 0 else { return }
+        guard fcntl(fd, F_SETFD, FD_CLOEXEC) == 0 else { close(fd); return }
         // Only this user. The file mode already says so; this says it again,
         // for the day the folder's permissions are not what they were.
         var uid = uid_t(0)
@@ -1164,7 +1168,7 @@ final class Bench {
             guard Store.testing else { answer(["error": "iphoneask only works on a --test run"]); return }
             let store = Store.settings
             func state() -> [String: Any] {
-                let help = NSApp.mainMenu?.items.first { $0.title == "Help" }?.submenu
+                let help = NSApp.mainMenu?.items.first { $0.title == AppLocalization.text("Help") }?.submenu
                 if let help { help.delegate?.menuNeedsUpdate?(help) }
                 return ["open": IPhoneAsk.open(store), "newTab": IPhoneAsk.newTabShows(in: browser),
                         "since": (store.object(forKey: IPhoneAsk.newTabSinceKey) as? Date)?.timeIntervalSince1970 ?? 0,
@@ -1175,7 +1179,7 @@ final class Bench {
             }
             switch request["action"] as? String ?? "state" {
             case "help":
-                guard let help = NSApp.mainMenu?.items.first(where: { $0.title == "Help" })?.submenu,
+                guard let help = NSApp.mainMenu?.items.first(where: { $0.title == AppLocalization.text("Help") })?.submenu,
                       let index = help.items.firstIndex(where: { $0.title == IPhoneAsk.menuTitle }) else {
                     answer(["error": "no \(IPhoneAsk.menuTitle) in Help"]); return
                 }
@@ -1258,7 +1262,7 @@ final class Bench {
             // hand would (idea 968); back come the card's state and the item's.
             if request["again"] as? Bool == true {
                 guard let app = NSApp.mainMenu?.items.first?.submenu,
-                      let index = app.items.firstIndex(where: { $0.title == "What's New…" }) else {
+                      let index = app.items.firstIndex(where: { $0.title == AppLocalization.text("What's New…") }) else {
                     answer(["error": "no What's New… in the Search menu"]); return
                 }
                 browser.newsShowing = false
@@ -1573,7 +1577,7 @@ final class Bench {
                 let choose = mode == "area" ? "window.__officeCapture.area(x, y, w, h);"
                     : mode == "element" ? "window.__officeCapture.element(x, y);" : "window.__officeCapture.page();"
                 tab.web.callInSearch(SnapGeometry.script + "\nreturn await new Promise(function (answer) { window.__officeCapture.on(answer); \(choose) });",
-                                     arguments: ["x": number("x"), "y": number("y"), "w": number("w"), "h": number("h")]) { value in
+                                     arguments: ["x": number("x"), "y": number("y"), "w": number("w"), "h": number("h")].merging(SnapGeometry.labels) { $1 }) { value in
                     guard let choice = SnapGeometry.Choice(value) else { answer(["error": "nothing chosen"]); return }
                     browser.snap(choice, in: tab, to: URL(fileURLWithPath: path),
                                  board: NSPasteboard(name: NSPasteboard.Name("search.bench.snap")), finished: answer)
@@ -2629,7 +2633,7 @@ final class Bench {
                 _ = browser.bookmarks.add(url, title: tab.title)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                let menu = NSApp.mainMenu?.items.first { $0.title == "Bookmarks" }?.submenu
+                let menu = NSApp.mainMenu?.items.first { $0.title == AppLocalization.text("Bookmarks") }?.submenu
                 if let menu { menu.delegate?.menuNeedsUpdate?(menu) }
                 answer(["kept": browser.pageKept,
                         "items": menu?.items.prefix(2).map(\.title) ?? [],
@@ -3261,7 +3265,7 @@ final class Bench {
                 ["folder": folder.title, "items": BookmarkMenu.shared.walk(folder).map { line($0.depth, $0.item) }]
             }
             var menu: [[String: Any]] = []
-            if let bar = NSApp.mainMenu, let main = bar.items.first(where: { $0.title == "Bookmarks" })?.submenu {
+            if let bar = NSApp.mainMenu, let main = bar.items.first(where: { $0.title == AppLocalization.text("Bookmarks") })?.submenu {
                 // The bookmarks go in only while the menu bar is in use
                 // (#1137): told it is, as a click on it would, and let go
                 // of after.
@@ -3736,7 +3740,7 @@ final class Bench {
                 }
             }
             answer(["menus": menus, "fullScreenItems": fullScreen, "ai": browser.prefs.ai, "shipped": AI.shipped,
-                    "settingsPages": SettingsPanel.Page.allCases.filter { $0 != .ai || AI.shipped }.map(\.rawValue),
+                    "settingsPages": SettingsPanel.Page.blocks.flatMap { $0 }.map(\.rawValue),
                     "settingsPage": browser.settingsPage.rawValue])
 
         case "textcheck":
@@ -3779,7 +3783,7 @@ final class Bench {
                 var items: [[String: Any]] = []
                 if let edit = NSApp.mainMenu?.items.first(where: { $0.title == "Edit" })?.submenu {
                     edit.delegate?.menuNeedsUpdate?(edit)
-                    if let sub = edit.items.first(where: { $0.title == "Substitutions" })?.submenu {
+                    if let sub = edit.items.first(where: { $0.title == AppLocalization.text("Substitutions") })?.submenu {
                         sub.delegate?.menuNeedsUpdate?(sub)
                         items = sub.items.filter { !$0.isSeparatorItem && !$0.isHidden }
                             .map { ["title": $0.title, "on": $0.state == .on] }
@@ -3792,9 +3796,9 @@ final class Bench {
                 let field = web.map { $0.validateUserInterfaceItem(correct) } ?? false
                 var tick: Any = NSNull()
                 if let edit = NSApp.mainMenu?.items.first(where: { $0.title == "Edit" })?.submenu,
-                   let spelling = edit.items.first(where: { $0.title == "Spelling and Grammar" })?.submenu {
+                   let spelling = edit.items.first(where: { $0.title == AppLocalization.text("Spelling and Grammar") })?.submenu {
                     spelling.delegate?.menuNeedsUpdate?(spelling)
-                    if let item = spelling.items.first(where: { $0.title == "Correct Spelling Automatically" }) {
+                    if let item = spelling.items.first(where: { $0.title == AppLocalization.text("Correct Spelling Automatically") }) {
                         tick = item.state == .on
                     }
                 }
@@ -3814,8 +3818,8 @@ final class Bench {
                 }
                 var predictsTick: Any = NSNull()
                 if let edit = NSApp.mainMenu?.items.first(where: { $0.title == "Edit" })?.submenu,
-                   let item = edit.items.first(where: { $0.title == "Spelling and Grammar" })?.submenu?
-                       .items.first(where: { $0.title == "Show Inline Predictions" }) {
+                   let item = edit.items.first(where: { $0.title == AppLocalization.text("Spelling and Grammar") })?.submenu?
+                       .items.first(where: { $0.title == AppLocalization.text("Show Inline Predictions") }) {
                     predictsTick = item.state == .on
                 }
                 let predictions: [String: Any] = [
@@ -3832,7 +3836,7 @@ final class Bench {
             // first folder opened — then what each holds. Only on a
             // SEARCH_PROBE run; nothing is drawn.
             guard Store.testing else { answer(["error": "menu only works on a --test run"]); return }
-            guard let main = NSApp.mainMenu, let menu = main.items.first(where: { $0.title == "Bookmarks" })?.submenu
+            guard let main = NSApp.mainMenu, let menu = main.items.first(where: { $0.title == AppLocalization.text("Bookmarks") })?.submenu
             else { answer(["error": "no Bookmarks menu"]); return }
             // "peek": only what is in it now, nothing opened or filled — to
             // see what an update while it is open left of the bookmarks.
@@ -4711,10 +4715,10 @@ final class Bench {
                 // Fold All Groups / Unfold All Groups, from the View menu's
                 // item or the space's menu ("via": "view" or "space"), or
                 // straight; nothing is shown.
-                let title = all == "fold" ? "Fold All Groups" : "Unfold All Groups"
+                let title = AppLocalization.text(all == "fold" ? "Fold All Groups" : "Unfold All Groups")
                 switch request["via"] as? String {
                 case "view":
-                    guard let view = NSApp.mainMenu?.items.first(where: { $0.title == "View" })?.submenu else {
+                    guard let view = NSApp.mainMenu?.items.first(where: { $0.title == AppLocalization.text("View") })?.submenu else {
                         answer(["error": "no View menu"]); return
                     }
                     view.delegate?.menuNeedsUpdate?(view)
@@ -4736,12 +4740,12 @@ final class Bench {
                      "command": $0.keyEquivalentModifierMask.contains(.command)] as [String: Any]
                 }
             }
-            let view = NSApp.mainMenu?.items.first(where: { $0.title == "View" })?.submenu
+            let view = NSApp.mainMenu?.items.first(where: { $0.title == AppLocalization.text("View") })?.submenu
             view?.delegate?.menuNeedsUpdate?(view!)
             view?.update()
             // ⌘[ and ⌘] as this keyboard types them, beside which the two sit.
-            let tabsMenu = NSApp.mainMenu?.items.first(where: { $0.title == "Tabs" })?.submenu
-            let brackets = ["Back", "Forward"].map { title in tabsMenu?.items.first { $0.title == title }?.keyEquivalent ?? "" }
+            let tabsMenu = NSApp.mainMenu?.items.first(where: { $0.title == AppLocalization.text("Tabs") })?.submenu
+            let brackets = ["Back", "Forward"].map(AppLocalization.text).map { title in tabsMenu?.items.first { $0.title == title }?.keyEquivalent ?? "" }
             answer(["viewItems": items(view), "spaceItems": items(SpaceMenu.menu(for: browser)), "brackets": brackets,
                     "launching": browser.launching, "active": browser.active.map(Bench.short) ?? "",
                     "on": browser.prefs.usesTabGroups, "groups": browser.tabGroups.map { group in

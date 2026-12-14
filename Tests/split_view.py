@@ -26,7 +26,7 @@ from pathlib import Path
 
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 ROOT = Path(__file__).resolve().parents[1]
-APP = str(ROOT / "build" / "Search.app")
+APP = str(ROOT / "build" / "x.app")
 HOME = os.path.expanduser("~")
 def use(name):
     """This checkout's own world for a suite: the name, then a tag made from
@@ -447,10 +447,10 @@ def case_slice5a(t):
     a = page("apple-apple"); b = page("apple-apple-apple")
     sp("select", id=a); sp("pair", id=b, **{"with": a}, side="right"); sp("focus", id=a); time.sleep(0.8)
     r = cmd({"do": "find", "text": "apple"})
-    t.ok("find in the left page", r["status"].endswith("of 2"), r)
+    t.ok("find in the left page", r["status"].endswith("dari 2"), r)
     st = sp("focus", id=b); time.sleep(1.2); st = sp("state")
     t.ok("focus moves: find stays open with its words", st["finding"] and st["needle"] == "apple", (st["finding"], st["needle"]))
-    t.ok("…and looks in the other page", st["findStatus"].endswith("of 3"), st["findStatus"])
+    t.ok("…and looks in the other page", st["findStatus"].endswith("dari 3"), st["findStatus"])
     # moving a page to another space leaves its partner in front
     first = sp("state")["spaceID"]
     sp("space", spaceAction="new", name="Two"); time.sleep(1)

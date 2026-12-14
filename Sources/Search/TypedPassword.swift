@@ -88,7 +88,7 @@ struct ClearPassword: NSViewRepresentable {
         field.cell?.wraps = false
         field.font = .monospacedSystemFont(ofSize: 12.5, weight: .regular)
         field.textColor = NSColor(Palette.ink)
-        field.setAccessibilityLabel("Password")
+        field.setAccessibilityLabel(AppLocalization.text("Password"))
         field.delegate = context.coordinator
         // The caret goes with the eye: from the dots to here, at the end.
         DispatchQueue.main.async { [weak field] in

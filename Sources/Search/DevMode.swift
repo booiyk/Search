@@ -144,16 +144,16 @@ struct DevBar: View {
                     .frame(maxWidth: 420, alignment: .leading)
                     .padding(.trailing, 6)
                 Divider().frame(height: 14)
-                tool("hammer", "Web Inspector", keys: "view.inspector") { browser.toggleWebInspector() }
-                tool("arrow.clockwise", "Reload Ignoring Cache", keys: "view.reloadOrigin") {
+                tool("hammer", AppLocalization.text("Web Inspector"), keys: "view.inspector") { browser.toggleWebInspector() }
+                tool("arrow.clockwise", AppLocalization.text("Reload Ignoring Cache"), keys: "view.reloadOrigin") {
                     tab.reload(fromOrigin: true)
                 }
                 tool(noCache ? "externaldrive.fill.badge.xmark" : "externaldrive.badge.xmark",
-                     noCache ? "Cache Off for This Site's Reloads — Turn On" : "Turn Cache Off for This Site's Reloads",
+                     noCache ? AppLocalization.text("Cache Off for This Site's Reloads — Turn On") : AppLocalization.text("Turn Cache Off for This Site's Reloads"),
                      on: noCache) {
                     mode.setSkipsCache(!noCache, for: url)
                 }
-                tool("xmark", "Turn Off Developer Mode for This Site", keys: "view.developerMode") {
+                tool("xmark", AppLocalization.text("Turn Off Developer Mode for This Site"), keys: "view.developerMode") {
                     mode.set(false, for: url, shy: tab.shy)
                 }
                 .padding(.trailing, 3)

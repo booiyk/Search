@@ -379,7 +379,7 @@ enum AgentRules {
         let text = (raw as? String ?? "").unicodeScalars
             .filter { !CharacterSet.controlCharacters.contains($0) && !"“”\"".unicodeScalars.contains($0) }
         let name = String(String.UnicodeScalarView(text)).trimmingCharacters(in: .whitespaces)
-        return name.isEmpty ? "A program" : String(name.prefix(40))
+        return name.isEmpty ? AppLocalization.text("A program") : String(name.prefix(40))
     }
 
     /// A space's or a profile's name (or id) as hello gives it; empty when
@@ -408,12 +408,12 @@ enum AgentRules {
     /// What the question says was asked for: the space found, as Search
     /// names it; or the words the agent gave, for one that isn't there.
     @MainActor static func place(_ space: Space?, named: String, profile owner: String) -> String {
-        if let space {
-            let profile = Profiles.shared.profile(space.profileID).name
-            return "the space “\(space.name)”" + (Profiles.shared.several ? " of profile “\(profile)”" : "")
-        }
-        let of = owner.isEmpty ? "" : "profile “\(clientName(owner))”"
-        return named.isEmpty ? "the " + of : "the space “\(clientName(named))”" + (of.isEmpty ? "" : " of " + of)
+        let name = space?.name ?? (named.isEmpty ? "" : clientName(named))
+        let profile = space.map { Profiles.shared.several ? Profiles.shared.profile($0.profileID).name : "" }
+            ?? (owner.isEmpty ? "" : clientName(owner))
+        if name.isEmpty { return AppLocalization.format("the profile “%@”", profile) }
+        if profile.isEmpty { return AppLocalization.format("the space “%@”", name) }
+        return AppLocalization.format("the space “%@” of profile “%@”", name, profile)
     }
 }
 
@@ -508,8 +508,8 @@ final class AgentSession: ObservableObject, Identifiable {
 
     /// Why "Always allow" isn't offered, or nil when it is.
     var noAlways: String? {
-        guard AgentTrust.shared.usable else { return "this copy of Search has nowhere safe to keep it" }
-        guard let launcher else { return "Search couldn't tell which program started it" }
+        guard AgentTrust.shared.usable else { return AppLocalization.text("this copy of Search has nowhere safe to keep it") }
+        guard let launcher else { return AppLocalization.text("Search couldn't tell which program started it") }
         return launcher.unrememberable
     }
 
@@ -745,7 +745,7 @@ final class AgentControl: ObservableObject {
         guard getsockopt(fd, 0, 0x002, &pid, &size) == 0, pid > 0 else { return "" }
         let (name, parent) = process(pid)
         let parentName = parent > 1 ? process(parent).name : ""
-        return parentName.isEmpty || parentName == name ? name : "\(name), started by \(parentName)"
+        return parentName.isEmpty || parentName == name ? name : AppLocalization.format("%@, started by %@", name, parentName)
     }
 
     private static func process(_ pid: pid_t) -> (name: String, parent: pid_t) {
@@ -1214,7 +1214,7 @@ final class AgentControl: ObservableObject {
         // Folded away, icons only (no room for the line), or a page full screen.
         let bare = browser.folded || browser.prefs.iconColumn || browser.active.map { browser.fillsHere($0) } == true
         if bare {
-            browser.announce("\(session.client) was let in automatically — File › Stop Agent (⌃⌥⌘.) stops it")
+            browser.announce(AppLocalization.format("%@ was let in automatically — File › Stop Agent (⌃⌥⌘.) stops it", session.client))
         }
     }
 

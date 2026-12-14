@@ -123,21 +123,21 @@ struct AccountList: View {
         switch choice {
         case .passkey(let passkey):
             Row(mark: .symbol("person.badge.key"), name: passkey.name,
-                detail: "Passkey" + (passkey.provider.map { " · \($0)" } ?? ""), lit: lit) { browser.choose(passkey) }
+                detail: AppLocalization.text("Passkey") + (passkey.provider.map { " · \($0)" } ?? ""), lit: lit) { browser.choose(passkey) }
         case .login(let login):
             Row(mark: .letter(login.user.first.map { String($0).uppercased() } ?? "•"),
-                name: login.user.isEmpty ? "No name" : login.user, detail: login.host, lit: lit) { browser.choose(login) }
+                name: login.user.isEmpty ? AppLocalization.text("No name") : login.user, detail: login.host, lit: lit) { browser.choose(login) }
         case .apple(let login):
             // The Mac's Passwords app, when turned on (ApplePasswords.swift):
             // the entry's title or site, marked as Apple's.
             Row(mark: .letter(login.user.first.map { String($0).uppercased() } ?? "•"),
-                name: login.user.isEmpty ? "No name" : login.user, detail: login.detail, lit: lit) { browser.choose(login) }
+                name: login.user.isEmpty ? AppLocalization.text("No name") : login.user, detail: login.detail, lit: lit) { browser.choose(login) }
         case .code(let code):
-            Row(mark: .symbol("number"), name: code.user.isEmpty ? "Verification code" : code.user,
-                detail: code.user.isEmpty ? "Apple Passwords" : "Verification code · Apple Passwords", lit: lit) { browser.choose(code) }
+            Row(mark: .symbol("number"), name: code.user.isEmpty ? AppLocalization.text("Verification code") : code.user,
+                detail: code.user.isEmpty ? AppLocalization.text("Apple Passwords") : AppLocalization.text("Verification code · Apple Passwords"), lit: lit) { browser.choose(code) }
         case .connect:
-            Row(mark: .symbol("key.icloud"), name: "Connect Apple Passwords…",
-                detail: "Pair once with a code from your Mac", lit: lit) { browser.connectApplePasswords() }
+            Row(mark: .symbol("key.icloud"), name: AppLocalization.text("Connect Apple Passwords…"),
+                detail: AppLocalization.text("Pair once with a code from your Mac"), lit: lit) { browser.connectApplePasswords() }
         case .offer:
             OfferRow(lit: lit, use: browser.useApplePasswords, never: browser.neverOfferApplePasswords)
         case .contact(let contact):
@@ -166,11 +166,11 @@ struct AccountList: View {
     }
 
     private var footer: String {
-        if !asked.cards.isEmpty { return "Saved in Search · Touch ID to fill" }
-        if contactsOnly { return asked.contacts.allSatisfy { $0.id.hasPrefix("saved-") } ? "Saved in Search" : "From your card in Contacts" }
-        if asked.logins.isEmpty && asked.apple.isEmpty && asked.codes.isEmpty && !asked.appleConnect { return "Passkeys on this Mac" }
-        if asked.logins.isEmpty { return "From Apple Passwords" }
-        return asked.apple.isEmpty ? "From your keychain" : "From your keychain and Apple Passwords"
+        if !asked.cards.isEmpty { return AppLocalization.text("Saved in Search · Touch ID to fill") }
+        if contactsOnly { return asked.contacts.allSatisfy { $0.id.hasPrefix("saved-") } ? AppLocalization.text("Saved in Search") : AppLocalization.text("From your card in Contacts") }
+        if asked.logins.isEmpty && asked.apple.isEmpty && asked.codes.isEmpty && !asked.appleConnect { return AppLocalization.text("Passkeys on this Mac") }
+        if asked.logins.isEmpty { return AppLocalization.text("From Apple Passwords") }
+        return asked.apple.isEmpty ? AppLocalization.text("From your keychain") : AppLocalization.text("From your keychain and Apple Passwords")
     }
 
     private enum Mark { case letter(String), symbol(String) }

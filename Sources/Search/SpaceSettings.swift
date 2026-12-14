@@ -54,8 +54,8 @@ private struct SpaceRow: View {
                         .font(.system(size: 13))
                         .foregroundStyle(Palette.ink)
                     Text(Spaces.ownsStore(space.id)
-                         ? "Signed out, with its own cookies"
-                         : "Signed in with your other spaces")
+                         ? AppLocalization.text("Signed out, with its own cookies")
+                         : AppLocalization.text("Signed in with your other spaces"))
                         .font(.system(size: 11.5))
                         .foregroundStyle(Palette.muted)
                 }

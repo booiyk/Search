@@ -29,7 +29,7 @@ enum ColumnMenu {
             menu.addItem(item)
             return item
         }
-        add("New Tab") { [weak browser] in browser?.launch() }
+        add(AppLocalization.text("New Tab")) { [weak browser] in browser?.launch() }
         // As File › Reopen Closed Tab says it, a bulk close's count and the
         // key it has included: where there is no tab to right-click, this
         // is where a closed one is looked for (#2293).
@@ -46,21 +46,21 @@ enum ColumnMenu {
         }
         // Pins are a regular window's: the private window keeps none.
         if !strip, browser.prefs.showsPinFolders, browser.regularWindow {
-            add("New Folder") { [weak browser] in _ = browser?.newPinFolder() }
-            add("New Live Folder…") { [weak browser] in
+            add(AppLocalization.text("New Folder")) { [weak browser] in _ = browser?.newPinFolder() }
+            add(AppLocalization.text("New Live Folder…")) { [weak browser] in
                 guard let browser else { return }
                 LiveFolders.ask(for: browser, in: nil)
             }
         }
         if let url = pasted(for: browser) {
             menu.addItem(.separator())
-            add("Paste and Go") { [weak browser] in browser?.open(url, foreground: true) }
+            add(AppLocalization.text("Paste and Go")) { [weak browser] in browser?.open(url, foreground: true) }
         }
         menu.addItem(.separator())
         // As View says it: a hidden column, out over the page because the
         // pointer brought it, is right-clicked only then, and ⌘S keeps it.
         if !strip { add(browser.foldTitle) { [weak browser] in browser?.toggleFold() } }
-        add(strip ? "Tab Settings…" : "Sidebar Settings…") { [weak browser] in
+        add(strip ? AppLocalization.text("Tab Settings…") : AppLocalization.text("Sidebar Settings…")) { [weak browser] in
             browser?.settingsPage = .tabs
             browser?.tuning = true
         }

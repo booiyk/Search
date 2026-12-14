@@ -430,7 +430,8 @@ struct AppleLogin: Identifiable, Equatable, Hashable {
     var detail: String {
         let named = title.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
             ?? sites.lazy.map(AppleLogin.site).first { !$0.isEmpty }
-        return named.map { "\($0) · Apple Passwords" } ?? "Apple Passwords"
+        let source = AppLocalization.text("Apple Passwords")
+        return named.map { "\($0) · \(source)" } ?? source
     }
 
     /// A site as the helper names it, by its host when it is an address.

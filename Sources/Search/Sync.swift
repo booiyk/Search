@@ -209,8 +209,8 @@ final class Sync: ObservableObject {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
-        panel.message = "Choose a folder your Macs share, in iCloud Drive or Dropbox for example. Turn on sync with the same folder in Search on each Mac."
-        panel.prompt = "Sync Here"
+        panel.message = AppLocalization.text("Choose a folder your Macs share, in iCloud Drive or Dropbox for example. Turn on sync with the same folder in Search on each Mac.")
+        panel.prompt = AppLocalization.text("Sync Here")
         let drive = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs", isDirectory: true)
         if FileManager.default.fileExists(atPath: drive.path) { panel.directoryURL = drive }
@@ -306,7 +306,7 @@ final class Sync: ObservableObject {
         // is no reason to think everything was deleted: nothing happens.
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder), isFolder.boolValue else {
-            problem = "The folder isn\u{2019}t there"
+            problem = AppLocalization.text("The folder isn\u{2019}t there")
             return
         }
         running = true
@@ -386,7 +386,7 @@ final class Sync: ObservableObject {
                   let file = SyncMerge.decode(data, scope: scope), file.device != device
             else { continue }
             out.theirs.append(file.items)
-            out.names.append(file.name ?? "Another Mac")
+            out.names.append(file.name ?? AppLocalization.text("Another Mac"))
         }
         out.written = (try? Data(contentsOf: own)).flatMap { SyncMerge.decode($0, scope: scope) }
         return out
@@ -409,7 +409,7 @@ final class Sync: ObservableObject {
         }.value
         guard live() else { return [] }
         guard got.made else {
-            problem = "Search can\u{2019}t write in that folder"
+            problem = AppLocalization.text("Search can\u{2019}t write in that folder")
             return []
         }
         problem = nil
@@ -540,8 +540,8 @@ final class Sync: ObservableObject {
         place = place.replacingOccurrences(of: NSHomeDirectory(), with: "~")
         if let problem { return "\(place): \(problem.lowercased())" }
         guard let lastSynced else { return place }
-        let when = RelativeDateTimeFormatter().localizedString(for: lastSynced, relativeTo: Date())
-        let with = others.isEmpty ? "no other Mac yet" : others.joined(separator: ", ")
+        let when = lastSynced.formatted(.relative(presentation: .numeric).locale(AppLocalization.locale))
+        let with = others.isEmpty ? AppLocalization.text("no other Mac yet") : others.joined(separator: ", ")
         return "\(place) · \(with) · \(when)"
     }
 }

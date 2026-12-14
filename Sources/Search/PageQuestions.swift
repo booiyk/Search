@@ -32,12 +32,12 @@ struct CaptureQuestion: View {
                   : ask.wants == "cookies" ? "person.crop.circle" : "video")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Palette.muted)
-            Text(ask.wants == "location" ? "\(ask.host) wants to know your location"
-                 : ask.wants == "notifications" ? "\(ask.host) wants to send you notifications"
+            Text(ask.wants == "location" ? AppLocalization.format("%@ wants to know your location", ask.host)
+                 : ask.wants == "notifications" ? AppLocalization.format("%@ wants to send you notifications", ask.host)
                  // Safari's question, in fewer words: a yes lets the framed
                  // site know you were on this one.
-                 : ask.wants == "cookies" ? "\(ask.host) wants to use its cookies and website data on \(ask.under), which also lets it see you were there"
-                 : "\(ask.host) wants to use your \(ask.wants)")
+                 : ask.wants == "cookies" ? AppLocalization.format("%@ wants to use its cookies and website data on %@, which also lets it see you were there", ask.host, ask.under)
+                 : AppLocalization.format("%@ wants to use your %@", ask.host, AppLocalization.text(ask.wants)))
                 .font(.system(size: 12.5))
                 .foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
@@ -51,7 +51,7 @@ struct CaptureQuestion: View {
     @ViewBuilder
     private var buttons: some View {
         Button { ask.once ? browser.allowCaptureOnce() : browser.allowCapture() } label: {
-            Text(ask.once ? "Allow once" : "Allow")
+            Text(ask.once ? AppLocalization.text("Allow once") : AppLocalization.text("Allow"))
                 .foregroundStyle(Palette.ground)
                 .padding(.horizontal, 11)
                 .padding(.vertical, 5)
@@ -80,8 +80,8 @@ struct ScreenQuestion: View {
                     .font(.system(size: 13))
                     .foregroundStyle(Palette.muted)
                     .padding(.top, 2)
-                Text(ask.sound ? "\(ask.host) wants to share your screen and your Mac's sound"
-                               : "\(ask.host) wants to share your screen")
+                Text(ask.sound ? AppLocalization.format("%@ wants to share your screen and your Mac's sound", ask.host)
+                               : AppLocalization.format("%@ wants to share your screen", ask.host))
                     .font(.system(size: 12.5))
                     .foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -152,10 +152,10 @@ struct PasswordOffer: View {
     private var question: some View {
         let login = offer.login
         return Text(offer.changed
-             ? "Update the password for \(login.user) on \(login.host)?"
+             ? AppLocalization.format("Update the password for %@ on %@?", login.user, login.host)
              : (login.user.isEmpty
-                ? "Save this password for \(login.host)?"
-                : "Save the password for \(login.user) on \(login.host)?"))
+                ? AppLocalization.format("Save this password for %@?", login.host)
+                : AppLocalization.format("Save the password for %@ on %@?", login.user, login.host)))
             .font(.system(size: 12.5))
             .foregroundStyle(Palette.ink)
             .fixedSize(horizontal: false, vertical: true)
@@ -165,7 +165,7 @@ struct PasswordOffer: View {
 
     @ViewBuilder
     private var buttons: some View {
-        Button(offer.changed ? "Update" : "Save") { browser.keepOffer() }
+        Button(offer.changed ? AppLocalization.text("Update") : AppLocalization.text("Save")) { browser.keepOffer() }
             .foregroundStyle(Palette.ground)
             .padding(.horizontal, 11)
             .padding(.vertical, 5)

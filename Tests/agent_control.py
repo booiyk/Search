@@ -639,7 +639,7 @@ def main():
             t.ok("always: asked", until(lambda: agents().get("state") == "asking"), agents())
             st = agents("draw")
             t.ok("always: not offered when Python started it", st.get("offersAlways") is False
-                 and "isn't an agent's own program" in st.get("noAlways", "") and st.get("alwaysDrawn") is False, st)
+                 and "tidak dikenali oleh x sebagai program milik agen" in st.get("noAlways", "") and st.get("alwaysDrawn") is False, st)
             try:
                 agents("click", on="always")
                 t.ok("always: no box to click", False)
@@ -672,7 +672,7 @@ def main():
             t.ok("always: the launcher is the program examined", os.path.realpath(st.get("launcher", {}).get("path", "")) == os.path.realpath(launcher)
                  and st["launcher"].get("adhoc") is True, st.get("launcher"))
             t.ok("always: not offered for an ad-hoc launcher", st.get("offersAlways") is False
-                 and "named developer" in st.get("noAlways", ""), st.get("noAlways"))
+                 and "pengembang yang teridentifikasi" in st.get("noAlways", ""), st.get("noAlways"))
             g.close()
 
             # Its requirement remembered, as a signed launcher's would be.

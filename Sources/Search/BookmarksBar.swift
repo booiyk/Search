@@ -112,7 +112,7 @@ struct BookmarksBar: View {
         .clipped()
         .overlay(alignment: .trailing) {
             if !hidden.isEmpty {
-                More { BookmarkMenu.shared.popUp(hidden, title: "More Bookmarks") }
+                More { BookmarkMenu.shared.popUp(hidden, title: AppLocalization.text("More Bookmarks")) }
                     .padding(.trailing, BookmarksBar.air - 4)
             }
         }
@@ -541,7 +541,7 @@ struct SideBookmarks: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(title)
             .accessibilityAddTraits(node.isFolder ? .isButton : .isLink)
-            .accessibilityValue(tree && node.isFolder ? (isOpen ? "Open" : "Folded") : "")
+            .accessibilityValue(tree && node.isFolder ? (isOpen ? AppLocalization.text("Open") : AppLocalization.text("Folded")) : "")
         }
 
         @ViewBuilder

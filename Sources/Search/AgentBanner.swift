@@ -95,7 +95,7 @@ private struct AgentStatusFace: View {
                         .background(ClickSpot { [session] in session.stopButton = $0 })
                 }
                 .buttonStyle(.plain)
-                .shortcutHelp("\(AgentWords.short(session)). Click to stop it.", "file.stopAgent")
+                .shortcutHelp(AppLocalization.format("%@. Click to stop it.", AgentWords.short(session)), "file.stopAgent")
             case .row: card
             case .door: pill
             }
@@ -109,7 +109,7 @@ private struct AgentStatusFace: View {
     }
 
     private var stop: some View {
-        CardButton(title: "Stop", act: { [session] in AgentControl.shared.stopSession(session) }) {
+        CardButton(title: AppLocalization.text("Stop"), act: { [session] in AgentControl.shared.stopSession(session) }) {
             ClickSpot { [session] in session.stopButton = $0 }
         }
         .shortcutHelp("Disconnect it. Its tabs stay where they are.", "file.stopAgent")
@@ -155,7 +155,7 @@ private struct AgentStatusFace: View {
         )
         .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         .onHover { hovering = $0 }
-        .help(AgentWords.short(session) + ". Stop disconnects it; its tabs stay.")
+        .help(AgentWords.short(session) + AppLocalization.text(". Stop disconnects it; its tabs stay."))
         .animation(Motion.quick, value: hovering)
     }
 
@@ -192,7 +192,7 @@ private struct AgentStatusFace: View {
         .contentShape(Capsule())
         .fixedSize()
         .onHover { hovering = $0 }
-        .help(AgentWords.short(session) + ". Stop disconnects it; its tabs stay.")
+        .help(AgentWords.short(session) + AppLocalization.text(". Stop disconnects it; its tabs stay."))
         .animation(Motion.quick, value: hovering)
     }
 }
@@ -236,7 +236,7 @@ struct StopAgentMenuItem: View {
 
     var body: some View {
         let allowed = agents.allowed
-        Button(allowed.count > 1 ? "Stop All Agents" : "Stop \(allowed.first?.client ?? "Agent")") {
+        Button(allowed.count > 1 ? AppLocalization.text("Stop All Agents") : AppLocalization.format("Stop %@", allowed.first?.client ?? AppLocalization.text("Agent"))) {
             AgentControl.shared.stopSession()
         }
         .shortcut("file.stopAgent")
@@ -248,19 +248,19 @@ struct StopAgentMenuItem: View {
 enum AgentWords {
     @MainActor
     static func line(_ session: AgentSession) -> String {
-        session.busy ? "\(session.client) is using Search" : "\(session.client), idle"
+        session.busy ? AppLocalization.format("%@ is using Search", session.client) : AppLocalization.format("%@, idle", session.client)
     }
 
     /// Said for a few seconds once let in without asking.
     @MainActor
     static func admitted(_ session: AgentSession) -> String {
-        "\(session.client) let in automatically"
+        AppLocalization.format("%@ let in automatically", session.client)
     }
 
     /// In the strip, where there is room for one short line.
     @MainActor
     static func short(_ session: AgentSession) -> String {
-        session.auto ? "\(line(session)) · Allowed automatically" : line(session)
+        session.auto ? AppLocalization.format("%@ · Allowed automatically", line(session)) : line(session)
     }
 }
 
@@ -356,9 +356,9 @@ struct AgentQuestion: View {
 
     private var alwaysHelp: String {
         guard let launcher = session.launcher else { return "" }
-        return "Next time, if it is started by \(launcher.name), signed by \(launcher.who), and calls itself “\(session.client)”, "
-            + "it is let in without asking, for 30 days at most and 7 after it was last used, seeing only its own tabs. "
-            + "Stop shows as ever, and stopping it asks again next time. Forget it in Settings › About › Developer."
+        return AppLocalization.format("Next time, if it is started by %@, signed by %@, and calls itself “%@”, ", launcher.name, launcher.who, session.client)
+            + AppLocalization.text("it is let in without asking, for 30 days at most and 7 after it was last used, seeing only its own tabs. ")
+            + AppLocalization.text("Stop shows as ever, and stopping it asks again next time. Forget it in Settings › About › Developer.")
     }
 
     /// The name is the program's own word for itself; this is macOS's.
@@ -368,11 +368,11 @@ struct AgentQuestion: View {
     /// profile works in the window in front, and the question says so
     /// rather than saying nothing (#2147).
     static func detail(program: String, askedFor: String?) -> String {
-        let from = program.isEmpty ? "" : "From \(program) on this Mac. "
-        let place = askedFor.map { "It asked to work in \($0). " }
-            ?? "It didn't say where to work, so it works in this window's space and profile. "
-        return from + place + "It works in tabs of its own while you watch, until you press Stop. "
-            + "It never sees passwords, card numbers, private tabs or Settings."
+        let from = program.isEmpty ? "" : AppLocalization.format("From %@ on this Mac. ", program)
+        let place = askedFor.map { AppLocalization.format("It asked to work in %@. ", $0) }
+            ?? AppLocalization.text("It didn't say where to work, so it works in this window's space and profile. ")
+        return from + place + AppLocalization.text("It works in tabs of its own while you watch, until you press Stop. ")
+            + AppLocalization.text("It never sees passwords, card numbers, private tabs or Settings.")
     }
 }
 

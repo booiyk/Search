@@ -22,13 +22,13 @@ enum Crx {
 
         var errorDescription: String? {
             switch self {
-            case .notAnID: return "That isn't a Chrome Web Store link or extension id"
-            case .download(let code): return "The Chrome Web Store answered \(code)"
-            case .empty: return "The Chrome Web Store has nothing for that id — it may have been taken down, or only exist for old versions of Chrome"
-            case .notCrx: return "What came back isn't a Chrome extension"
-            case .unsignedOrWrong: return "The extension's signature doesn't hold up"
-            case .unpack: return "The extension couldn't be unpacked"
-            case .theme: return "Chrome themes aren't supported in Search. Colour a space from its menu › Colour…, or choose a new tab's picture in Settings › Themes"
+            case .notAnID: return AppLocalization.text("That isn't a Chrome Web Store link or extension id")
+            case .download(let code): return AppLocalization.format("The Chrome Web Store answered %@", code)
+            case .empty: return AppLocalization.text("The Chrome Web Store has nothing for that id — it may have been taken down, or only exist for old versions of Chrome")
+            case .notCrx: return AppLocalization.text("What came back isn't a Chrome extension")
+            case .unsignedOrWrong: return AppLocalization.text("The extension's signature doesn't hold up")
+            case .unpack: return AppLocalization.text("The extension couldn't be unpacked")
+            case .theme: return AppLocalization.text("Chrome themes aren't supported in Search. Colour a space from its menu › Colour…, or choose a new tab's picture in Settings › Themes")
             }
         }
     }

@@ -522,7 +522,7 @@ struct TabSwitcherOverlay: View {
     /// TabSwitcher.Action), under the grid; Open in Search only on a moon.
     private var legend: some View {
         let moon = switcher.selectedID.map(switcher.moons.contains) == true
-        let keys = [("W", "Close"), ("R", "Reload"), ("M", "Mute")] + (moon ? [("O", "Open in Search")] : [])
+        let keys = [("W", AppLocalization.text("Close")), ("R", AppLocalization.text("Reload")), ("M", AppLocalization.text("Mute"))] + (moon ? [("O", AppLocalization.text("Open in Search"))] : [])
         return HStack(spacing: 14) {
             ForEach(keys, id: \.0) { key, name in
                 HStack(spacing: 4) {
@@ -692,7 +692,7 @@ struct TabSwitcherOverlay: View {
             Color.clear.preference(key: CardFrames.self, value: [tab.id: box.frame(in: .global)])
         })
         .accessibilityLabel("Switch to \(tab.label)")
-        .accessibilityValue(tab.id == switcher.selectedID ? "Selected" : "")
+        .accessibilityValue(tab.id == switcher.selectedID ? AppLocalization.text("Selected") : "")
     }
 
     /// A small window's card: its page under a thin line, as the window
@@ -732,6 +732,6 @@ struct TabSwitcherOverlay: View {
             Color.clear.preference(key: CardFrames.self, value: [tab.id: box.frame(in: .global)])
         })
         .accessibilityLabel("Switch to the small window \(tab.label)")
-        .accessibilityValue(selected ? "Selected" : "")
+        .accessibilityValue(selected ? AppLocalization.text("Selected") : "")
     }
 }

@@ -308,7 +308,7 @@ extension Browser {
     func sleepFront() {
         guard let tab = active, tab.isWeb, activeSplit == nil else { return }
         if let reason = awake(because: tab, onScreen: false, byHand: true) {
-            announce("Stays awake: \(reason)")
+            announce(AppLocalization.format("Stays awake: %@", AppLocalization.text(reason)))
             return
         }
         tab.unsaved { [weak self, weak tab] typed in
@@ -317,7 +317,7 @@ extension Browser {
                 guard let self, let tab, self.active === tab else { return }
                 self.leave(tab)
                 self.sleep(tab, byHand: true, typedOK: true) { outcome in
-                    if outcome != "asleep" { self.announce("Stays awake: \(outcome)") }
+                    if outcome != "asleep" { self.announce(AppLocalization.format("Stays awake: %@", AppLocalization.text(outcome))) }
                 }
             }
             // Asked for by name: something typed asks first rather than
@@ -332,13 +332,13 @@ extension Browser {
     func sleepByHand(_ tab: Tab, done: ((String) -> Void)? = nil) {
         sleep(tab, byHand: true) { [weak self, weak tab] outcome in
             guard outcome == Browser.typedReason, let self, let tab else {
-                if outcome != "asleep" { self?.announce("Stays awake: \(outcome)") }
+                if outcome != "asleep" { self?.announce(AppLocalization.format("Stays awake: %@", AppLocalization.text(outcome))) }
                 done?(outcome)
                 return
             }
             Browser.askSleepTyped(then: {
                 self.sleep(tab, byHand: true, typedOK: true) { outcome in
-                    if outcome != "asleep" { self.announce("Stays awake: \(outcome)") }
+                    if outcome != "asleep" { self.announce(AppLocalization.format("Stays awake: %@", AppLocalization.text(outcome))) }
                     done?(outcome)
                 }
             }, cancelled: { done?("cancelled") })
@@ -356,7 +356,7 @@ extension Browser {
             sleep(each, byHand: true) { [weak self] outcome in
                 guard !announced, outcome != "asleep", outcome != "already asleep" else { return }
                 announced = true
-                self?.announce("Stays awake: \(outcome)")
+                self?.announce(AppLocalization.format("Stays awake: %@", AppLocalization.text(outcome)))
             }
         }
     }
@@ -367,9 +367,9 @@ extension Browser {
     /// The question Put to Sleep asks of a page holding something typed,
     /// as a sheet on the window in front.
     static func askSleepTyped(then: @escaping () -> Void, cancelled: (() -> Void)? = nil) {
-        Ask.sure("Put Tab to Sleep?",
-                 detail: "This page may have text that isn\u{2019}t saved yet. Put it to sleep anyway?",
-                 confirm: "Put to Sleep", then: then, cancelled: cancelled)
+        Ask.sure(AppLocalization.text("Put Tab to Sleep?"),
+                 detail: AppLocalization.text("This page may have text that isn\u{2019}t saved yet. Put it to sleep anyway?"),
+                 confirm: AppLocalization.text("Put to Sleep"), then: then, cancelled: cancelled)
     }
 
     /// Pages that save what is typed in them by themselves, as you type:

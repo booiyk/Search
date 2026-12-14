@@ -40,8 +40,8 @@ enum UpdateNotice {
         shown(updater.stage, on: prefs.showsUpdateReady, hidden: prefs.updateHiddenBuild)
     }
 
-    static func title(_ kind: Kind) -> String { kind == .ready ? "Update ready" : "Update available" }
-    static func button(_ kind: Kind) -> String { kind == .ready ? "Restart" : "Install" }
+    static func title(_ kind: Kind) -> String { kind == .ready ? AppLocalization.text("Update ready") : AppLocalization.text("Update available") }
+    static func button(_ kind: Kind) -> String { kind == .ready ? AppLocalization.text("Restart") : AppLocalization.text("Install") }
 
     @MainActor
     static func act(_ kind: Kind) {
@@ -76,7 +76,7 @@ struct UpdateNoticeRow: View {
                     }
                     title(shown.kind)
                     // Narrower: the button says the rest.
-                    title("Update")
+                    title(AppLocalization.text("Update"))
                     // Narrowest of all, as the column goes down to
                     // Metrics.sideMin: the icon alone rather than a lone "…";
                     // the words are in the row's help.
@@ -110,8 +110,8 @@ struct UpdateNoticeRow: View {
                 Button("Hide") { prefs.updateHiddenBuild = shown.build }
             }
             .help(shown.kind == .ready
-                  ? "A new version of x is ready. Restart to use it, or it starts the next time you open x."
-                  : "A new version of x is out. Install fetches it; it starts at the next launch.")
+                  ? AppLocalization.text("A new version of x is ready. Restart to use it, or it starts the next time you open x.")
+                  : AppLocalization.text("A new version of x is out. Install fetches it; it starts at the next launch."))
             .animation(Motion.quick, value: hovering)
         }
     }
@@ -161,8 +161,8 @@ struct UpdateNoticePill: View {
                 Button("Hide") { prefs.updateHiddenBuild = shown.build }
             }
             .help(shown.kind == .ready
-                  ? "A new version of x is ready. Click to restart and use it."
-                  : "A new version of x is out. Click to install it.")
+                  ? AppLocalization.text("A new version of x is ready. Click to restart and use it.")
+                  : AppLocalization.text("A new version of x is out. Click to install it."))
             .animation(Motion.quick, value: hovering)
         }
     }

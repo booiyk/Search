@@ -367,10 +367,10 @@ final class ExtensionCapture: NSObject, WKScriptMessageHandlerWithReply, Observa
         let microphone: Bool
 
         var what: String {
-            if site { return "is sharing your screen" }
-            if screen { return "is recording your screen" }
-            if camera && microphone { return "is using your camera and microphone" }
-            return camera ? "is using your camera" : "is using your microphone"
+            if site { return AppLocalization.text("is sharing your screen") }
+            if screen { return AppLocalization.text("is recording your screen") }
+            if camera && microphone { return AppLocalization.text("is using your camera and microphone") }
+            return camera ? AppLocalization.text("is using your camera") : AppLocalization.text("is using your microphone")
         }
     }
 

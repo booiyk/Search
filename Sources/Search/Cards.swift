@@ -47,7 +47,7 @@ enum CardBrand: String, Codable, CaseIterable, Sendable {
         case .jcb: "JCB"
         case .unionpay: "UnionPay"
         case .maestro: "Maestro"
-        case .other: "Card"
+        case .other: AppLocalization.text("Card")
         }
     }
 
@@ -170,7 +170,7 @@ struct SavedCard: Identifiable, Equatable, Hashable, Codable, Sendable {
     var title: String { brand.name + " " + CardNumber.masked(last4) }
     /// "Expires 08/29", or what you called it.
     var detail: String {
-        let when = expiry.expired() ? "Expired \(expiry.short)" : "Expires \(expiry.short)"
+        let when = expiry.expired() ? AppLocalization.format("Expired %@", expiry.short) : AppLocalization.format("Expires %@", expiry.short)
         return nickname.isEmpty ? when : nickname + " · " + when
     }
 }
@@ -265,7 +265,7 @@ struct SavedAddress: Identifiable, Equatable, Hashable, Codable, Sendable {
             guard let title = shown, !title.isEmpty else { return nil }
             let rest = [address.name, address.oneLine].filter { !$0.isEmpty && $0 != title }
             return MeCard.Offer(id: "saved-" + address.id, title: title,
-                                detail: (rest + ["Saved in Search"]).joined(separator: " · "), fields: fields)
+                                detail: (rest + [AppLocalization.text("Saved in Search")]).joined(separator: " · "), fields: fields)
         }
         .prefix(4).map { $0 }
     }
@@ -475,7 +475,7 @@ enum CardKeeper {
         var trouble: NSError?
         return LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: &trouble)
     }
-    static let needsPassword = "Set a password for your Mac to save cards"
+    static let needsPassword = AppLocalization.text("Set a password for your Mac to save cards")
 
     /// A card already kept: the same brand, last four digits and expiry.
     static func known(_ secret: CardSecret) -> Bool {

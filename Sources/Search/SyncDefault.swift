@@ -53,7 +53,8 @@ enum SyncDefault {
     /// and only now. Sync where this build can't reach iCloud keeps the
     /// choice and waits (ICloudSync.turnOnOrWait).
     @MainActor static func welcomeLeft(sync: Bool, handoff: Bool, prefs: Preferences, icloud: ICloudSync) {
-        if prefs.handoff != handoff { prefs.handoff = handoff }
+        if Handoff.enabled, prefs.handoff != handoff { prefs.handoff = handoff }
+        guard ICloudSync.enabled else { return }
         if sync, !icloud.on { icloud.turnOnOrWait() }
         if !sync, icloud.on { icloud.turnOff() }
     }

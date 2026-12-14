@@ -11,7 +11,7 @@ struct ExtensionsPage: View {
             Installer(browser: browser, extensions: .shared)
         } else {
             Card {
-                Line("Chrome extensions", "Need macOS 15.4 or later — the version whose WebKit can run them.") { EmptyView() }
+                Line(AppLocalization.text("Chrome extensions"), AppLocalization.text("Need macOS 15.4 or later — the version whose WebKit can run them.")) { EmptyView() }
             }
         }
     }
@@ -66,7 +66,7 @@ struct ExtensionsPage: View {
                 }
 
                 Card {
-                    Line("From another browser", "What Chrome, Arc, Brave and the others added from the Chrome Web Store — installed fresh from the store, you say yes to each one") {
+                    Line(AppLocalization.text("From another browser"), AppLocalization.text("What Chrome, Arc, Brave and the others added from the Chrome Web Store — installed fresh from the store, you say yes to each one")) {
                         Pill("Bring them over…") {
                             browser.bringingExtensions = true
                             browser.lead(to: InternalPage(.importing))
@@ -92,7 +92,7 @@ struct ExtensionsPage: View {
                 Recorders()
 
                 Card {
-                    Line("Load an unpacked extension", "A folder with a manifest.json — your own, or one exported from another browser. Reload picks up what you've changed in it since.") {
+                    Line(AppLocalization.text("Load an unpacked extension"), AppLocalization.text("A folder with a manifest.json — your own, or one exported from another browser. Reload picks up what you've changed in it since.")) {
                         Pill("Choose…") { extensions.installFolder() }
                     }
                 }
@@ -120,7 +120,7 @@ struct ExtensionsPage: View {
         var body: some View {
             Card {
                 VStack(spacing: 0) {
-                    Line("From Safari apps", "Safari extensions that came inside apps in Applications, added as unpacked extensions. Only their JavaScript runs: the app's own part doesn't, so anything that needs it (native messaging, content blockers) won't work.") {
+                    Line(AppLocalization.text("From Safari apps"), AppLocalization.text("Safari extensions that came inside apps in Applications, added as unpacked extensions. Only their JavaScript runs: the app's own part doesn't, so anything that needs it (native messaging, content blockers) won't work.")) {
                         Switch(on: $on)
                     }
                     if on {
@@ -130,12 +130,12 @@ struct ExtensionsPage: View {
                         }
                         ForEach(found, id: \.id) { item in
                             Rule()
-                            Line(item.name, "In \(item.app)") {
+                            Line(item.name, AppLocalization.format("In %@", item.app)) {
                                 if extensions.installed.contains(where: { $0.id == item.id }) {
                                     Text("Added").font(.system(size: 12)).foregroundStyle(Palette.muted)
                                 } else if let twin = SafariApps.twin(of: item.name, id: item.id, among: extensions.installed) {
                                     // The same extension, added another way: adding it again ran it twice.
-                                    Text(twin.fromStore ? "Added from the Chrome Web Store" : "Added already")
+                                    Text(twin.fromStore ? AppLocalization.text("Added from the Chrome Web Store") : AppLocalization.text("Added already"))
                                         .font(.system(size: 12)).foregroundStyle(Palette.muted)
                                 } else {
                                     Pill("Add") { SafariApps.add(item, to: extensions) }
@@ -172,7 +172,7 @@ struct ExtensionsPage: View {
                     VStack(spacing: 0) {
                         ForEach(Array(ids.enumerated()), id: \.element) { index, id in
                             if index > 0 { Rule() }
-                            Line(Browser.extensionName(id), "Can record your screen — macOS asks what to share each time") {
+                            Line(Browser.extensionName(id), AppLocalization.text("Can record your screen — macOS asks what to share each time")) {
                                 Pill("Remove") { ExtensionCapture.forget(id) }
                             }
                         }
@@ -267,12 +267,12 @@ struct ExtensionsPage: View {
 
         @ViewBuilder
         private func actions(_ context: WKWebExtensionContext?) -> some View {
-            Button(item.pinned == true ? "Unpin" : "Pin to Toolbar") {
+            Button(item.pinned == true ? AppLocalization.text("Unpin") : AppLocalization.text("Pin to Toolbar")) {
                 extensions.setPinned(item.id, !(item.pinned ?? false))
             }
             if context?.overrideNewTabPageURL != nil {
                 let on = extensions.newTabPageID == item.id
-                Button(on ? "Stop Showing in New Tabs" : "Show in New Tabs") {
+                Button(on ? AppLocalization.text("Stop Showing in New Tabs") : AppLocalization.text("Show in New Tabs")) {
                     extensions.setNewTabPage(on ? nil : item.id)
                 }
             }
@@ -305,18 +305,18 @@ struct ExtensionsPage: View {
         /// Where it was loaded from, by the folder's name — the whole path
         /// is in the tooltip.
         private var folder: String {
-            item.source.map { "From “\(URL(fileURLWithPath: $0).lastPathComponent)”" } ?? "From a folder"
+            item.source.map { AppLocalization.format("From “%@”", URL(fileURLWithPath: $0).lastPathComponent) } ?? AppLocalization.text("From a folder")
         }
 
         private func detail(_ context: WKWebExtensionContext?) -> String {
-            var parts = ["Version \(item.version)", item.fromStore ? "Chrome Web Store" : folder]
-            if let held = item.heldUpdate { parts.append("update \(held) waiting for your OK") }
+            var parts = [AppLocalization.format("Version %@", item.version), item.fromStore ? "Chrome Web Store" : folder]
+            if let held = item.heldUpdate { parts.append(AppLocalization.format("update %@ waiting for your OK", held)) }
             if item.enabled, context == nil, extensions.notStarted[item.id] == nil { parts.append("couldn't start") }
             if extensions.newTabPageID == item.id {
-                parts.append("shows in new tabs")
+                parts.append(AppLocalization.text("shows in new tabs"))
             }
-            if context?.hasAccessToPrivateData == true { parts.append("allowed in private tabs") }
-            if let errors = context.map(Extensions.errors(of:)), !errors.isEmpty { parts.append("\(errors.count) warning\(errors.count == 1 ? "" : "s")") }
+            if context?.hasAccessToPrivateData == true { parts.append(AppLocalization.text("allowed in private tabs")) }
+            if let errors = context.map(Extensions.errors(of:)), !errors.isEmpty { parts.append(AppLocalization.format(errors.count == 1 ? "%@ warning" : "%@ warnings", errors.count)) }
             return parts.joined(separator: " · ")
         }
     }
@@ -432,10 +432,10 @@ private struct SiteList: View {
 
     private func note(_ access: SiteAccess) -> String {
         var out = access.mode == .some
-            ? "Subdomains included. Elsewhere it runs once you click its button, on that tab until it leaves the site."
-            : "It runs on a page once you click its button there, on that tab until it leaves the site."
+            ? AppLocalization.text("Subdomains included. Elsewhere it runs once you click its button, on that tab until it leaves the site.")
+            : AppLocalization.text("It runs on a page once you click its button there, on that tab until it leaves the site.")
         if SiteAccess.needsEverySite(name: item.name, said: Extensions.settings(for: item.id)) {
-            out += " \(item.name) may need every site to fill in sign-ins."
+            out += AppLocalization.format(" %@ may need every site to fill in sign-ins.", item.name)
         }
         return out
     }
@@ -466,7 +466,7 @@ struct StoreOffer: View {
                     Image(systemName: "puzzlepiece.extension")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(Palette.muted)
-                    Text(extensions.busy.contains(id) ? "Adding…" : "Add this extension to Search")
+                    Text(extensions.busy.contains(id) ? AppLocalization.text("Adding…") : AppLocalization.text("Add this extension to Search"))
                         .font(.system(size: 12.5))
                         .foregroundStyle(Palette.ink)
                     if extensions.busy.contains(id) {
@@ -521,7 +521,7 @@ struct HomePageLine: View {
             let current = extensions.newTabPageID
             if !askers.isEmpty {
                 Rule()
-                SettingRow(icon: "house", title: "Home page", detail: detail(askers, current)) {
+                SettingRow(icon: "house", title: AppLocalization.text("Home page"), detail: detail(askers, current)) {
                     Picker("", selection: Binding(
                         get: { current ?? "" },
                         set: { extensions.setNewTabPage($0.isEmpty ? nil : $0) }
@@ -539,11 +539,11 @@ struct HomePageLine: View {
 
         private func detail(_ askers: [Installed], _ current: String?) -> String {
             if let current, let name = askers.first(where: { $0.id == current })?.name {
-                return "New tabs show \(name)'s page, since you let it replace them"
+                return AppLocalization.format("New tabs show %@'s page, since you let it replace them", name)
             }
             return askers.count == 1
-                ? "New tabs open blank. \(askers[0].name) asked to show its page instead"
-                : "New tabs open blank. \(askers.count) extensions asked to show their page instead"
+                ? AppLocalization.format("New tabs open blank. %@ asked to show its page instead", askers[0].name)
+                : AppLocalization.format("New tabs open blank. %@ extensions asked to show their page instead", askers.count)
         }
     }
 }

@@ -18,7 +18,7 @@ extension Tab {
         do {
             if copy {
                 let panel = NSSavePanel()
-                panel.title = "Save Markdown As"
+                panel.title = AppLocalization.text("Save Markdown As")
                 panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
                 panel.directoryURL = document.url.deletingLastPathComponent()
                 panel.nameFieldStringValue = document.url.lastPathComponent
@@ -30,8 +30,8 @@ extension Tab {
             return true
         } catch {
             let alert = NSAlert()
-            alert.messageText = "Couldn’t save \(document.url.lastPathComponent)"
-            alert.informativeText = "\(error.localizedDescription)\n\nYour edits are still in the tab. Use Save As… to keep another copy."
+            alert.messageText = AppLocalization.format("Couldn’t save %@", document.url.lastPathComponent)
+            alert.informativeText = AppLocalization.format("%@\n\nYour edits are still in the tab. Use Save As… to keep another copy.", error.localizedDescription)
             alert.runModal()
             return false
         }
@@ -61,11 +61,11 @@ extension Tab {
             browser.select(self, taking: true)
         }
         let alert = NSAlert()
-        alert.messageText = "Save changes to “\(document.url.lastPathComponent)”?"
-        alert.informativeText = "Your edits haven’t been written to \(document.url.path)."
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel").keyEquivalent = "\u{1b}"
-        alert.addButton(withTitle: "Discard Changes").hasDestructiveAction = true
+        alert.messageText = AppLocalization.format("Save changes to “%@”?", document.url.lastPathComponent)
+        alert.informativeText = AppLocalization.format("Your edits haven’t been written to %@.", document.url.path)
+        alert.addButton(withTitle: AppLocalization.text("Save"))
+        alert.addButton(withTitle: AppLocalization.text("Cancel")).keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: AppLocalization.text("Discard Changes")).hasDestructiveAction = true
         switch alert.runModal() {
         case .alertFirstButtonReturn: return saveMarkdown()
         case .alertThirdButtonReturn:
@@ -182,7 +182,7 @@ final class MarkdownEditor: NSObject, NSTextViewDelegate {
         view.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
         view.textContainerInset = NSSize(width: 15, height: 17)
         view.string = document.text
-        view.setAccessibilityLabel("Markdown source")
+        view.setAccessibilityLabel(AppLocalization.text("Markdown source"))
         view.delegate = self
         // Undo and redo edit the text storage too, but don't always send
         // textDidChange to this view's delegate.

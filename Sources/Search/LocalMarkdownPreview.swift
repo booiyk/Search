@@ -171,7 +171,8 @@ struct LocalPreviewDocument {
             source.makeContiguousUTF8()
             page = Markdown.page(source, base: nil, local: .init(image: assets.image, code: code))
         } else {
-            page = Markdown.Page(title: "Preview paused", html: "<p>The preview limit is 5 MiB or 50,000 lines. Your source is available in Edit.</p>")
+            let reason = AppLocalization.text("The preview limit is 5 MiB or 50,000 lines. Your source is available in Edit.")
+            page = Markdown.Page(title: AppLocalization.text("Preview paused"), html: "<p>\(Markdown.escape(reason))</p>")
         }
         let title = page.title.map { "<h1>\(Markdown.escape($0))</h1>" } ?? ""
         let html = """
@@ -225,7 +226,8 @@ struct LocalPreviewDocument {
         let escaped = Markdown.escape(text)
         switch language?.lowercased() {
         case "mermaid":
-            return "<figure><figcaption>Mermaid diagram source</figcaption><pre><code>\(escaped)</code></pre></figure>"
+            let caption = Markdown.escape(AppLocalization.text("Mermaid diagram source"))
+            return "<figure><figcaption>\(caption)</figcaption><pre><code>\(escaped)</code></pre></figure>"
         case "swift", "javascript", "js", "typescript", "ts", "python", "py", "json":
             guard escaped.utf8.count <= 128 * 1024 else { return "<pre><code>\(escaped)</code></pre>" }
             let colored = keywords.stringByReplacingMatches(in: escaped, range: NSRange(escaped.startIndex..., in: escaped),

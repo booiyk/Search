@@ -172,7 +172,7 @@ enum SnapGeometry {
         format.locale = Locale(identifier: "en_US_POSIX")
         format.timeZone = zone
         format.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
-        return "Capture \(format.string(from: date)).png"
+        return AppLocalization.format("Capture %@.png", format.string(from: date))
     }
 
     /// Where a capture is saved in `folder`: nowhere with Copy captures
@@ -213,6 +213,11 @@ enum SnapGeometry {
         let color = NSColor.controlAccentColor.usingColorSpace(.sRGB) ?? .systemBlue
         func byte(_ part: CGFloat) -> Int { Int((part * 255).rounded()) }
         return "\(byte(color.redComponent)), \(byte(color.greenComponent)), \(byte(color.blueComponent))"
+    }
+
+    static var labels: [String: String] {
+        ["captureHint": AppLocalization.text("Drag an area or click an element"),
+         "wholePageLabel": AppLocalization.text("Whole Page")]
     }
 
     /// The layer over the page, in Search's own world (see Web.world), put
@@ -268,10 +273,10 @@ enum SnapGeometry {
           'font:500 12px -apple-system,BlinkMacSystemFont,sans-serif;white-space:nowrap;' +
           'box-shadow:0 0 0 1px rgba(255,255,255,.16),0 6px 18px rgba(0,0,0,.18)');
         var hint = document.createElement('span');
-        hint.textContent = 'Drag an area or click an element';
+        hint.textContent = captureHint;
         var whole = css(document.createElement('div'),
           'padding:4px 10px;border-radius:7px;background:#fff;color:#171717;cursor:pointer');
-        whole.textContent = 'Whole Page';
+        whole.textContent = wholePageLabel;
         whole.setAttribute('role', 'button');
         whole.addEventListener('click', function (e) {
           e.preventDefault();
@@ -511,7 +516,7 @@ extension Browser {
         tab.web.callInSearch(SnapGeometry.script + """
 
         return await new Promise(function (answer) { window.__officeCapture.on(answer, accent); });
-        """, arguments: ["accent": SnapGeometry.accent]) { [weak self, weak tab] value in
+        """, arguments: SnapGeometry.labels.merging(["accent": SnapGeometry.accent]) { $1 }) { [weak self, weak tab] value in
             guard let self, let tab, snapTab === tab else { return }
             snapping = false
             snapTab = nil
@@ -547,14 +552,14 @@ extension Browser {
         let web = tab.web
         let backing = web.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
         guard let plan = SnapGeometry.plan(choice, zoom: web.pageZoom, backing: backing) else {
-            announce("Nothing there to capture")
+            announce(AppLocalization.text("Nothing there to capture"))
             finished?(["error": "nothing there"])
             return
         }
         let passing = tab.shy
         let file = file ?? SnapGeometry.file(copyOnly: prefs.copiesCapturesOnly, in: folder ?? downloadsFolder)
         let failed: (String?) -> Void = { [weak self] reason in
-            self?.announce("Couldn't capture this page")
+            self?.announce(AppLocalization.text("Couldn't capture this page"))
             finished?(["error": reason ?? "no picture"])
         }
         let done: (NSImage, Bool) -> Void = { [weak self] image, cropped in
@@ -599,13 +604,13 @@ extension Browser {
             let wrote = file.map { (try? data.png.write(to: $0, options: .atomic)) != nil } ?? false
             DispatchQueue.main.async {
                 guard let self else { return }
-                let copied = cropped ? "The top of the page copied" : "Copied"
+                let copied = cropped ? AppLocalization.text("The top of the page copied") : AppLocalization.text("Copied")
                 if let file, wrote {
-                    self.announce("\(copied) and saved to \(file.deletingLastPathComponent().lastPathComponent)", file: file)
+                    self.announce(AppLocalization.format("%@ and saved to %@", copied, file.deletingLastPathComponent().lastPathComponent), file: file)
                 } else if file == nil {
                     self.announce(copied)
                 } else {
-                    self.announce("\(copied), but couldn't save it")
+                    self.announce(AppLocalization.format("%@, but couldn't save it", copied))
                 }
                 let rep = NSBitmapImageRep(data: data.png)
                 finished?(["path": wrote ? file?.path ?? "" : "", "width": rep?.pixelsWide ?? 0,

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Sync with iCloud and Handoff on for a new install, after the welcome, and
-left alone for one from before, which the What's New card offers them to
-first (SyncDefault.swift), in hidden probes.
+"""The welcome leaves disabled iCloud and Handoff preferences untouched,
+on a new install and on one with saved choices (SyncDefault.swift).
 
 Build first (`./build.sh debug`), then `python3 Tests/sync_default.py`.
 It uses split_view.py's harness: started hidden in a world of its own,
@@ -20,11 +19,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import split_view as sv  # noqa: E402
 
 sv.use("sync-default")
+sv.APP = str(sv.ROOT / "build" / "x.app")
 
 t = sv.T()
 def state(**extra): return sv.cmd({"do": "icloud", **extra})
 def nothing_runs(s): return (s["on"], s["stored"], s["scheduled"], s["engine"], s["file"]) == (False, False, False, False, False)
-WAITS = ("Needs a build of Search signed for iCloud", "Off in a test run")
 try:
     # A new install: no line at all but the bench's.
     sv.setup()
@@ -32,7 +31,7 @@ try:
     sv.launch()
     s = state()
     t.ok("a fresh world is a new install", s["new"] is True, s)
-    t.ok("the welcome is up, both switches on", s["welcoming"] and s["starts"] == {"sync": True, "handoff": True}, s)
+    t.ok("the welcome is up", s["welcoming"], s)
     t.ok("nothing syncs while the welcome is up", nothing_runs(s), s)
     t.ok("nothing handed off while the welcome is up", (s["handoff"], s["handoffStored"], s["offered"]) == (False, False, False), s)
 
@@ -43,15 +42,14 @@ try:
     t.ok("quit during the welcome: nothing synced", nothing_runs(s), s)
     t.ok("quit during the welcome: Handoff still off", (s["handoff"], s["handoffStored"]) == (False, False), s)
 
-    # The welcome left as it started.
+    # Leaving the welcome must not apply defaults for hidden switches.
     s = state(leave=True)
-    t.ok("past the welcome, sync is on", (s["on"], s["stored"], s["welcoming"]) == (True, True, False), s)
-    t.ok("and Handoff", s["handoff"] is True, s)
-    t.ok("without iCloud it waits: no engine, no timer", (s["scheduled"], s["engine"]) == (False, False), s)
-    t.ok("Settings says why", s["summary"] in WAITS, s["summary"])
+    t.ok("leaving the welcome does not enable or store sync", nothing_runs(s) and not s["welcoming"], s)
+    t.ok("nor Handoff", not s["handoff"] and not s["handoffStored"] and not s["offered"], s)
     sv.quit(); sv.launch()
     s = state()
-    t.ok("next launch: no welcome, both still on, still new", (s["welcoming"], s["on"], s["handoff"], s["new"]) == (False, True, True, True), s)
+    t.ok("next launch: no welcome or stored defaults", s["new"] and not s["welcoming"] and nothing_runs(s)
+         and not s["handoffStored"] and not s["handoff"], s)
 
     # A new install that turns both off in the welcome.
     sv.setup()
@@ -67,12 +65,13 @@ try:
     t.ok("a world from before is existing", s["new"] is False and not s["welcoming"], s)
     t.ok("its sync stays off", nothing_runs(s), s)
     t.ok("its Handoff stays off", (s["handoff"], s["handoffStored"]) == (False, False), s)
+    # The bench can still render historical cards explicitly.
     rows = sv.cmd({"do": "news", "rows": True})
-    t.ok("the card offers Sync with iCloud first, then Handoff",
+    t.ok("the historical card offers Sync with iCloud first, then Handoff",
          rows["first"][:2] == ["Sync with iCloud", "Handoff to your iPhone"], rows)
     t.ok("and not again under earlier versions",
          not {"Sync with iCloud", "Handoff to your iPhone"} & set(rows["earlier"]), rows["earlier"])
-    shot = "/private/tmp/claude-501/syncdef-shots/card-probe.png"
+    shot = str(Path(sv.SUPPORT) / "card-probe.png")
     t.ok("the card drawn off screen", "saved" in sv.cmd({"do": "news", "path": shot}), shot)
     sv.quit(); sv.launch()
     s = state()
@@ -83,6 +82,10 @@ try:
     sv.launch()
     s = state()
     t.ok("existing with sync on stays on", (s["new"], s["on"], s["stored"], s["handoff"]) == (False, True, True, True), s)
+    sv.cmd({"do": "ui", "welcome": True})
+    s = state(leave=True, sync=False, handoff=False)
+    t.ok("hidden switches cannot erase older choices", s["on"] and s["stored"] and s["handoff"] and s["handoffStored"]
+         and not s["welcoming"] and not s["scheduled"] and not s["offered"], s)
     rows = sv.cmd({"do": "news", "rows": True})
     t.ok("the card doesn't offer what is on",
          not {"Sync with iCloud", "Handoff to your iPhone"} & set(rows["first"] + rows["earlier"]), rows)

@@ -22,10 +22,10 @@ enum HomeTheme: String, CaseIterable, Identifiable {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .off: return "Off"
-            case .solid: return "Solid colour"
-            case .gradient: return "Gradient"
-            case .image: return "Image"
+            case .off: return AppLocalization.text("Off")
+            case .solid: return AppLocalization.text("Solid colour")
+            case .gradient: return AppLocalization.text("Gradient")
+            case .image: return AppLocalization.text("Image")
             }
         }
         /// What choosing the family alone puts on the wall.
@@ -52,21 +52,21 @@ enum HomeTheme: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .off: return "Off"
-        case .openRoad: return "Open Road"
-        case .desertHighway: return "Desert Highway"
-        case .coastalCliffs: return "Coastal Cliffs"
-        case .mountainLake: return "Mountain Lake"
-        case .riceTerraces: return "Rice Terraces"
-        case .northernLights: return "Northern Lights"
-        case .saturnRise: return "Saturn Rise"
-        case .moonscape: return "Moonscape"
-        case .cityAtNight: return "City at Night"
-        case .monsoonForest: return "Monsoon Forest"
-        case .stickers: return "Stickers"
-        case .solid: return "Solid colour"
-        case .gradient: return "Gradient"
-        case .custom: return "Image"
+        case .off: return AppLocalization.text("Off")
+        case .openRoad: return AppLocalization.text("Open Road")
+        case .desertHighway: return AppLocalization.text("Desert Highway")
+        case .coastalCliffs: return AppLocalization.text("Coastal Cliffs")
+        case .mountainLake: return AppLocalization.text("Mountain Lake")
+        case .riceTerraces: return AppLocalization.text("Rice Terraces")
+        case .northernLights: return AppLocalization.text("Northern Lights")
+        case .saturnRise: return AppLocalization.text("Saturn Rise")
+        case .moonscape: return AppLocalization.text("Moonscape")
+        case .cityAtNight: return AppLocalization.text("City at Night")
+        case .monsoonForest: return AppLocalization.text("Monsoon Forest")
+        case .stickers: return AppLocalization.text("Stickers")
+        case .solid: return AppLocalization.text("Solid colour")
+        case .gradient: return AppLocalization.text("Gradient")
+        case .custom: return AppLocalization.text("Image")
         }
     }
 
@@ -117,7 +117,7 @@ enum HomeTheme: String, CaseIterable, Identifiable {
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        panel.prompt = "Choose"
+        panel.prompt = AppLocalization.text("Choose")
         guard panel.runModal() == .OK, let url = panel.url else { return nil }
         return keep(url)
     }
@@ -128,16 +128,16 @@ enum StickerPack: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .space: return "Space"
-        case .roadTrip: return "Road Trip"
-        case .ocean: return "Ocean"
-        case .jungle: return "Jungle"
-        case .streetFood: return "Street Food"
-        case .retroTech: return "Retro Tech"
-        case .weather: return "Weather"
-        case .music: return "Music"
-        case .wonders: return "Wonders"
-        case .search: return "Search"
+        case .space: return AppLocalization.text("Outer space")
+        case .roadTrip: return AppLocalization.text("Road Trip")
+        case .ocean: return AppLocalization.text("Ocean")
+        case .jungle: return AppLocalization.text("Jungle")
+        case .streetFood: return AppLocalization.text("Street Food")
+        case .retroTech: return AppLocalization.text("Retro Tech")
+        case .weather: return AppLocalization.text("Weather")
+        case .music: return AppLocalization.text("Music")
+        case .wonders: return AppLocalization.text("Wonders")
+        case .search: return "x"
         }
     }
 }

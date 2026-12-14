@@ -22,8 +22,8 @@ enum DNSRetryPolicy {
 
     /// What the page says while it is trying again, and once it has stopped.
     /// The second line is a hint, drawn smaller (see Trouble).
-    static let trying = "Couldn't find this site. Trying again…"
-    static let gaveUp = "Couldn't find this site.\nCheck the address or your connection."
+    static let trying = AppLocalization.text("Couldn't find this site. Trying again…")
+    static let gaveUp = AppLocalization.text("Couldn't find this site.\nCheck the address or your connection.")
 
     /// The site's name couldn't be looked up: WebKit's -1003 and -1006.
     static func isLookupFailure(_ code: Int) -> Bool {

@@ -47,11 +47,11 @@ enum SiteDataReload {
         let key: StoreKey = store.isPersistent ? .persistent(store.identifier) : .ephemeral(ObjectIdentifier(store))
         guard web.window?.attachedSheet == nil, clearing.insert(key).inserted else { return }
         let alert = NSAlert()
-        alert.messageText = "Clear data for \(site) and reload?"
-        alert.informativeText = "This clears cookies, storage and cached files. You may lose unsaved work or have to sign in again, even in other tabs."
+        alert.messageText = AppLocalization.format("Clear data for %@ and reload?", site)
+        alert.informativeText = AppLocalization.text("This clears cookies, storage and cached files. You may lose unsaved work or have to sign in again, even in other tabs.")
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "Clear and Reload").hasDestructiveAction = true
-        alert.addButton(withTitle: "Cancel").keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: AppLocalization.text("Clear and Reload")).hasDestructiveAction = true
+        alert.addButton(withTitle: AppLocalization.text("Cancel")).keyEquivalent = "\u{1b}"
         alert.buttons.first?.keyEquivalent = ""
         present(alert, web) { answer in
             guard answer == .alertFirstButtonReturn else { clearing.remove(key); return }

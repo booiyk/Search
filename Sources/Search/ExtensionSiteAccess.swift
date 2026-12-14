@@ -24,9 +24,9 @@ struct SiteAccess: Equatable {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .all: return "All sites"
-            case .some: return "Some sites"
-            case .click: return "On click"
+            case .all: return AppLocalization.text("All sites")
+            case .some: return AppLocalization.text("Some sites")
+            case .click: return AppLocalization.text("On click")
             }
         }
     }

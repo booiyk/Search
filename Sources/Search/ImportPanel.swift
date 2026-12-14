@@ -77,7 +77,7 @@ struct ImportPanel: View {
             } else if sources.isEmpty {
                 Card { Nothing(unreadable.isEmpty ? "No other browser found on this Mac." : "Choose a browser's data folder below to allow Search to read it.") }
             } else {
-                Caption("On this Mac")
+                Caption(AppLocalization.text("On this Mac"))
                 Card {
                     ForEach(Array(sources.enumerated()), id: \.element.id) { index, source in
                         if index > 0 { Rule() }
@@ -101,7 +101,7 @@ struct ImportPanel: View {
     }
 
     var body: some View {
-        Plate("Bring things over", width: 580, close: { browser.bringingIn = nil }) {
+        Plate(AppLocalization.text("Bring things over"), width: 580, close: { browser.bringingIn = nil }) {
             // As tall as it needs to be, and scrolling past what the window
             // can hold: many browsers, or a small window.
             ViewThatFits(in: .vertical) {
@@ -193,18 +193,18 @@ struct ImportPanel: View {
     /// the pins and the ones it filed stay tabs in a group of that folder's
     /// name, so that neither the keeping nor the folder is lost.
     private func arcDetail(_ arc: (spaces: Int, pinned: Int), _ source: ImportSource) -> String {
-        let spaces = arc.spaces == 1 ? "1 space" : "\(arc.spaces) spaces"
-        let favourites = source.name == "Zen" ? "Essentials" : "favourites"
+        let spaces = arc.spaces == 1 ? AppLocalization.text("1 space") : AppLocalization.format("%@ spaces", arc.spaces)
+        let favourites = source.name == "Zen" ? AppLocalization.text("Essentials") : AppLocalization.text("favourites")
         // Counted only once its key is handed over, on Bring them in.
         let head = source.sidebarAsksKey
-            ? "Its spaces, pinned tabs and folders, read with \(source.name)'s key when you bring them in — each a space here, the \(favourites) as pins"
-            : "\(spaces), \(arc.pinned) pinned — each a space here, the \(favourites) as pins"
+            ? AppLocalization.format("Its spaces, pinned tabs and folders, read with %@'s key when you bring them in — each a space here, the %@ as pins", source.name, favourites)
+            : AppLocalization.format("%@, %@ pinned — each a space here, the %@ as pins", spaces, arc.pinned, favourites)
         if browser.prefs.listsPins && browser.prefs.pinFolders {
-            return head + ", its pinned pages as rows under them, in its folders as folders of rows"
+            return head + AppLocalization.text(", its pinned pages as rows under them, in its folders as folders of rows")
         }
         return browser.prefs.listsPins
-            ? head + ", its pinned pages as rows under them, and the ones it filed in a folder as tabs in a group of that name"
-            : head + ", its pinned tabs asleep in it"
+            ? head + AppLocalization.text(", its pinned pages as rows under them, and the ones it filed in a folder as tabs in a group of that name")
+            : head + AppLocalization.text(", its pinned tabs asleep in it")
     }
 
     /// Whether Arc's own spaces are coming over: they hold its tabs, which
@@ -219,18 +219,22 @@ struct ImportPanel: View {
         (previews[key(source, profile(of: source))]?.session.tabs ?? 0) > 0 && !takesArc(source)
     }
 
+    private func count(_ n: Int, _ one: String) -> String {
+        let unit = AppLocalization.text(n == 1 ? one : one + "s")
+        return "\(n.formatted(.number.locale(AppLocalization.locale))) \(unit)"
+    }
+
     /// What the open tabs side of the import will do.
     private func tabsDetail(_ preview: ImportSource.Preview?, _ source: ImportSource) -> String {
-        guard let session = preview?.session, session.tabs > 0 else { return "None open in \(source.name)" }
-        if takesArc(source) { return "They come with Arc's spaces; turn those off to bring its open tabs instead" }
-        func count(_ n: Int, _ one: String) -> String { n == 1 ? "1 \(one)" : "\(n.formatted()) \(one)s" }
+        guard let session = preview?.session, session.tabs > 0 else { return AppLocalization.format("None open in %@", source.name) }
+        if takesArc(source) { return AppLocalization.text("They come with Arc's spaces; turn those off to bring its open tabs instead") }
         let tabs = session.found > session.tabs
-            ? "The first \(session.tabs.formatted()) of \(session.found.formatted()) tabs" : count(session.tabs, "tab")
-        let groups = session.groups.isEmpty ? "" : " in \(count(session.groups.count, "group"))"
+            ? AppLocalization.format("The first %@ of %@ tabs", session.tabs.formatted(.number.locale(AppLocalization.locale)), session.found.formatted(.number.locale(AppLocalization.locale))) : count(session.tabs, "tab")
+        let groups = session.groups.isEmpty ? "" : AppLocalization.format(" in %@", count(session.groups.count, "group"))
         if case .mozilla(let mozilla) = source, mozilla.keepsSpaces {
-            return "\(tabs)\(groups) — asleep, each in the space of its Zen space's name or else this one; its pinned tabs come with its spaces"
+            return AppLocalization.format("%@%@ — asleep, each in the space of its Zen space's name or else this one; its pinned tabs come with its spaces", tabs, groups)
         }
-        return "\(tabs)\(groups) — asleep at the end of this space, pinned tabs as pins"
+        return AppLocalization.format("%@%@ — asleep at the end of this space, pinned tabs as pins", tabs, groups)
     }
 
     /// Safari, and browsers on this Mac with nothing where their data should
@@ -280,8 +284,8 @@ struct ImportPanel: View {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.directoryURL = source.root.deletingLastPathComponent()
-        panel.message = "Choose \(source.name)'s browser data folder"
-        panel.prompt = "Use Folder"
+        panel.message = AppLocalization.format("Choose %@'s browser data folder", source.name)
+        panel.prompt = AppLocalization.text("Use Folder")
         panel.begin { answer in
             guard answer == .OK, let folder = panel.url else { return }
             looking = true
@@ -292,7 +296,7 @@ struct ImportPanel: View {
                 DispatchQueue.main.async {
                     guard found else {
                         looking = false
-                        folderError = "No browser profile was found in \(folder.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")). Choose the folder that contains Default or Profile 1."
+                        folderError = AppLocalization.format("No browser profile was found in %@. Choose the folder that contains Default or Profile 1.", folder.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
                         return
                     }
                     Chromium.useForSession(folder, for: source)
@@ -319,11 +323,11 @@ struct ImportPanel: View {
                 Rule()
             }
             if let record = ImportRecords.of(source.name) {
-                Line("Brought before", broughtBefore(record)) { EmptyView() }
+                Line(AppLocalization.text("Brought before"), broughtBefore(record)) { EmptyView() }
                 Rule()
             }
             if let choices = profiles[source.id], choices.count > 1 {
-                Line("Profile") {
+                Line(AppLocalization.text("Profile")) {
                     Picker("", selection: Binding(
                         get: { chosen[source.id] ?? usual[source.id] ?? "" },
                         set: { value in
@@ -345,14 +349,14 @@ struct ImportPanel: View {
                 Rule()
             }
             // A kind the browser has none of is said so, and can't be picked.
-            Line("Passwords", !source.importsPasswords ? (!source.passwordsInPasswordsApp ? "Not supported for \(source.name)"
-                                                          : "\(source.name) keeps them in the Passwords app: export them from there and bring in the CSV file") : preview?.passwords == 0 ? "None in \(source.name)" : source.asksForKey
-                 ? "macOS asks once for \(source.name)'s keychain key"
-                 : "Read from \(source.name)'s own files, unless it has a primary password") {
+            Line(AppLocalization.text("Passwords"), !source.importsPasswords ? (!source.passwordsInPasswordsApp ? AppLocalization.format("Not supported for %@", source.name)
+                                                          : AppLocalization.format("%@ keeps them in the Passwords app: export them from there and bring in the CSV file", source.name)) : preview?.passwords == 0 ? AppLocalization.format("None in %@", source.name) : source.asksForKey
+                 ? AppLocalization.format("macOS asks once for %@'s keychain key", source.name)
+                 : AppLocalization.format("Read from %@'s own files, unless it has a primary password", source.name)) {
                 option($wantsPasswords, none: !source.importsPasswords || preview?.passwords == 0)
             }
             Rule()
-            Line("Bookmarks", preview?.bookmarks == 0 ? "None in \(source.name)" : "In a “\(source.name)” folder, or at the top if you have none yet") {
+            Line(AppLocalization.text("Bookmarks"), preview?.bookmarks == 0 ? AppLocalization.format("None in %@", source.name) : AppLocalization.format("In a “%@” folder, or at the top if you have none yet", source.name)) {
                 option($wantsBookmarks, none: preview?.bookmarks == 0)
             }
             // Brought before: only what is new comes, unless what came from
@@ -361,20 +365,20 @@ struct ImportPanel: View {
             if wantsBookmarks, preview?.bookmarks != 0, let record = ImportRecords.of(source.name) {
                 Rule()
                 let recorded = !record.bookmarkIDs.isEmpty
-                Line("Replace what came from \(source.name) before",
-                     recorded ? "Its bookmarks from \(record.date.formatted(.dateTime.day().month())) go, and these come fresh; passwords only ever add"
-                              : "Nothing recorded from \(source.name) yet — only what is new comes") {
+                Line(AppLocalization.format("Replace what came from %@ before", source.name),
+                     recorded ? AppLocalization.format("Its bookmarks from %@ go, and these come fresh; passwords only ever add", record.date.formatted(.dateTime.day().month().locale(AppLocalization.locale)))
+                              : AppLocalization.format("Nothing recorded from %@ yet — only what is new comes", source.name)) {
                     option($replaceBookmarks, none: !recorded)
                 }
             }
             Rule()
-            Line("History", preview?.places == 0 ? "None in \(source.name)" : "The last \((preview.map { $0.places } ?? 3000).formatted()) places") {
+            Line(AppLocalization.text("History"), preview?.places == 0 ? AppLocalization.format("None in %@", source.name) : AppLocalization.format("The last %@ places", (preview.map { $0.places } ?? 3000).formatted(.number.locale(AppLocalization.locale)))) {
                 option($wantsHistory, none: preview?.places == 0)
             }
             // Its open tabs and tab groups, asleep at the end of this space.
             if source.readsOpenTabs {
                 Rule()
-                Line("Open tabs & tab groups", tabsDetail(preview, source)) {
+                Line(AppLocalization.text("Open tabs & tab groups"), tabsDetail(preview, source)) {
                     option($wantsTabs, none: !bringsTabs(source))
                 }
             }
@@ -382,7 +386,7 @@ struct ImportPanel: View {
             // favourites or Essentials.
             if let arc = arcCounts[key(source, profile(of: source))], arc.spaces + arc.pinned > 0 {
                 Rule()
-                Line("Spaces and pinned tabs", arcDetail(arc, source)) {
+                Line(AppLocalization.text("Spaces and pinned tabs"), arcDetail(arc, source)) {
                     Switch(on: $wantsArc)
                 }
                 // Pinned pages only keep their shape as pinned rows, and
@@ -392,9 +396,9 @@ struct ImportPanel: View {
                 // found afterwards.
                 if wantsArc, arc.pinned > 0, !browser.prefs.listsPins {
                     Rule()
-                    Line("Keep them as pinned rows",
-                         "As in \(source.name): each pinned page a row with its name, under your pins. Turned on, it stays in Settings › Spaces & Pins › Pinned rows"
-                         + (browser.prefs.sidebar ? "" : "; rows show with the tabs down the side")) {
+                    Line(AppLocalization.text("Keep them as pinned rows"),
+                         AppLocalization.format("As in %@: each pinned page a row with its name, under your pins. Turned on, it stays in Settings › Spaces & Pins › Pinned rows", source.name)
+                         + (browser.prefs.sidebar ? "" : AppLocalization.text("; rows show with the tabs down the side"))) {
                         Pill("Turn on pinned rows") {
                             withAnimation(Motion.glide) { browser.prefs.listsPins = true }
                         }
@@ -404,8 +408,8 @@ struct ImportPanel: View {
                 // offered here, the moment they would be wanted, as the rows are.
                 if wantsArc, arc.pinned > 0, browser.prefs.listsPins, !browser.prefs.pinFolders {
                     Rule()
-                    Line("Keep its folders as folders",
-                         "As in \(source.name): each folder of pinned pages a folder of rows, nested as it was, rather than a tab group. Turned on, it stays in Settings › Spaces & Pins › Folders in pinned rows") {
+                    Line(AppLocalization.text("Keep its folders as folders"),
+                         AppLocalization.format("As in %@: each folder of pinned pages a folder of rows, nested as it was, rather than a tab group. Turned on, it stays in Settings › Spaces & Pins › Folders in pinned rows", source.name)) {
                         Pill("Turn on folders") {
                             withAnimation(Motion.glide) { browser.prefs.pinFolders = true }
                         }
@@ -414,7 +418,7 @@ struct ImportPanel: View {
             }
             if !extensions.isEmpty {
                 Rule()
-                Line("Extensions", "\(extensions.count) found — installed fresh from the Chrome Web Store, you say yes to each one") {
+                Line(AppLocalization.text("Extensions"), AppLocalization.format("%@ found — installed fresh from the Chrome Web Store, you say yes to each one", extensions.count)) {
                     Switch(on: $wantsExtensions)
                 }
             }
@@ -435,10 +439,9 @@ struct ImportPanel: View {
     }
 
     private func detail(of source: ImportSource) -> String {
-        guard let preview = previews[key(source, profile(of: source))] else { return "Counting…" }
-        func count(_ n: Int, _ one: String) -> String { n == 1 ? "1 \(one)" : "\(n.formatted()) \(one)s" }
+        guard let preview = previews[key(source, profile(of: source))] else { return AppLocalization.text("Counting…") }
         var parts: [String] = []
-        if let choices = profiles[source.id], choices.count > 1 { parts.append("\(choices.count) profiles") }
+        if let choices = profiles[source.id], choices.count > 1 { parts.append(AppLocalization.format("%@ profiles", choices.count)) }
         // What it has; a kind it has none of isn't worth a word.
         for (n, one) in [(preview.bookmarks, "bookmark"), (preview.places, "place"), (preview.passwords, "password")] where n > 0 {
             parts.append(count(n, one))
@@ -448,20 +451,19 @@ struct ImportPanel: View {
             parts.append(count(arc.spaces, "space"))
         }
         if let record = ImportRecords.of(source.name) {
-            parts.append("brought \(record.date.formatted(.dateTime.day().month()))")
+            parts.append(AppLocalization.format("brought %@", record.date.formatted(.dateTime.day().month().locale(AppLocalization.locale))))
         }
-        return parts.isEmpty ? "Nothing to bring in" : parts.joined(separator: " · ")
+        return parts.isEmpty ? AppLocalization.text("Nothing to bring in") : parts.joined(separator: " · ")
     }
 
     /// What was brought from it before, in a line: "312 bookmarks, 1,204
     /// places and 58 passwords, 27 Sep".
     private func broughtBefore(_ record: ImportRecord) -> String {
-        func count(_ n: Int, _ one: String) -> String { n == 1 ? "1 \(one)" : "\(n.formatted()) \(one)s" }
         let parts = [(record.bookmarks, "bookmark"), (record.places, "place"), (record.passwords, "password"),
                      (record.spaces ?? 0, "space"), (record.pinned ?? 0, "pinned tab")]
             .filter { $0.0 > 0 }.map { count($0.0, $0.1) }
-        let what = parts.isEmpty ? "Nothing new" : ListFormatter.localizedString(byJoining: parts)
-        return "\(what), \(record.date.formatted(.dateTime.day().month()))"
+        let what = parts.isEmpty ? AppLocalization.text("Nothing new") : parts.formatted(.list(type: .and).locale(AppLocalization.locale))
+        return "\(what), \(record.date.formatted(.dateTime.day().month().locale(AppLocalization.locale)))"
     }
 
     /// A kind's switch; off and out of reach when there is none of it.
@@ -547,19 +549,19 @@ struct ImportPanel: View {
                     case .success(let found):
                         let kept = browser.keep(found)
                         ImportRecords.note(source.name, passwords: kept)
-                        let skipped = found.skipped > 0 ? " (\(found.skipped.formatted()) skipped: no address)" : ""
+                        let skipped = found.skipped > 0 ? AppLocalization.format(" (%@ skipped: no address)", found.skipped.formatted(.number.locale(AppLocalization.locale))) : ""
                         // Ones that didn't decrypt: said, so an import that
                         // brought nothing says why rather than "0 passwords".
                         let locked = found.undecrypted > 0
-                            ? " — \(found.undecrypted.formatted()) couldn't be decrypted with \(source.name)'s key" : ""
+                            ? AppLocalization.format(" — %@ couldn't be decrypted with %@'s key", found.undecrypted.formatted(.number.locale(AppLocalization.locale)), source.name) : ""
                         said[0] = Said(ok: kept > 0 || found.undecrypted == 0,
-                                       text: (kept == 1 ? "1 password" : "\(kept.formatted()) passwords") + skipped + locked)
+                                       text: (kept == 1 ? AppLocalization.text("1 password") : AppLocalization.format("%@ passwords", kept.formatted(.number.locale(AppLocalization.locale)))) + skipped + locked)
                     case .failure(Chromium.Trouble.noPassphrase):
-                        said[0] = Said(ok: false, text: "macOS didn't hand over \(source.name)'s key — allow it and try again")
+                        said[0] = Said(ok: false, text: AppLocalization.format("macOS didn't hand over %@'s key — allow it and try again", source.name))
                     case .failure(Mozilla.Trouble.primaryPassword):
-                        said[0] = Said(ok: false, text: "\(source.name) has a primary password: export your passwords from it and bring in the CSV file")
+                        said[0] = Said(ok: false, text: AppLocalization.format("%@ has a primary password: export your passwords from it and bring in the CSV file", source.name))
                     case .failure:
-                        said[0] = Said(ok: false, text: "No passwords readable in \(source.name)")
+                        said[0] = Said(ok: false, text: AppLocalization.format("No passwords readable in %@", source.name))
                     }
                     group.leave()
                 }
@@ -569,29 +571,28 @@ struct ImportPanel: View {
             let (added, already, kept) = browser.takeBookmarks(from: source, profile: profile, replacing: replaceBookmarks)
             marksLanded = added + already > 0
             said[1] = kept
-                ? Said(ok: false, text: "Couldn't read all of \(source.name)'s bookmarks: what came from it before was kept, \(added.formatted()) new")
-                : Said(ok: true, text: added == 0 && already == 0 ? "No bookmarks in \(source.name)"
-                           : already == 0 ? "\(added.formatted()) bookmarks"
-                           : "\(added.formatted()) new bookmarks, \(already.formatted()) already here")
+                ? Said(ok: false, text: AppLocalization.format("Couldn't read all of %@'s bookmarks: what came from it before was kept, %@ new", source.name, added.formatted(.number.locale(AppLocalization.locale))))
+                : Said(ok: true, text: added == 0 && already == 0 ? AppLocalization.format("No bookmarks in %@", source.name)
+                           : already == 0 ? AppLocalization.format("%@ bookmarks", added.formatted(.number.locale(AppLocalization.locale)))
+                           : AppLocalization.format("%@ new bookmarks, %@ already here", added.formatted(.number.locale(AppLocalization.locale)), already.formatted(.number.locale(AppLocalization.locale))))
         }
         if places {
             group.enter()
             browser.takePlaces(from: source, profile: profile) { count in
-                said[2] = Said(ok: true, text: "\(count.formatted()) places")
+                said[2] = Said(ok: true, text: AppLocalization.format("%@ places", count.formatted(.number.locale(AppLocalization.locale))))
                 group.leave()
             }
         }
         if #available(macOS 15.4, *), !extensions.isEmpty {
             // Each from the store, fresh and checked, one question at a time.
             Task { for id in extensions { await Extensions.shared.install(id: id) } }
-            said[3] = Said(ok: true, text: extensions.count == 1 ? "1 extension to confirm" : "\(extensions.count) extensions to confirm")
+            said[3] = Said(ok: true, text: extensions.count == 1 ? AppLocalization.text("1 extension to confirm") : AppLocalization.format("%@ extensions to confirm", extensions.count))
         }
         func land(_ sidebar: ArcSidebar) {
             let (spaces, pins, tabs) = browser.takeArc(sidebar, from: source, profile: profile)
             ImportRecords.note(source.name, spaces: spaces, pinned: pins + tabs)
             arcLanded = source.sessionRepeatsSpaces
-            func count(_ n: Int, _ one: String) -> String { n == 1 ? "1 \(one)" : "\(n.formatted()) \(one)s" }
-            said[4] = Said(ok: true, text: spaces + pins + tabs == 0 ? "\(source.name)'s spaces and pins were all here already"
+            said[4] = Said(ok: true, text: spaces + pins + tabs == 0 ? AppLocalization.format("%@'s spaces and pins were all here already", source.name)
                            : "\(count(spaces, "new space")), \(count(pins, "pin")), \(count(tabs, "pinned tab"))")
         }
         if wantsArc, arcCounts[key(source, profile)] != nil {
@@ -603,7 +604,7 @@ struct ImportPanel: View {
                     let sidebar = source.arcSidebar(profile: profile)
                     DispatchQueue.main.async {
                         if let sidebar { land(sidebar) } else {
-                            said[4] = Said(ok: false, text: "\(source.name)'s spaces couldn't be read — allow macOS to hand over its key and try again")
+                            said[4] = Said(ok: false, text: AppLocalization.format("%@'s spaces couldn't be read — allow macOS to hand over its key and try again", source.name))
                         }
                         group.leave()
                     }
@@ -615,11 +616,10 @@ struct ImportPanel: View {
         // From what was read when the sheet counted, not read again here.
         if wantsTabs, bringsTabs(source), let session = preview?.session {
             let got = browser.takeSession(session, from: source, profile: profile)
-            func count(_ n: Int, _ one: String) -> String { n == 1 ? "1 \(one)" : "\(n.formatted()) \(one)s" }
             var parts = [count(got.tabs, "open tab")]
             if got.groups > 0 { parts.append(count(got.groups, "new group")) }
             if got.pins > 0 { parts.append(count(got.pins, "pin")) }
-            said[5] = Said(ok: true, text: got.tabs + got.pins == 0 ? "\(source.name)'s open tabs were all here already"
+            said[5] = Said(ok: true, text: got.tabs + got.pins == 0 ? AppLocalization.format("%@'s open tabs were all here already", source.name)
                            : parts.joined(separator: ", "))
         }
         group.notify(queue: .main) {

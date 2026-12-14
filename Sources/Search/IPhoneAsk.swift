@@ -33,12 +33,12 @@ enum IPhoneAsk {
     nonisolated static let newTabSinceKey = "iphoneask.newtab.since"
     static let newTabDays = 3
 
-    static let pitch = "Want Search on your iPhone? Leave your email and we'll send you the beta."
-    static let short = "Want Search on your iPhone?"
-    static let action = "Get the beta"
-    static let notNow = "Not now"
-    static let menuTitle = "Search for iPhone…"
-    static let cardTitle = "Search for iPhone"
+    static let pitch = AppLocalization.text("Want Search on your iPhone? Leave your email and we'll send you the beta.")
+    static let short = AppLocalization.text("Want Search on your iPhone?")
+    static let action = AppLocalization.text("Get the beta")
+    static let notNow = AppLocalization.text("Not now")
+    static let menuTitle = AppLocalization.text("Search for iPhone…")
+    static let cardTitle = AppLocalization.text("Search for iPhone")
 
     /// Where the line is, and the word the site keeps with the address.
     enum Spot: String, CaseIterable {
@@ -115,7 +115,7 @@ struct IPhoneAskLine: View {
                                 .multilineTextAlignment(centred ? .center : .leading)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        OptInForm(source: spot.source, betaOnly: true, button: "Join", offersBeta: false, compact: true) { _ in
+                        OptInForm(source: spot.source, betaOnly: true, button: AppLocalization.text("Join"), offersBeta: false, compact: true) { _ in
                             thanked = true
                         }
                     }

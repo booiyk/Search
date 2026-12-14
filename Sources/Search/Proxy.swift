@@ -26,7 +26,7 @@ struct ProxySettingsValue: Codable, Equatable {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .system: return "Off, or the Mac's own"
+            case .system: return AppLocalization.text("Off, or the Mac's own")
             case .http: return "HTTP"
             case .socks5: return "SOCKS5"
             }
@@ -63,9 +63,9 @@ struct ProxySettingsValue: Codable, Equatable {
     var validation: String? {
         guard mode != .system else { return nil }
         guard bare != nil else {
-            return "Enter a host name or IP address on its own, without a scheme, a port or a path."
+            return AppLocalization.text("Enter a host name or IP address on its own, without a scheme, a port or a path.")
         }
-        guard let number = UInt16(port), number > 0 else { return "Enter a port from 1 to 65535." }
+        guard let number = UInt16(port), number > 0 else { return AppLocalization.text("Enter a port from 1 to 65535.") }
         return nil
     }
 
@@ -136,8 +136,8 @@ enum ProxySecret {
         guard status == errSecSuccess else {
             throw NSError(domain: NSOSStatusErrorDomain, code: Int(status), userInfo: [
                 NSLocalizedDescriptionKey: status == errSecMissingEntitlement
-                    ? "This copy of Search can't keep a password in the keychain."
-                    : "The proxy password couldn't be kept in the keychain (\(status)).",
+                    ? AppLocalization.text("This copy of Search can't keep a password in the keychain.")
+                    : AppLocalization.format("The proxy password couldn't be kept in the keychain (%@).", status),
             ])
         }
     }
@@ -329,7 +329,7 @@ struct ProxySettings: View {
     @State private var message: String?
 
     private var note: String {
-        """
+        AppLocalization.text("""
         What Search fetches goes through it: pages, favicons, search \
         suggestions, copied pictures, extensions and the Web Store, the AI \
         add-on and Search's own updates. A video call is the exception: \
@@ -339,12 +339,12 @@ struct ProxySettings: View {
         or NAS reached by its address goes through the proxy. A proxy that \
         can't be reached fails \
         rather than going direct.
-        """
+        """)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Line("Send everything through a proxy", draft.mode == .system ? "Off: Search follows the Mac's own network settings." : note) {
+            Line(AppLocalization.text("Send everything through a proxy"), draft.mode == .system ? AppLocalization.text("Off: Search follows the Mac's own network settings.") : note) {
                 Picker("Proxy", selection: $draft.mode) {
                     ForEach(ProxySettingsValue.Mode.allCases) { Text($0.title).tag($0) }
                 }
@@ -359,10 +359,10 @@ struct ProxySettings: View {
                 TextField("User name, if the proxy asks for one", text: $draft.username)
                 SecureField("Password, if the proxy asks for one", text: $password)
                 small(draft.mode == .http
-                    ? "HTTP proxies are reached with CONNECT, so the proxy has to allow tunnelling."
-                    : "SOCKS5, as an SSH tunnel or a local client offers.")
+                    ? AppLocalization.text("HTTP proxies are reached with CONNECT, so the proxy has to allow tunnelling.")
+                    : AppLocalization.text("SOCKS5, as an SSH tunnel or a local client offers."))
                 if !draft.username.isEmpty {
-                    small("The user name and password are sent to the proxy as they are, which anyone between this Mac and the proxy can read. For a proxy that isn't on this Mac or your own network, prefer one that needs no password. The password itself is kept in the keychain, and removed when the proxy is turned off.")
+                    small(AppLocalization.text("The user name and password are sent to the proxy as they are, which anyone between this Mac and the proxy can read. For a proxy that isn't on this Mac or your own network, prefer one that needs no password. The password itself is kept in the keychain, and removed when the proxy is turned off."))
                 }
             }
             if let validation = draft.validation { small(validation) }
@@ -370,7 +370,7 @@ struct ProxySettings: View {
                 Pill("Apply", filled: true) {
                     do {
                         try proxy.save(draft, password: password)
-                        message = draft.mode == .system ? "Proxy turned off." : "Proxy applied. Reload a page to fetch it through the proxy."
+                        message = draft.mode == .system ? AppLocalization.text("Proxy turned off.") : AppLocalization.text("Proxy applied. Reload a page to fetch it through the proxy.")
                     } catch {
                         message = error.localizedDescription
                     }

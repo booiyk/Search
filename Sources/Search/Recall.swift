@@ -7,6 +7,7 @@ import SwiftUI
 enum When {
     private static let ago: RelativeDateTimeFormatter = {
         let formatter = RelativeDateTimeFormatter()
+        formatter.locale = AppLocalization.locale
         formatter.unitsStyle = .abbreviated
         return formatter
     }()
@@ -17,6 +18,7 @@ enum When {
 
     private static let hour: DateFormatter = {
         let formatter = DateFormatter()
+        formatter.locale = AppLocalization.locale
         formatter.timeStyle = .short
         formatter.dateStyle = .none
         return formatter
@@ -24,6 +26,7 @@ enum When {
 
     private static let plain: DateFormatter = {
         let formatter = DateFormatter()
+        formatter.locale = AppLocalization.locale
         formatter.dateFormat = "d MMMM"
         return formatter
     }()
@@ -33,8 +36,8 @@ enum When {
 
     static func day(_ date: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(date) { return "Today" }
-        if calendar.isDateInYesterday(date) { return "Yesterday" }
+        if calendar.isDateInToday(date) { return AppLocalization.text("Today") }
+        if calendar.isDateInYesterday(date) { return AppLocalization.text("Yesterday") }
         return plain.string(from: date)
     }
 }
@@ -60,7 +63,7 @@ struct HistoryPanel: View {
         // The row reads the click's keys (TabClick); watched from here too,
         // so a window whose tabs were never drawn still reads them.
         _ = TabClick.watching
-        return Plate("History", width: 600, close: { browser.recalling = false }) {
+        return Plate(AppLocalization.text("History"), width: 600, close: { browser.recalling = false }) {
             VStack(alignment: .leading, spacing: 14) {
                 Hunt(text: $browser.recallHunt, prompt: "Search everywhere you have been", focus: $hunting)
 
@@ -130,7 +133,7 @@ struct HistoryPanel: View {
                 sweeps
             } else {
                 HStack {
-                    Text(traces.count == 1 ? "1 page" : "\(traces.count) pages")
+                    Text(traces.count == 1 ? AppLocalization.text("1 page") : AppLocalization.format("%@ pages", traces.count))
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                     Spacer()
@@ -154,7 +157,7 @@ struct HistoryPanel: View {
     private var sweeps: some View {
         VStack(alignment: .leading, spacing: 10) {
             Card {
-                Line("History", historyDetail) {
+                Line(AppLocalization.text("History"), historyDetail) {
                     let scopes = browser.historyScopes
                     VStack(alignment: .trailing, spacing: 8) {
                         HStack {
@@ -192,11 +195,11 @@ struct HistoryPanel: View {
                     }
                 }
                 Rule()
-                Line("Cookies and sign-ins", "Signs you out of every site") {
+                Line(AppLocalization.text("Cookies and sign-ins"), AppLocalization.text("Signs you out of every site")) {
                     Pill("Sign out of everything") { browser.clearSites() }
                 }
                 Rule()
-                Line("Cache", "Only what was fetched to draw pages") {
+                Line(AppLocalization.text("Cache"), AppLocalization.text("Only what was fetched to draw pages")) {
                     Pill("Clear") { browser.clearCache() }
                 }
             }
@@ -210,20 +213,20 @@ struct HistoryPanel: View {
 
     private var historyDetail: String {
         let scope = clearsIn.flatMap { id in browser.historyScopes.first(where: { $0.space == id })?.name }
-        let place = scope.map { " in \($0)" } ?? ""
+        let place = scope.map { AppLocalization.format(" in %@", $0) } ?? ""
         let period: String
         switch clearsSpan {
-        case .lastHour: period = "in the last hour"
-        case .today: period = "today"
-        case .todayAndYesterday: period = "today and yesterday"
-        case .lastDay: period = "in the last 24 hours"
-        case .lastWeek: period = "in the last 7 days"
-        case .lastMonth: period = "in the last 30 days"
-        case .all: return scope == nil ? "Everywhere you have been" : "Where you have been\(place)"
-        case .custom: period = "since \(customStart.formatted(date: .abbreviated, time: .shortened))"
+        case .lastHour: period = AppLocalization.text("in the last hour")
+        case .today: period = AppLocalization.text("today")
+        case .todayAndYesterday: period = AppLocalization.text("today and yesterday")
+        case .lastDay: period = AppLocalization.text("in the last 24 hours")
+        case .lastWeek: period = AppLocalization.text("in the last 7 days")
+        case .lastMonth: period = AppLocalization.text("in the last 30 days")
+        case .all: return scope == nil ? AppLocalization.text("Everywhere you have been") : AppLocalization.format("Where you have been%@", place)
+        case .custom: period = AppLocalization.format("since %@", customStart.formatted(date: .abbreviated, time: .shortened))
         }
         // History keeps one record per page: a page visited again in the range goes whole.
-        return "Pages visited\(place) \(period), and their earlier visits"
+        return AppLocalization.format("Pages visited%@ %@, and their earlier visits", place, period)
     }
 
     private func refresh() {
@@ -379,12 +382,12 @@ struct DownloadsPanel: View {
     }
 
     private var plate: some View {
-        Plate("Downloads", width: 560, close: close ?? { browser.hoarding = false }) {
+        Plate(AppLocalization.text("Downloads"), width: 560, close: close ?? { browser.hoarding = false }) {
             list
         } foot: {
             HStack {
-                Text(loot.kept.isEmpty ? "Files land in \(browser.downloadsFolder.lastPathComponent)"
-                     : "Clearing the list leaves the files where they are")
+                Text(loot.kept.isEmpty ? AppLocalization.format("Files land in %@", browser.downloadsFolder.lastPathComponent)
+                     : AppLocalization.text("Clearing the list leaves the files where they are"))
                     .font(.system(size: 12))
                     .foregroundStyle(Palette.muted)
                 Spacer()
@@ -408,7 +411,7 @@ struct DownloadsPanel: View {
                 LazyVStack(alignment: .leading, spacing: 10) {
                     if !current.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
-                            Caption("Current downloads")
+                            Caption(AppLocalization.text("Current downloads"))
                             Card {
                                 ForEach(Array(current.enumerated()), id: \.element.id) { index, entry in
                                     if index > 0 { Rule() }
@@ -427,7 +430,7 @@ struct DownloadsPanel: View {
 
                     if !loot.kept.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
-                            Caption("Completed")
+                            Caption(AppLocalization.text("Completed"))
                             Card {
                                 ForEach(Array(loot.kept.enumerated()), id: \.element.id) { index, keep in
                                     if index > 0 { Rule() }
@@ -520,16 +523,16 @@ struct DownloadsPanel: View {
         private var bytes: String {
             guard entry.totalBytes > 0 else { return received + " downloaded" }
             let total = ByteCountFormatter.string(fromByteCount: entry.totalBytes, countStyle: .file)
-            return "\(received) of \(total)"
+            return AppLocalization.format("%@ of %@", received, total)
         }
 
         private var stateLabel: String {
             switch entry.state {
-            case .downloading: return entry.stalled ? "Stalled" : "Downloading"
+            case .downloading: return entry.stalled ? AppLocalization.text("Stalled") : AppLocalization.text("Downloading")
             case .pausing: return entry.stopping
-            case .paused: return "Paused"
-            case .resuming: return "Resuming…"
-            case .failed: return "Failed"
+            case .paused: return AppLocalization.text("Paused")
+            case .resuming: return AppLocalization.text("Resuming…")
+            case .failed: return AppLocalization.text("Failed")
             }
         }
 
@@ -583,7 +586,7 @@ struct DownloadsPanel: View {
                         }
                     }
                     if case .failed = entry.state {
-                        Text(entry.errorDescription ?? "The download failed.")
+                        Text(entry.errorDescription ?? AppLocalization.text("The download failed."))
                             .font(.system(size: 11.5))
                             .foregroundStyle(Palette.muted)
                             .fixedSize(horizontal: false, vertical: true)

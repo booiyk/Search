@@ -315,11 +315,11 @@ extension Browser {
         let panel = NSSavePanel()
         panel.canCreateDirectories = true
         panel.directoryURL = downloadsFolder
-        panel.nameFieldStringValue = "Search Spaces.html"
+        panel.nameFieldStringValue = AppLocalization.text("Search Spaces.html")
         panel.allowedContentTypes = [.html]
-        panel.message = "Every space, with its pins, folders and open tabs."
+        panel.message = AppLocalization.text("Every space, with its pins, folders and open tabs.")
         let kinds = NSPopUpButton(frame: .zero, pullsDown: false)
-        kinds.addItems(withTitles: ["Bookmarks file (HTML) — for any browser", "Search spaces file (JSON) — keeps colours and icons"])
+        kinds.addItems(withTitles: [AppLocalization.text("Bookmarks file (HTML) — for any browser"), AppLocalization.text("Search spaces file (JSON) — keeps colours and icons")])
         let chooser = SpacesExportChooser(panel: panel)
         kinds.target = chooser
         kinds.action = #selector(SpacesExportChooser.chose(_:))
@@ -346,10 +346,10 @@ extension Browser {
         do {
             try data.write(to: file, options: .atomic)
         } catch {
-            return "Couldn't save the spaces: \(error.localizedDescription)"
+            return AppLocalization.format("Couldn't save the spaces: %@", error.localizedDescription)
         }
         let count = bundle.profiles.reduce(0) { $0 + $1.spaces.count }
-        return count == 1 ? "1 space exported" : "\(count) spaces exported"
+        return count == 1 ? AppLocalization.text("1 space exported") : AppLocalization.format("%@ spaces exported", count)
     }
 
     /// File… in Bring Things Over, given a Search spaces file: its spaces
@@ -361,7 +361,7 @@ extension Browser {
         else { return nil }
         let (spaces, pins, tabs) = takeArc(SpacesExport.sidebar(bundle))
         func count(_ n: Int, _ one: String) -> String { n == 1 ? "1 \(one)" : "\(n.formatted()) \(one)s" }
-        return spaces + pins + tabs == 0 ? "Those spaces were all here already"
+        return spaces + pins + tabs == 0 ? AppLocalization.text("Those spaces were all here already")
             : "\(count(spaces, "new space")), \(count(pins, "pin")), \(count(tabs, "tab"))"
     }
 }

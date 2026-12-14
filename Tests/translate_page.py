@@ -184,12 +184,14 @@ def main():
         # 1: always there since 24 Oct 2026, an old "off" on disk included:
         # the menu offers it, and nothing is translated until it's chosen.
         sv.setup(**{"translate.pages": False})
+        # Keep the fixture's fr→en target independent of the Mac's UI language.
+        subprocess.run(["defaults", "write", sv.SUITE, "translate.target", "-string", "en"], check=True)
         launch()
         page = visit("/plain")
         st = tr(page, "state")
         t.ok("always on, an old off notwithstanding", st["enabled"] is True and st["available"] is True, st)
         items = menu(page)
-        t.ok("Translate Page in the page's menu", items == "Translate Page to English", items)
+        t.ok("Translate Page in the page's menu", items == "Terjemahkan Halaman ke Inggris", items)
         t.ok("and the page is untouched until it's chosen", text(page, "#p1") == FR)
         sv.quit()
         launch()
@@ -199,7 +201,7 @@ def main():
         page = visit("/skip")
         before = ev(page, SNAP)
         items = menu(page)
-        t.ok("the menu offers Translate Page to English", items == "Translate Page to English", items)
+        t.ok("the menu offers Translate Page to English", items == "Terjemahkan Halaman ke Inggris", items)
         st = tr(page, "toggle")
         t.ok("the menu item translates the page", st["mark"].get("phase") == "done" and st["mark"].get("from") == "fr", st)
         t.ok("text is translated", (text(page, "#p1") or "").startswith(TAG + "Bonjour"), text(page, "#p1"))
@@ -225,7 +227,7 @@ def main():
         t.ok("a repeated string is sent once", rep.get("cached", 0) >= 3 and rep.get("sent", 0) < rep.get("parts", 0), rep)
         t.ok("no element added or removed", json.loads(ev(page, SNAP))[2] == json.loads(before)[2])
         items = menu(page)
-        t.ok("the menu then offers Show Original", items == "Show Original", items)
+        t.ok("the menu then offers Show Original", items == "Tampilkan Asli", items)
         tr(page, "toggle")
         time.sleep(0.6)
         t.ok("Show Original puts back exactly what was there", ev(page, SNAP) == before)
@@ -306,10 +308,10 @@ def main():
         # 8: errors are said quietly.
         page = visit("/numbers")
         st = tr(page)
-        t.ok("a page with no words says so", st["mark"].get("phase") == "failed" and "language" in st["mark"].get("message", ""), st["mark"])
+        t.ok("a page with no words says so", st["mark"].get("phase") == "failed" and "bahasa" in st["mark"].get("message", ""), st["mark"])
         page = visit("/plain")
         st = tr(page, "fr")
-        t.ok("a page already in the language says so", st["mark"].get("phase") == "failed" and "already" in st["mark"].get("message", ""), st["mark"])
+        t.ok("a page already in the language says so", st["mark"].get("phase") == "failed" and "sudah" in st["mark"].get("message", ""), st["mark"])
 
         # 9: Always Translate, and sleep.
         page = visit("/plain")
@@ -357,7 +359,7 @@ def main():
         subprocess.run(["defaults", "write", sv.SUITE, "translate.target", "-string", "ja"], check=True)
         launch()
         page = visit("/plain")
-        t.ok("the menu names the chosen language", menu(page) == "Translate Page to Japanese", menu(page))
+        t.ok("the menu names the chosen language", menu(page) == "Terjemahkan Halaman ke Jepang", menu(page))
         st = tr(page, "toggle")
         t.ok("manual translation uses the chosen language", st["mark"].get("to") == "ja" and text(page, "#p1").startswith("[fr→ja] "), st)
         tr(page, "always", "fr")

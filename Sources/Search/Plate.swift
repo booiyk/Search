@@ -208,7 +208,7 @@ struct Hunt: View {
                 .foregroundStyle(Palette.muted)
             ZStack(alignment: .leading) {
                 if text.isEmpty {
-                    Text(prompt).foregroundStyle(Palette.muted.opacity(0.7))
+                    Text(AppLocalization.text(prompt)).foregroundStyle(Palette.muted.opacity(0.7))
                 }
                 TextField("", text: $text)
                     .textFieldStyle(.plain)
@@ -234,7 +234,7 @@ struct Hunt: View {
 /// What a panel says when its list is empty.
 struct Nothing: View {
     let text: String
-    init(_ text: String) { self.text = text }
+    init(_ text: String) { self.text = AppLocalization.text(text) }
     var body: some View {
         Text(text)
             .font(.system(size: 13))
@@ -256,7 +256,7 @@ struct QuickIcon: View {
 
     init(_ symbol: String, _ title: String, tint: Color = Palette.ink, act: @escaping () -> Void) {
         self.symbol = symbol
-        self.title = title
+        self.title = AppLocalization.text(title)
         self.tint = tint
         self.act = act
     }
@@ -284,7 +284,7 @@ struct Quick: View {
     let act: () -> Void
 
     init(_ title: String, tint: Color = Palette.ink, act: @escaping () -> Void) {
-        self.title = title
+        self.title = AppLocalization.text(title)
         self.tint = tint
         self.act = act
     }

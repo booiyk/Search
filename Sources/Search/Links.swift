@@ -50,16 +50,16 @@ final class Links: NSObject, NSApplicationDelegate {
         askingToQuit = true
         defer { askingToQuit = false }
         let alert = NSAlert()
-        alert.messageText = "Quit x?"
+        alert.messageText = AppLocalization.text("Quit x?")
         if activeDownloads == 1 {
-            alert.informativeText = "A download is still in progress. Quitting now will stop it."
+            alert.informativeText = AppLocalization.text("A download is still in progress. Quitting now will stop it.")
         } else if activeDownloads > 1 {
-            alert.informativeText = "\(activeDownloads) downloads are still in progress. Quitting now will stop them."
+            alert.informativeText = AppLocalization.format("%@ downloads are still in progress. Quitting now will stop them.", activeDownloads)
         } else {
-            alert.informativeText = "Your windows and tabs will close."
+            alert.informativeText = AppLocalization.text("Your windows and tabs will close.")
         }
-        alert.addButton(withTitle: "Quit").keyEquivalent = ""
-        let cancel = alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: AppLocalization.text("Quit")).keyEquivalent = ""
+        let cancel = alert.addButton(withTitle: AppLocalization.text("Cancel"))
         alert.window.defaultButtonCell = cancel.cell as? NSButtonCell
         // Making Cancel the Return default replaces its Escape equivalent.
         let escape = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
@@ -352,7 +352,7 @@ final class Links: NSObject, NSApplicationDelegate {
     /// browser has them (idea 1490).
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         let menu = NSMenu()
-        for (title, action) in [("New Window", #selector(newWindow)), ("New Private Tab", #selector(newPrivateTab))] {
+        for (title, action) in [(AppLocalization.text("New Window"), #selector(newWindow)), (AppLocalization.text("New Private Tab"), #selector(newPrivateTab))] {
             let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
             item.target = self
             menu.addItem(item)
@@ -701,7 +701,7 @@ final class Links: NSObject, NSApplicationDelegate {
         text.scheme = "mailto"
         text.path = "hello@searchbrowser.app"
         text.queryItems = [
-            URLQueryItem(name: "subject", value: "Search feedback — \(Updater.version) (\(Updater.build))"),
+            URLQueryItem(name: "subject", value: AppLocalization.format("Search feedback — %@ (%@)", Updater.version, Updater.build)),
             URLQueryItem(name: "body", value: "\n\n—\nSearch \(Updater.version), build \(Updater.build), macOS \(ProcessInfo.processInfo.operatingSystemVersionString)"),
         ]
         guard let url = text.url else { return }

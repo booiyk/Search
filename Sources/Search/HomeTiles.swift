@@ -34,13 +34,13 @@ enum TileAddress {
 
         var said: String {
             switch self {
-            case .empty: "Type the site\u{2019}s address."
-            case .tooLong: "That address is too long for a tile."
-            case .scheme: "Only a website\u{2019}s address, http or https, can be a tile."
-            case .notAddress: "That isn\u{2019}t a website\u{2019}s address."
-            case .credentials: "An address with a name or password in it can\u{2019}t be a tile."
-            case .full: "There\u{2019}s room for \(HomeTiles.most) tiles."
-            case .already: "That site is a tile already."
+            case .empty: AppLocalization.text("Type the site\u{2019}s address.")
+            case .tooLong: AppLocalization.text("That address is too long for a tile.")
+            case .scheme: AppLocalization.text("Only a website\u{2019}s address, http or https, can be a tile.")
+            case .notAddress: AppLocalization.text("That isn\u{2019}t a website\u{2019}s address.")
+            case .credentials: AppLocalization.text("An address with a name or password in it can\u{2019}t be a tile.")
+            case .full: AppLocalization.format("There’s room for %@ tiles.", HomeTiles.most)
+            case .already: AppLocalization.text("That site is a tile already.")
             }
         }
     }
@@ -212,7 +212,7 @@ extension Browser {
         guard prefs.homeTiles, !tab.shy, let url = tab.address else { return .notAddress }
         switch bookmarks.addTile(name: Browser.ownTitle(of: tab), url: url) {
         case .success:
-            announce("Added to new tabs")
+            announce(AppLocalization.text("Added to new tabs"))
             return nil
         case let .failure(problem):
             announce(problem.said)
@@ -331,7 +331,7 @@ struct HomeTiles: View {
     @MainActor static func chipWidth(_ label: String?) -> CGFloat {
         let font = NSFont.systemFont(ofSize: fontSize)
         guard let label else {
-            let add = ("Add" as NSString).size(withAttributes: [.font: font]).width
+            let add = (AppLocalization.text("Add") as NSString).size(withAttributes: [.font: font]).width
             return ceil(padding * 2 + 10 + 4 + add)
         }
         return ceil(padding * 2 + iconSize + iconGap + labelFit(label))
@@ -549,7 +549,7 @@ struct HomeTiles: View {
         .accessibilityLabel(Text(verbatim: label))
         .accessibilityValue(Text(verbatim: site))
         .accessibilityAddTraits(.isButton)
-        .accessibilityHint(editable ? "Opens the site. Actions to edit, move or remove it." : "Opens the site.")
+        .accessibilityHint(editable ? AppLocalization.text("Opens the site. Actions to edit, move or remove it.") : AppLocalization.text("Opens the site."))
         .accessibilityAction { open(tile) }
         .modifier(TileActions(on: editable,
                               edit: { begin(.tile(tile.id)) },
@@ -729,12 +729,12 @@ struct HomeTiles: View {
     private func editor(_ editing: Editing) -> some View {
         let isNew = editing == .new
         return VStack(alignment: .leading, spacing: 8) {
-            Text(isNew ? "Add a site" : "Edit site")
+            Text(isNew ? AppLocalization.text("Add a site") : AppLocalization.text("Edit site"))
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Palette.ink)
-            field("Name", text: $name, focus: .name)
+            field(AppLocalization.text("Name"), text: $name, focus: .name)
                 .onSubmit { focus = .address }
-            field("Address", text: $address, focus: .address)
+            field(AppLocalization.text("Address"), text: $address, focus: .address)
                 .onSubmit(save)
             if let problem {
                 Text(verbatim: problem)
@@ -753,7 +753,7 @@ struct HomeTiles: View {
                 Spacer()
                 Button("Cancel", action: close)
                     .controlSize(.small)
-                Button(isNew ? "Add" : "Save", action: save)
+                Button(isNew ? AppLocalization.text("Add") : AppLocalization.text("Save"), action: save)
                     .controlSize(.small)
                     .disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
             }
@@ -763,11 +763,11 @@ struct HomeTiles: View {
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.hairline))
         .onExitCommand(perform: close)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(isNew ? "Add a site" : "Edit site")
+        .accessibilityLabel(isNew ? AppLocalization.text("Add a site") : AppLocalization.text("Edit site"))
     }
 
     private func field(_ title: String, text: Binding<String>, focus which: Focus) -> some View {
-        TextField(title, text: text, prompt: Text(which == .address ? "example.com" : "Name"))
+        TextField(title, text: text, prompt: Text(which == .address ? "example.com" : AppLocalization.text("Name")))
             .textFieldStyle(.plain)
             .font(.system(size: 12))
             .padding(.horizontal, 9)

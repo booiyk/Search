@@ -125,8 +125,8 @@ extension Browser {
         panel.allowedContentTypes = [.json]
         panel.nameFieldStringValue = Browser.historyFileName(profile, several: profiles.several)
         panel.message = profiles.several
-            ? "\(profile.name)'s history as a history file (.json): every page, and when you last saw it. Bring Things Over › File… reads it back."
-            : "Your history as a history file (.json): every page, and when you last saw it. Bring Things Over › File… reads it back."
+            ? AppLocalization.format("%@'s history as a history file (.json): every page, and when you last saw it. Bring Things Over › File… reads it back.", profile.name)
+            : AppLocalization.text("Your history as a history file (.json): every page, and when you last saw it. Bring Things Over › File… reads it back.")
         let id = profileID
         let save: (NSApplication.ModalResponse) -> Void = { [weak self] answer in
             guard answer == .OK, let file = panel.url, let self else { return }
@@ -138,7 +138,7 @@ extension Browser {
     /// The file's name: the profile's in it once there are several, so each
     /// profile's history can sit beside the others'.
     static func historyFileName(_ profile: Profile, several: Bool) -> String {
-        several ? "Search History (\(safeName(profile.name))).json" : "Search History.json"
+        several ? AppLocalization.format("Search History (%@).json", safeName(profile.name)) : AppLocalization.text("Search History.json")
     }
 
     /// A profile's name as a file's: a "/" or ":" in it would read as a
@@ -152,9 +152,9 @@ extension Browser {
     func exportHistory(_ profile: UUID, to file: URL) -> String {
         do {
             let count = try HistoryExport.write(Spaces.histories(of: profile), to: file)
-            return count == 1 ? "1 page exported" : "\(count.formatted()) pages exported"
+            return count == 1 ? AppLocalization.text("1 page exported") : AppLocalization.format("%@ pages exported", count.formatted())
         } catch {
-            return "Couldn't save the history: \(error.localizedDescription)"
+            return AppLocalization.format("Couldn't save the history: %@", error.localizedDescription)
         }
     }
 }

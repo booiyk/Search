@@ -204,11 +204,11 @@ extension Browser {
         guard prefs.usesTabGroups, !privateWindow, spaces.contains(where: { $0.id == space }) else { return nil }
         let id = UUID()
         if space == spaceID {
-            tabGroups.append(TabGroup(id: id, name: "Group \(tabGroups.count + 1)", collapsed: false))
+            tabGroups.append(TabGroup(id: id, name: AppLocalization.format("Group %@", tabGroups.count + 1), collapsed: false))
             writeSession(now: true)
         } else {
             changeParked(space) { _, groups in
-                groups.append(TabGroup(id: id, name: "Group \(groups.count + 1)", collapsed: false))
+                groups.append(TabGroup(id: id, name: AppLocalization.format("Group %@", groups.count + 1), collapsed: false))
             }
         }
         return id
@@ -780,21 +780,21 @@ private struct SpreadTray: View {
             if browser.prefs.spreadPages {
                 // Each shows its place beside the tray, in the panels' room;
                 // the one shown is picked (#1958).
-                TrayButton(icon: "square.on.square", label: "Spaces", on: shows(.spaces)) { browser.showInSpread(.spaces) }
-                TrayButton(icon: "bookmark", label: "Bookmarks", on: shows(.bookmarks)) { browser.showInSpread(.bookmarks) }
-                TrayButton(icon: "arrow.down.circle", label: "Downloads", on: shows(.downloads)) { browser.showInSpread(.downloads) }
-                TrayButton(icon: "gearshape", label: "Settings", on: shows(.settings)) { browser.showInSpread(.settings) }
-                TrayButton(icon: "clock", label: "History", on: shows(.history)) { browser.showInSpread(.history) }
-                TrayButton(icon: "archivebox", label: "Archive", on: shows(.archive)) { browser.showInSpread(.archive) }
+                TrayButton(icon: "square.on.square", label: AppLocalization.text("Spaces"), on: shows(.spaces)) { browser.showInSpread(.spaces) }
+                TrayButton(icon: "bookmark", label: AppLocalization.text("Bookmarks"), on: shows(.bookmarks)) { browser.showInSpread(.bookmarks) }
+                TrayButton(icon: "arrow.down.circle", label: AppLocalization.text("Downloads"), on: shows(.downloads)) { browser.showInSpread(.downloads) }
+                TrayButton(icon: "gearshape", label: AppLocalization.text("Settings"), on: shows(.settings)) { browser.showInSpread(.settings) }
+                TrayButton(icon: "clock", label: AppLocalization.text("History"), on: shows(.history)) { browser.showInSpread(.history) }
+                TrayButton(icon: "archivebox", label: AppLocalization.text("Archive"), on: shows(.archive)) { browser.showInSpread(.archive) }
             } else {
                 // The panels are the spaces, so it is the one picked; a click
                 // is the spaces' menu, as the space's button at the foot gives.
-                TrayButton(icon: "square.on.square", label: "Spaces", on: true) { SpaceMenu.show(for: browser) }
-                TrayButton(icon: "bookmark", label: "Bookmarks") { open(.bookmarks) }
-                TrayButton(icon: "arrow.down.circle", label: "Downloads") { open(.downloads) }
-                TrayButton(icon: "gearshape", label: "Settings") { open(.settings) }
-                TrayButton(icon: "clock", label: "History") { open(.history) }
-                TrayButton(icon: "archivebox", label: "Archive") { open(.archive) }
+                TrayButton(icon: "square.on.square", label: AppLocalization.text("Spaces"), on: true) { SpaceMenu.show(for: browser) }
+                TrayButton(icon: "bookmark", label: AppLocalization.text("Bookmarks")) { open(.bookmarks) }
+                TrayButton(icon: "arrow.down.circle", label: AppLocalization.text("Downloads")) { open(.downloads) }
+                TrayButton(icon: "gearshape", label: AppLocalization.text("Settings")) { open(.settings) }
+                TrayButton(icon: "clock", label: AppLocalization.text("History")) { open(.history) }
+                TrayButton(icon: "archivebox", label: AppLocalization.text("Archive")) { open(.archive) }
             }
             Spacer(minLength: 0)
             Door(icon: "rectangle.split.3x1", on: true, help: "Put the spaces away") {
@@ -1226,9 +1226,9 @@ private struct SpreadGroupHeading: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(group.collapsed ? "Open \(group.name) — double-click to rename it" : "Fold \(group.name) — double-click to rename it")
+                .help(group.collapsed ? AppLocalization.format("Open %@ — double-click to rename it", group.name) : AppLocalization.format("Fold %@ — double-click to rename it", group.name))
                 .accessibilityLabel(group.name)
-                .accessibilityValue(group.collapsed ? "Folded" : "Open")
+                .accessibilityValue(group.collapsed ? AppLocalization.text("Folded") : AppLocalization.text("Open"))
                 .accessibilityAction(named: "Rename") { renaming = group.id }
             }
         }

@@ -174,7 +174,7 @@ private final class PointerLockPanel: NSPanel {
 /// "Press Esc to show your pointer", the key as a key, light on dark
 /// whatever the page is.
 private struct PointerLockHint: View {
-    static let words = "Press Esc to show your pointer"
+    static let words = AppLocalization.text("Press Esc to show your pointer")
 
     var body: some View {
         HStack(spacing: 6) {

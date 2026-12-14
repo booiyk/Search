@@ -131,9 +131,9 @@ enum SafariApps {
     /// The same extension added already another way, said before adding it
     /// again: both would run on every page (twin).
     static func twinLine(_ twin: Installed) -> String {
-        let how = twin.fromApp.map { "from the Safari extension in “\($0)”" }
-            ?? (twin.fromStore ? "from the Chrome Web Store" : "already")
-        return "“\(twin.name)” is added \(how): with this one too, both would run."
+        let how = twin.fromApp.map { AppLocalization.format("from the Safari extension in “%@”", $0) }
+            ?? (twin.fromStore ? AppLocalization.text("from the Chrome Web Store") : AppLocalization.text("already"))
+        return AppLocalization.format("“%@” is added %@: with this one too, both would run.", twin.name, how)
     }
 
     /// Whether two extensions' names are one extension's: one's words the
@@ -167,7 +167,7 @@ enum SafariApps {
         Task {
             let holds = await Task.detached(priority: .userInitiated) { still(item.folder) }.value
             guard holds else {
-                extensions.browser?.announce("\(item.name) wasn't added — \(item.app) has changed or isn't signed")
+                extensions.browser?.announce(AppLocalization.format("%@ wasn't added — %@ has changed or isn't signed", item.name, item.app))
                 return
             }
             extensions.installFolder(at: item.folder, confirm: confirm, fromApp: item.app)

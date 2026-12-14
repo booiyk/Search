@@ -59,7 +59,7 @@ final class Assistant: ObservableObject, Identifiable {
             self.addressed = self.read?.addressed ?? false
             self.reading = false
             guard self.read != nil else {
-                self.trouble = "There's nothing on this page to read."
+                self.trouble = AppLocalization.text("There's nothing on this page to read.")
                 return
             }
             if summary { self.ask(.summary) }
@@ -70,8 +70,8 @@ final class Assistant: ObservableObject, Identifiable {
 
     /// Where it ran, for the foot of every answer.
     var place: String {
-        provider == .thisMac ? "on this Mac · \(model)"
-            : provider.isLocal ? "on this Mac · \(provider.name) · \(model)" : "sent to \(provider.name) · \(model)"
+        provider == .thisMac ? AppLocalization.format("on this Mac · %@", model)
+            : provider.isLocal ? AppLocalization.format("on this Mac · %@ · %@", provider.name, model) : AppLocalization.format("sent to %@ · %@", provider.name, model)
     }
 
     func submit() {
@@ -165,14 +165,14 @@ enum AIAssist {
     /// What a provider off this Mac is sent, said once, the first time it is
     /// used — and a word on what it does with it where that matters.
     static func notice(for provider: AIProvider) -> String {
-        var text = "When you ask, Search sends this page's text, its address and your question to \(provider.host)"
-        text += provider == .openRouter ? ", which passes them to the model's provider." : "."
-        text += " Their terms and privacy policy apply. Nothing is sent until you ask, never from a private tab, and Search keeps no copy."
+        var text = AppLocalization.format("When you ask, Search sends this page's text, its address and your question to %@", provider.host)
+        text += provider == .openRouter ? AppLocalization.text(", which passes them to the model's provider.") : "."
+        text += AppLocalization.text(" Their terms and privacy policy apply. Nothing is sent until you ask, never from a private tab, and Search keeps no copy.")
         switch provider {
         case .gemini:
-            text += "\n\nOn Gemini's free tier, outside the EEA, Switzerland and the UK, Google may use this to improve its products, and people may read it. Don't use it on sensitive pages."
+            text += AppLocalization.text("\n\nOn Gemini's free tier, outside the EEA, Switzerland and the UK, Google may use this to improve its products, and people may read it. Don't use it on sensitive pages.")
         case .openRouter:
-            text += "\n\nSearch asks OpenRouter to use only providers that keep nothing (zero data retention)."
+            text += AppLocalization.text("\n\nSearch asks OpenRouter to use only providers that keep nothing (zero data retention).")
         default:
             break
         }
@@ -189,37 +189,37 @@ extension Browser {
         guard prefs.ai, let provider = prefs.aiProvider else {
             settingsPage = .ai
             tuning = true
-            announce(prefs.ai ? "Choose where the AI runs" : "Turn on AI in Settings › AI")
+            announce(prefs.ai ? AppLocalization.text("Choose where the AI runs") : AppLocalization.text("Turn on AI in Settings › AI"))
             return
         }
         // A web page, nothing else: not a file, not an extension's page.
         guard let scheme = tab.pageAddress?.scheme?.lowercased(), scheme == "https" || scheme == "http" else {
-            announce("AI works on web pages")
+            announce(AppLocalization.text("AI works on web pages"))
             return
         }
         // A private tab leaves nothing behind anywhere, a provider included.
         let shy = tab.shy || tab.built.map { !$0.configuration.websiteDataStore.isPersistent } == true
         guard !shy || provider.isLocal else {
-            announce("In a private tab, only an AI on this Mac")
+            announce(AppLocalization.text("In a private tab, only an AI on this Mac"))
             return
         }
         if provider == .thisMac, AIEngine.shared.state != .ready {
             settingsPage = .ai
             tuning = true
-            announce("The model isn't on this Mac yet")
+            announce(AppLocalization.text("The model isn't on this Mac yet"))
             return
         }
         let model = prefs.aiModel(for: provider)
         guard !model.isEmpty else {
             settingsPage = .ai
             tuning = true
-            announce("Choose a model for \(provider.name)")
+            announce(AppLocalization.format("Choose a model for %@", provider.name))
             return
         }
         guard provider.isLocal || AIKeys.hint(for: provider) != nil else {
             settingsPage = .ai
             tuning = true
-            announce("No key for \(provider.name) yet")
+            announce(AppLocalization.format("No key for %@ yet", provider.name))
             return
         }
         // Asked again on the page the panel is already about: the same
@@ -251,7 +251,7 @@ struct AssistantPanel: View {
                 Image(systemName: "sparkles")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Palette.muted)
-                Text(assistant.summary ? "Summary" : "About this page")
+                Text(assistant.summary ? AppLocalization.text("Summary") : AppLocalization.text("About this page"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
@@ -307,7 +307,7 @@ struct AssistantPanel: View {
                 Text("Reading the page…").font(.system(size: 12.5)).foregroundStyle(Palette.muted)
             }
             if assistant.addressed, assistant.notice == nil {
-                caution("This page has text written for an AI to follow. The answer may have been steered by it.")
+                caution(AppLocalization.text("This page has text written for an AI to follow. The answer may have been steered by it."))
             }
             ForEach(assistant.turns) { turn in
                 TurnView(turn: turn).id(turn.id)
@@ -388,7 +388,7 @@ struct AssistantPanel: View {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Image(systemName: "exclamationmark.triangle")
                             .font(.system(size: 10, weight: .medium))
-                        Text(verbatim: "Not on the page: " + turn.strays.joined(separator: ", "))
+                        Text(verbatim: AppLocalization.text("Not on the page: ") + turn.strays.joined(separator: ", "))
                             .font(.system(size: 11.5))
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -417,20 +417,20 @@ struct AISettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Card {
-                Line("Use AI on pages", "Summarize a page, or ask about it, from the View menu. Nothing is sent until you ask") {
+                Line(AppLocalization.text("Use AI on pages"), AppLocalization.text("Summarize a page, or ask about it, from the View menu. Nothing is sent until you ask")) {
                     Switch(on: $prefs.ai)
                 }
             }
             if prefs.ai {
                 Card {
-                    Line("Where it runs", place) {
+                    Line(AppLocalization.text("Where it runs"), place) {
                         if drawn {
-                            Stand(prefs.aiProvider.map { $0.isLocal ? "\($0.name), on this Mac" : $0.name } ?? "Choose…", menu: true)
+                            Stand(prefs.aiProvider.map { $0.isLocal ? AppLocalization.format("%@, on this Mac", $0.name) : $0.name } ?? AppLocalization.text("Choose…"), menu: true)
                         } else {
                         Picker("", selection: Binding(get: { prefs.aiProvider }, set: { prefs.aiProvider = $0 })) {
                             Text("Choose…").tag(AIProvider?.none)
                             ForEach(AIProvider.allCases.filter { $0 != .thisMac || engine.available || prefs.aiProvider == .thisMac }) { provider in
-                                Text(provider == .thisMac ? provider.name : provider.isLocal ? "\(provider.name), on this Mac" : provider.name)
+                                Text(provider == .thisMac ? provider.name : provider.isLocal ? AppLocalization.format("%@, on this Mac", provider.name) : provider.name)
                                     .tag(AIProvider?.some(provider))
                             }
                         }
@@ -451,11 +451,11 @@ struct AISettings: View {
                 }
                 .onAppear(perform: refresh)
                 Card {
-                    Line("Forget every key", "Deletes them from this Mac's keychain. A key made by signing in with OpenRouter still works until you delete it on openrouter.ai") {
+                    Line(AppLocalization.text("Forget every key"), AppLocalization.text("Deletes them from this Mac's keychain. A key made by signing in with OpenRouter still works until you delete it on openrouter.ai")) {
                         Pill("Forget") {
                             AIKeys.forgetAll()
                             refresh()
-                            browser.announce("Keys forgotten")
+                            browser.announce(AppLocalization.text("Keys forgotten"))
                         }
                     }
                 }
@@ -468,21 +468,21 @@ struct AISettings: View {
     private var onThisMac: some View {
         let size = ByteCountFormatter.string(fromByteCount: engine.downloadSize, countStyle: .file)
         if AIEngine.translated {
-            Line("Model", "Needs the Apple Silicon version of Search — this copy runs translated") { EmptyView() }
+            Line("Model", AppLocalization.text("Needs the Apple Silicon version of Search — this copy runs translated")) { EmptyView() }
         } else {
             switch engine.state {
             case .absent:
-                Line("Model", "\(AIEngine.model.name), downloaded once (\(size)) and checked. Nothing leaves this Mac") {
+                Line("Model", AppLocalization.format("%@, downloaded once (%@) and checked. Nothing leaves this Mac", AIEngine.model.name, size)) {
                     Pill("Download", filled: true) { engine.install() }
                 }
             case .downloading(let done):
-                Line("Model", "Downloading… \(Int(done * 100))%") {
+                Line("Model", AppLocalization.format("Downloading… %@%", Int(done * 100))) {
                     Pill("Cancel") { engine.cancelInstall() }
                 }
             case .preparing:
-                Line("Model", "Preparing it for this Mac — about twenty seconds, once") { EmptyView() }
+                Line("Model", AppLocalization.text("Preparing it for this Mac — about twenty seconds, once")) { EmptyView() }
             case .ready:
-                Line("Model", "\(AIEngine.model.name), on this Mac. Nothing leaves it") {
+                Line("Model", AppLocalization.format("%@, on this Mac. Nothing leaves it", AIEngine.model.name)) {
                     Pill("Remove") { engine.remove() }
                 }
             case .failed(let why):
@@ -494,25 +494,25 @@ struct AISettings: View {
     }
 
     private var place: String {
-        guard let provider = prefs.aiProvider else { return "A provider you have a key with, or an app on this Mac" }
+        guard let provider = prefs.aiProvider else { return AppLocalization.text("A provider you have a key with, or an app on this Mac") }
         return provider.isLocal
-            ? "Nothing leaves this Mac. Also in private tabs"
-            : "Your key, kept in this Mac's keychain, sent only to \(provider.host). Never from a private tab"
+            ? AppLocalization.text("Nothing leaves this Mac. Also in private tabs")
+            : AppLocalization.format("Your key, kept in this Mac's keychain, sent only to %@. Never from a private tab", provider.host)
     }
 
     @ViewBuilder
     private func key(_ provider: AIProvider) -> some View {
         if let hint {
-            Line("Key", "\(hint), in this Mac's keychain") {
+            Line(AppLocalization.text("Key"), AppLocalization.format("%@, in this Mac's keychain", hint)) {
                 Pill("Forget") {
                     AIKeys.forget(provider)
                     refresh()
                 }
             }
         } else if !AIKeys.available {
-            Line("Key", "This copy of Search can't keep keys safely — it isn't the signed release. An app on this Mac still works") { EmptyView() }
+            Line(AppLocalization.text("Key"), AppLocalization.text("This copy of Search can't keep keys safely — it isn't the signed release. An app on this Mac still works")) { EmptyView() }
         } else {
-            Line("Key", provider == .openRouter ? "Paste one, or sign in and OpenRouter makes one for you" : "Paste your API key") {
+            Line(AppLocalization.text("Key"), provider == .openRouter ? AppLocalization.text("Paste one, or sign in and OpenRouter makes one for you") : AppLocalization.text("Paste your API key")) {
                 HStack(spacing: 6) {
                     SecureField("", text: $pasted, prompt: Text("Key").foregroundStyle(Palette.faint))
                         .textFieldStyle(.plain)
@@ -534,7 +534,7 @@ struct AISettings: View {
     }
 
     private func cloudModel(_ provider: AIProvider) -> some View {
-        Line("Model", "Leave empty for \(provider.defaultModel)") {
+        Line("Model", AppLocalization.format("Leave empty for %@", provider.defaultModel)) {
             if drawn {
                 Stand(prefs.aiModels[provider.rawValue].flatMap { $0.isEmpty ? nil : $0 } ?? provider.defaultModel, width: 170)
             } else {
@@ -573,11 +573,11 @@ struct AISettings: View {
     @ViewBuilder
     private func localModel(_ provider: AIProvider) -> some View {
         if models.isEmpty {
-            Line("Model", looking ? "Asking \(provider.name)…" : "\(provider.name) isn't running, or has no model yet") {
+            Line("Model", looking ? AppLocalization.format("Asking %@…", provider.name) : AppLocalization.format("%@ isn't running, or has no model yet", provider.name)) {
                 Pill("Look Again") { refresh() }
             }
         } else {
-            Line("Model", "From \(provider.name) on this Mac") {
+            Line("Model", AppLocalization.format("From %@ on this Mac", provider.name)) {
                 Picker("", selection: Binding(get: { prefs.aiModel(for: provider) }, set: { prefs.setAIModel($0, for: provider) })) {
                     Text("Choose…").tag("")
                     ForEach(models, id: \.self) { Text($0).tag($0) }
@@ -593,9 +593,9 @@ struct AISettings: View {
         let key = pasted
         pasted = ""
         switch AIKeys.save(key, for: provider) {
-        case .kept: browser.announce("Key kept in the keychain")
-        case .unavailable: browser.announce("This copy of Search can't keep keys")
-        case .failed: browser.announce("The key wasn't kept")
+        case .kept: browser.announce(AppLocalization.text("Key kept in the keychain"))
+        case .unavailable: browser.announce(AppLocalization.text("This copy of Search can't keep keys"))
+        case .failed: browser.announce(AppLocalization.text("The key wasn't kept"))
         }
         refresh()
     }
