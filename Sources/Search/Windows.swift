@@ -55,6 +55,15 @@ struct WindowRecord: Codable {
     var rect: NSRect? { frame.map(NSRectFromString).flatMap { $0.width > 100 && $0.height > 100 ? $0 : nil } }
 }
 
+extension Session.Shape {
+    var terminalSessions: Set<String> {
+        Set(tabs.compactMap { entry in
+            guard let url = URL(string: entry.url), url.scheme == "x-terminal" else { return nil }
+            return url.host
+        })
+    }
+}
+
 /// The browser whose window is in front, for the menus and everything else
 /// that acts on "the" window. It passes on that browser's changes, so a menu
 /// item's state follows the window you are in.
@@ -302,7 +311,52 @@ enum Browsers {
     /// AppKit only lends it.
     private static var frames: [ObjectIdentifier: NSWindow] = [:]
     /// Windows closed while others were open, newest last, for ⇧⌘T.
-    private(set) static var closed: [(record: WindowRecord, at: Date)] = []
+    struct ClosedWindow {
+        var record: WindowRecord
+        let at = Date()
+        let ghosts: Set<String>
+        let ghostsFile: URL
+
+        var terminalSessions: Set<String> {
+            record.rows.values.reduce(into: ghosts) { $0.formUnion($1.terminalSessions) }
+        }
+    }
+    private(set) static var closed: [ClosedWindow] = []
+
+    static var closedTerminalSessions: Set<String> {
+        closed.reduce(into: Set<String>()) { $0.formUnion($1.terminalSessions) }
+    }
+
+    static func discardTerminals(_ names: Set<String>, including source: Browser? = nil) {
+        guard !names.isEmpty else { return }
+        var kept = closedTerminalSessions
+        var windows = saved
+        if let source, !windows.contains(where: { $0 === source }) { windows.append(source) }
+        for browser in windows { kept.formUnion(browser.recoverableTerminalSessions) }
+        // A profile with no open window keeps its last window's rows in its files.
+        let openProfiles = Set(windows.map(\.profileID))
+        for space in Spaces.known.values where !openProfiles.contains(space.profileID) {
+            kept.formUnion(Session.read(space: space.id).terminalSessions)
+        }
+        TerminalSession.discardSessions(names, keeping: kept)
+    }
+
+    private static func discardWindows(_ gone: [ClosedWindow], also names: Set<String> = []) {
+        for window in gone { Disk.remove(window.ghostsFile) }
+        discardTerminals(gone.reduce(into: names) { $0.formUnion($1.terminalSessions) })
+    }
+
+    /// A deleted space cannot come back with a window reopened via ⇧⌘T.
+    static func forgetSpace(_ id: UUID, fallback: UUID) -> Set<String> {
+        var names = Set<String>()
+        for index in closed.indices {
+            if let row = closed[index].record.rows.removeValue(forKey: id.uuidString) {
+                names.formUnion(row.terminalSessions)
+            }
+            if closed[index].record.space == id { closed[index].record.space = fallback }
+        }
+        return names
+    }
 
     /// SwiftUI's window's id, which is also the name its frame is kept
     /// under (#204); a test run's own.
@@ -1008,8 +1062,11 @@ enum Browsers {
         let owned = browser.usesFiles && !browser.isPopup
         if owned { browser.leaveFiles() }
         if remembered {
-            closed.append((record(of: browser, rows: true, keeping: true), Date()))
-            if closed.count > 10 { closed.removeFirst(closed.count - 10) }
+            closed.append(ClosedWindow(record: record(of: browser, rows: true, keeping: true),
+                                       ghosts: browser.closedTerminalSessions, ghostsFile: browser.terminalGhostsFile))
+            if closed.count > 10 {
+                discardWindows([closed.removeFirst()])
+            }
         }
         all.removeAll { $0 === browser }
         // Its window's own frame, kept while fitted, goes with it.
@@ -1025,7 +1082,7 @@ enum Browsers {
             heir.writeSession(now: true)
         }
         if #available(macOS 15.4, *) { Extensions.shared.detach(browser) }
-        browser.closeAll()
+        browser.closeAll(preservingTerminals: remembered)
         ContentView.forget(browser)
         frames[ObjectIdentifier(browser)] = nil
         if Front.shared.browser === browser {
@@ -1081,9 +1138,12 @@ enum Browsers {
     /// gone with the history: ⇧⌘T no longer brings back a window whose pages
     /// were cleared (#749).
     static func forgetClosed(spaces: Set<UUID>, since cutoff: Date?) {
-        closed.removeAll { window in
+        let gone = closed.filter { window in
             spaces.contains(window.record.space) && (cutoff.map { window.at >= $0 } ?? true)
         }
+        let ids = Set(gone.map { $0.record.id })
+        closed.removeAll { ids.contains($0.record.id) }
+        discardWindows(gone)
     }
 
     /// When the newest closed window was closed, to weigh against the newest
@@ -1215,6 +1275,18 @@ enum Browsers {
     static func flush() {
         for browser in all { browser.flushSession() }
         save(now: true)
+        // Closed windows exist for undo only until quit. Private tabs have no saved row.
+        let gone = closed
+        closed.removeAll()
+        var discarded = Set<String>()
+        for browser in all {
+            for tab in browser.tabs + browser.parkedTabs {
+                guard let terminal = tab.terminal, !browser.regularWindow || !browser.kept(tab) else { continue }
+                discarded.insert(terminal.name)
+                terminal.terminate(preservingSession: true)
+            }
+        }
+        discardWindows(gone, also: discarded)
         // A visit or an icon from the last second or so, still waiting to be
         // written.
         Profiles.flushHistories()
@@ -1267,8 +1339,8 @@ extension Browser {
     /// How a menu names this window: the page in front, as the Window menu
     /// does, and the space when there are spaces.
     var windowName: String {
-        let page = active.map { $0.isBlank ? "New Tab" : $0.label } ?? "Window"
-        var name = privateWindow ? "\(page) — Private" : prefs.usesSpaces ? "\(page) — \(space.name)" : page
+        let page = active.map { $0.isBlank ? AppLocalization.text("New Tab") : $0.label } ?? AppLocalization.text("Window")
+        var name = privateWindow ? AppLocalization.format("%@ — Private", page) : prefs.usesSpaces ? "\(page) — \(space.name)" : page
         if Profiles.shared.several { name += " (\(Profiles.shared.profile(profileID).name))" }
         return name
     }

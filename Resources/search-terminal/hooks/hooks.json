@@ -1,0 +1,24 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' '{\"terminalSequence\":\"\\u001b]777;search-claude-stop\\u0007\"}'"
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' '{\"terminalSequence\":\"\\u001b]777;search-claude-error\\u0007\"}'"
+          }
+        ]
+      }
+    ]
+  }
+}

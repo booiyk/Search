@@ -1371,6 +1371,9 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     /// agebrowser: sesi terminal yang hidup di tab ini (lihat TerminalSession.swift).
     @Published private(set) var terminal: TerminalSession?
     private var terminalWatch: AnyCancellable?
+    /// An agent in this tab finished while the tab wasn't being looked at:
+    /// its row blinks until the tab is picked (AgentFinishedBlink, Design.swift).
+    @Published var agentFinishedUnseen = false
 
     /// agebrowser: kanvas yang hidup di tab ini (lihat CanvasSession.swift).
     @Published private(set) var canvas: CanvasSession?
@@ -1381,8 +1384,8 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
         guard canvas == nil, terminal == nil, address == nil, page == nil, markdown == nil else { return false }
         if built != nil { discard(closing: true) }
         draft = ""
-        canvas = CanvasSession(id: id)
-        icon = NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: "Canvas")
+        canvas = CanvasSession(id: id, privateTab: shy)
+        icon = NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: AppLocalization.text("Canvas"))
         return true
     }
 
@@ -1394,6 +1397,15 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
         if built != nil { discard(closing: true) }
         draft = ""
         let session = TerminalSession(name: name, directory: directory, command: command, title: title)
+        session.onNotice = { [weak self, weak session] notice in
+            guard let self, self.terminal === session else { return }
+            if !SiteNotifications.seen(self) { agentFinishedUnseen = true }
+            SiteNotifications.shared.postTerminal(notice, from: self)
+        }
+        (session.view as? SearchTerminalView)?.openWeb = { [weak self] url in
+            guard let self, let browser = self.delegate as? Browser else { return }
+            browser.open(url, foreground: true, from: self)
+        }
         terminalWatch = session.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         terminal = session
         icon = NSImage(systemSymbolName: "terminal", accessibilityDescription: "Terminal")
@@ -1555,7 +1567,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     var label: String {
         if let name, !name.isEmpty { return name }
         if let terminal { return terminal.title.isEmpty ? "Terminal" : terminal.title }
-        if canvas != nil { return "Canvas" }
+        if canvas != nil { return AppLocalization.text("Canvas") }
         if let page { return page.title }
         if atPinnedPage, let pinTitle, !pinTitle.isEmpty { return pinTitle }
         if popup, let host = address?.host(), !host.isEmpty {
@@ -1564,7 +1576,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
         if let worn { return worn }
         if !title.isEmpty { return title }
         if let address { return Address.pretty(address) }
-        return "New Tab"
+        return AppLocalization.text("New Tab")
     }
 
     init(shy: Bool = false, bench: Bool = false, configuration: WKWebViewConfiguration? = nil) {
@@ -3141,7 +3153,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     func stop() {
         loadGeneration &+= 1
         if showsMarkdown {
-            if loading { loading = false; failure = "Opening the document was cancelled." }
+            if loading { loading = false; failure = AppLocalization.text("Opening the document was cancelled.") }
             return
         }
         web.stopLoading()
@@ -3235,7 +3247,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
 
     /// Called when the tab is thrown away. Without it the view keeps running
     /// whatever the page left behind — timers, video, sockets.
-    func close() {
+    func close(preservingTerminal: Bool = false) {
         // Background operations (removing a space, retiring a window) can
         // reach teardown without going through Close Tab or windowShouldClose.
         // Move the actual draft, even if its file no longer exists.
@@ -3246,7 +3258,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
                 browser.keepMarkdown(markdown, editor: editor, shy: wasPrivate)
             }
         }
-        terminal?.terminate()
+        terminal?.terminate(preservingSession: preservingTerminal && !shy && !bench)
         terminal = nil
         terminalWatch = nil
         canvas = nil
@@ -3904,7 +3916,7 @@ final class PageView: WKWebView {
         if let index = menu.items.firstIndex(where: { $0.identifier?.rawValue == "WKMenuItemIdentifierOpenLinkInNewWindow" }) {
             let item = menu.items[index]
             if let front = item.copy() as? NSMenuItem {
-                front.title = "Open Link in New Tab and Go to It"
+                front.title = AppLocalization.text("Open Link in New Tab and Go to It")
                 front.keyEquivalentModifierMask = .option
                 front.isAlternate = true
                 menu.insertItem(front, at: index + 1)
@@ -3913,7 +3925,7 @@ final class PageView: WKWebView {
             // as a pair. A copy of WebKit's item, for what WebKit reads off
             // it when the action reaches it.
             if Shared.prefs.splitView, let beside = item.copy() as? NSMenuItem {
-                beside.title = "Open Link in Split View"
+                beside.title = AppLocalization.text("Open Link in Split View")
                 beside.identifier = NSUserInterfaceItemIdentifier("SearchOpenLinkInSplitView")
                 beside.keyEquivalentModifierMask = []
                 beside.isAlternate = false
@@ -3928,7 +3940,7 @@ final class PageView: WKWebView {
             // after the items above, in a tab that keeps nothing. Not on a
             // private page, where Open Link in New Tab is private already.
             if configuration.websiteDataStore.isPersistent, let shy = item.copy() as? NSMenuItem {
-                shy.title = "Open Link in Private Tab"
+                shy.title = AppLocalization.text("Open Link in Private Tab")
                 shy.identifier = NSUserInterfaceItemIdentifier("SearchOpenLinkInPrivateTab")
                 shy.keyEquivalentModifierMask = []
                 shy.isAlternate = false
@@ -3940,7 +3952,7 @@ final class PageView: WKWebView {
                 menu.insertItem(shy, at: at)
             }
             openLink = (item.target, item.action)
-            item.title = "Open Link in New Tab"
+            item.title = AppLocalization.text("Open Link in New Tab")
             item.keyEquivalentModifierMask = []
             item.target = self
             item.action = #selector(openLinkBehind(_:))
@@ -3952,7 +3964,7 @@ final class PageView: WKWebView {
             let item = menu.items[index]
             if let clean = item.copy() as? NSMenuItem {
                 copyLink = (item.target, item.action)
-                clean.title = "Copy Clean Link"
+                clean.title = AppLocalization.text("Copy Clean Link")
                 clean.identifier = NSUserInterfaceItemIdentifier("SearchCopyCleanLink")
                 clean.target = self
                 clean.action = #selector(copyCleanLink(_:))
@@ -3960,7 +3972,7 @@ final class PageView: WKWebView {
             }
         } else if let url, CleanLink.clean(url) != url,
                   let index = menu.items.firstIndex(where: { $0.identifier?.rawValue == "WKMenuItemIdentifierReload" }) {
-            let clean = NSMenuItem(title: "Copy Clean Link", action: #selector(copyCleanPage(_:)), keyEquivalent: "")
+            let clean = NSMenuItem(title: AppLocalization.text("Copy Clean Link"), action: #selector(copyCleanPage(_:)), keyEquivalent: "")
             clean.identifier = NSUserInterfaceItemIdentifier("SearchCopyCleanLink")
             clean.target = self
             clean.representedObject = url
@@ -3975,7 +3987,7 @@ final class PageView: WKWebView {
            let reload = menu.items.firstIndex(where: { $0.identifier?.rawValue == "WKMenuItemIdentifierReload" }) {
             var at = reload + 1
             if at < menu.items.count, menu.items[at].identifier?.rawValue == "SearchCopyCleanLink" { at += 1 }
-            let item = NSMenuItem(title: bookmarked?() == true ? "Edit Bookmark\u{2026}" : "Bookmark This Page",
+            let item = NSMenuItem(title: bookmarked?() == true ? AppLocalization.text("Edit Bookmark\u{2026}") : AppLocalization.text("Bookmark This Page"),
                                   action: #selector(bookmarkPage(_:)), keyEquivalent: "")
             item.identifier = NSUserInterfaceItemIdentifier("SearchBookmarkPage")
             item.target = self
@@ -4019,7 +4031,7 @@ final class PageView: WKWebView {
             evaluateJavaScript(PageView.selected, in: nil, in: .defaultClient) { [weak self] result in
                 self?.selection = (try? result.get()) as? String ?? ""
             }
-            item.title = "Search with \(name)"
+            item.title = AppLocalization.format("Search with %@", name)
             item.target = self
             item.action = #selector(searchSelection(_:))
         }
@@ -4038,7 +4050,7 @@ final class PageView: WKWebView {
     func translateItem() -> NSMenuItem? {
         guard PageTranslator.enabled, let on = translating?() else { return nil }
         let language = PageTranslator.name(PageTranslator.code(PageTranslator.preferredTarget))
-        let item = NSMenuItem(title: on ? "Show Original" : "Translate Page to \(language)", action: #selector(translatePage(_:)), keyEquivalent: "")
+        let item = NSMenuItem(title: on ? AppLocalization.text("Show Original") : AppLocalization.format("Translate Page to %@", language), action: #selector(translatePage(_:)), keyEquivalent: "")
         item.target = self
         return item
     }
@@ -5543,8 +5555,8 @@ enum PageEnd: Int {
     /// Over the page, once it has stopped being made again.
     var message: String {
         switch self {
-        case .memory: return "This page kept running out of memory."
-        default: return "This page kept crashing."
+        case .memory: return AppLocalization.text("This page kept running out of memory.")
+        default: return AppLocalization.text("This page kept crashing.")
         }
     }
 }

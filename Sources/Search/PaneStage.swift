@@ -3,6 +3,52 @@ import Combine
 import SwiftUI
 import WebKit
 
+/// Native page content drawn above the stage still belongs to its tab.
+/// Keep that ownership in the hit view's ancestry, below window overlays.
+private protocol PanePageHosting {
+    var paneTab: Tab.ID? { get }
+}
+
+struct PanePageView<Content: View>: NSViewRepresentable {
+    let tab: Tab.ID
+    @ViewBuilder let content: () -> Content
+
+    func makeNSView(context: Context) -> Host {
+        let view = Host(rootView: content())
+        view.paneTab = tab
+        view.sizingOptions = []
+        return view
+    }
+
+    func updateNSView(_ view: Host, context: Context) {
+        view.paneTab = tab
+        view.rootView = content()
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: Host, context: Context) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    final class Host: NSHostingView<Content>, PanePageHosting {
+        var paneTab: Tab.ID?
+    }
+}
+
+/// Above PaneLayers, so pictures can travel over native pages as well as WebKit.
+final class PanePictures: NSView {
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+struct PanePicturesView: NSViewRepresentable {
+    let view: PanePictures
+    func makeNSView(context: Context) -> PanePictures { view }
+    func updateNSView(_ view: PanePictures, context: Context) {}
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: PanePictures, context: Context) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions()
+    }
+}
+
 // Split View's stage, while the switch is on: one AppKit view that holds
 // every page on screen, one to four, and is never rebuilt — not from one tab
 // to the next, not from one page to two or more. Each page keeps a StageView of its
@@ -44,6 +90,7 @@ struct PaneStageView: NSViewRepresentable {
     /// Leave the stage and its card ground clear so a full-window Home
     /// background shows seamlessly behind a blank tab (#1807).
     var transparent = false
+    var pictures: PanePictures? = nil
 
     func makeNSView(context: Context) -> PaneStage { PaneStage() }
 
@@ -58,6 +105,7 @@ struct PaneStageView: NSViewRepresentable {
         stage.onFrames = frames
         stage.onAction = action
         stage.onHover = hover
+        stage.pictureLayer = pictures
         stage.show(tabs, split: split, focused: focused)
         stage.showFind(find)
         stage.showAccounts(accounts)
@@ -297,6 +345,7 @@ final class PaneStage: NSView {
     /// The pictures standing in for pages while they move.
     fileprivate var pictures: [NSImageView] = []
     fileprivate var motionLog: [(NSImageView, CGRect, CGRect)] = []
+    weak var pictureLayer: PanePictures?
 
     override var isFlipped: Bool { true }
 
@@ -336,6 +385,7 @@ final class PaneStage: NSView {
         }
         let before = placed()
         let leaving = self.tabs.filter { before[$0.id] != nil }
+        let aboveNative = (leaving + tabs).contains { $0.terminal != nil || $0.canvas != nil }
         generation += 1
         let ticket = generation
         capture(leaving) { [weak self] pictures in
@@ -343,7 +393,7 @@ final class PaneStage: NSView {
             self.clearPictures()
             self.apply(tabs, split: split, focused: focused)
             self.layoutSubtreeIfNeeded()
-            self.animate(move, from: before, pictures: pictures)
+            self.animate(move, from: before, pictures: pictures, aboveNative: aboveNative)
         }
     }
 
@@ -852,7 +902,7 @@ final class PaneStage: NSView {
 
     /// With two pages up, a click in the one without the keys gives them to
     /// it, and is still the page's click. Watched rather than taken: the
-    /// click belongs to WebKit.
+    /// click belongs to the page, including Terminal and Canvas overlays.
     private func watchClicks() {
         let wanted = tabs.count >= 2 && window != nil
         if wanted, monitor == nil {
@@ -870,13 +920,18 @@ final class PaneStage: NSView {
         guard let window, event.window === window, paired else { return }
         let point = convert(event.locationInWindow, from: nil)
         guard bounds.contains(point) else { return }
-        // What is over the stage — the field, the find bar, a panel — is not
-        // the page: a click there moves nothing.
-        if let hit = window.contentView?.hitTest(event.locationInWindow), hit !== self,
-           !hit.isDescendant(of: self) { return }
+        let hit = window.contentView?.hitTest(event.locationInWindow)
         for (index, slot) in slots.enumerated() where index < tabs.count && slot.frame.contains(point) {
             let tab = tabs[index]
             guard tab.id != focused else { return }
+            // Terminal and Canvas live in PaneLayers above this stage.
+            // Accept their own content, but keep fields and panels above
+            // them from focusing the page underneath.
+            if let hit, hit !== self, !hit.isDescendant(of: self) {
+                var owner: NSView? = hit
+                while let view = owner, !(view is PanePageHosting) { owner = view.superview }
+                guard (owner as? PanePageHosting)?.paneTab == tab.id else { return }
+            }
             DispatchQueue.main.async { [weak self] in self?.onFocus?(tab) }
             return
         }
@@ -1104,9 +1159,9 @@ final class PaneDivider: NSView {
     /// may be folded away.
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = NSMenu()
-        let all = (stage?.pageCount ?? 2) > 2 ? "Close All" : "Close Both"
-        for (title, action) in [("Swap Pages", PaneStage.Action.swap), ("Even Out", .even),
-                                ("Separate", .separate), (all, .closeBoth)] {
+        let all = (stage?.pageCount ?? 2) > 2 ? AppLocalization.text("Close All") : AppLocalization.text("Close Both")
+        for (title, action) in [(AppLocalization.text("Swap Pages"), PaneStage.Action.swap), (AppLocalization.text("Even Out"), .even),
+                                (AppLocalization.text("Separate"), .separate), (all, .closeBoth)] {
             let item = NSMenuItem(title: title, action: #selector(chose(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = action
@@ -1125,7 +1180,7 @@ final class PaneDivider: NSView {
 
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .splitter }
-    override func accessibilityLabel() -> String? { "Divider between the pages" }
+    override func accessibilityLabel() -> String? { AppLocalization.text("Divider between the pages") }
     override func accessibilityValue() -> Any? { Int(((stage?.currentShare(at: parts) ?? 0.5) * 100).rounded()) }
     override func accessibilityPerformIncrement() -> Bool {
         stage.map { $0.setShare($0.currentShare(at: parts) + 0.05, at: parts) } != nil
@@ -1181,6 +1236,20 @@ extension PaneStage {
         return out
     }
 
+    /// Native page content lives in SwiftUI above this stage. Find its host
+    /// in this window, using the same ownership as click-to-focus.
+    private func nativePage(_ id: Tab.ID) -> NSView? {
+        func find(in view: NSView) -> NSView? {
+            guard !view.isHidden else { return nil }
+            if (view as? PanePageHosting)?.paneTab == id { return view }
+            for child in view.subviews {
+                if let found = find(in: child) { return found }
+            }
+            return nil
+        }
+        return window?.contentView.flatMap { find(in: $0) }
+    }
+
     /// Pictures of the pages on screen, as they are. WebKit takes them in a
     /// frame or so; one slower than a twentieth of a second, and the change
     /// is a cut instead of a wait. Under Reduce Motion they are still
@@ -1200,6 +1269,17 @@ extension PaneStage {
         }
         guard waiting > 0 else { return finish() }
         for tab in pages {
+            if let view = nativePage(tab.id), view.bounds.width > 0, view.bounds.height > 0 {
+                if let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                    view.cacheDisplay(in: view.bounds, to: bitmap)
+                    let image = NSImage(size: view.bounds.size)
+                    image.addRepresentation(bitmap)
+                    pictures[tab.id] = image
+                }
+                waiting -= 1
+                if waiting == 0 { finish() }
+                continue
+            }
             guard let web = tab.built, web.window === window, !web.isHidden else {
                 waiting -= 1
                 if waiting == 0 { finish() }
@@ -1244,7 +1324,7 @@ extension PaneStage {
     /// over pages already laid out at their new size — laid out once, never
     /// frame by frame — then faded to the live pages. Cropped, never
     /// squashed: a picture keeps its size and shows what fits.
-    fileprivate func animate(_ move: Move, from before: [Tab.ID: CGRect], pictures: [Tab.ID: NSImage]) {
+    fileprivate func animate(_ move: Move, from before: [Tab.ID: CGRect], pictures: [Tab.ID: NSImage], aboveNative: Bool) {
         let after = placed()
         let reduced = Motion.reduced
         var moving: [(NSImageView, CGRect?)] = []
@@ -1263,7 +1343,8 @@ extension PaneStage {
             // (an image view isn't flipped: its bottom is the minimum y).
             if squareTop { view.layer?.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner] }
             view.layer?.masksToBounds = corner > 0
-            addSubview(view, positioned: .below, relativeTo: divider)
+            if aboveNative, let pictureLayer { pictureLayer.addSubview(view) }
+            else { addSubview(view, positioned: .below, relativeTo: divider) }
             self.pictures.append(view)
             moving.append((view, after[id]))
         }

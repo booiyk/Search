@@ -142,6 +142,60 @@ final class SiteNotifications: NSObject {
 
     // MARK: - posting
 
+    /// The tab is on screen in its key window — watched, or one pane of the
+    /// split pair on screen — so nobody needs telling it finished.
+    static func seen(_ tab: Tab) -> Bool {
+        guard let browser = tab.delegate as? Browser, browser.isOpen,
+              browser.window?.isKeyWindow == true else { return false }
+        return browser.active === tab || browser.activeSplit?.contains(tab.id) == true
+    }
+
+    /// Terminal output may contain prompts, private paths or credentials. Only
+    /// use the fixed message and tab identity, never a title supplied by a CLI.
+    func postTerminal(_ notice: TerminalNotice, from tab: Tab) {
+        guard !tab.bench, let session = tab.terminal, session.isRunning, !Self.seen(tab) else { return }
+        // The tab's own name, or the folder the agent was started in — set by
+        // the app, never the terminal's title, which the CLI writes.
+        let place = tab.name.flatMap { $0.isEmpty ? nil : $0 }
+            ?? session.agentDirectory.flatMap {
+                let folder = ($0 as NSString).lastPathComponent
+                return folder.isEmpty || folder == "/" || $0 == NSHomeDirectory() ? nil : folder
+            }
+        let title = place.map { notice.title + " — " + $0 } ?? notice.title, body = notice.body
+        let fallback = { [weak tab, weak session] in
+            guard let tab, let session, tab.terminal === session, session.isRunning,
+                  let browser = tab.delegate as? Browser else { return }
+            browser.announce(title + " · " + body, tab: tab.id)
+        }
+        if tab.shy { return fallback() }
+        let info = ["search.kind": "terminal", Self.senderKey: tab.id.uuidString]
+        if Store.testing {
+            recorded.append(["title": title, "body": body, "kind": "terminal", "tab": tab.id.uuidString])
+            return
+        }
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        Task { @MainActor [weak tab, weak session] in
+            var settings = await center.notificationSettings()
+            if settings.authorizationStatus == .notDetermined {
+                _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
+                settings = await center.notificationSettings()
+            }
+            guard let tab, let session, tab.terminal === session, session.isRunning else { return }
+            guard settings.authorizationStatus == .authorized else { return fallback() }
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = body
+            content.threadIdentifier = "terminal|" + tab.id.uuidString
+            content.sound = .default
+            content.userInfo = info
+            do {
+                try await center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+                if settings.alertSetting != .enabled || settings.alertStyle == .none { fallback() }
+            } catch { fallback() }
+        }
+    }
+
     func post(id: String, title: String, body: String, origin: String, tag: String, info: [String: Any]) {
         guard !Store.testing else {
             recorded.append(["title": title, "body": body, "origin": origin, "tag": tag, "kind": info["search.kind"] as? String ?? "",
@@ -213,6 +267,10 @@ final class SiteNotifications: NSObject {
 
     private func bringForward(_ info: [AnyHashable: Any], from store: WKWebsiteDataStore?) {
         guard let (browser, tab) = SiteNotifications.tabToBringForward(info, from: store, among: Browsers.all) else { return }
+        if tab.terminal != nil, let space = browser.parked.first(where: { $0.value.tabs.contains { $0 === tab } })?.key {
+            browser.switchSpace(to: space)
+            guard browser.tabs.contains(where: { $0 === tab }) else { return }
+        }
         browser.select(tab, taking: true)
         Browsers.show(browser)
         NSApp.activate()
@@ -226,6 +284,15 @@ final class SiteNotifications: NSObject {
     static func tabToBringForward(_ info: [AnyHashable: Any], from store: WKWebsiteDataStore?, among browsers: [Browser]) -> (Browser, Tab)? {
         let origin = info["search.origin"] as? String ?? ""
         let sender = (info[senderKey] as? String).flatMap(UUID.init(uuidString:))
+        if info["search.kind"] as? String == "terminal" {
+            guard let sender else { return nil }
+            for browser in browsers where !browser.isPopup {
+                if let tab = (browser.tabs + browser.parkedTabs).first(where: {
+                    $0.id == sender && !$0.shy && !$0.bench && $0.terminal != nil
+                }) { return (browser, tab) }
+            }
+            return nil
+        }
         let found = browsers.filter { !$0.isPopup }.flatMap { browser in
             browser.tabs.filter { tab in
                 guard !tab.shy, tab.store.isPersistent, let url = tab.address, let scheme = url.scheme, let host = url.host() else { return false }

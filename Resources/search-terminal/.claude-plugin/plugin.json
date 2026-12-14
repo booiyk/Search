@@ -1,0 +1,6 @@
+{
+  "name": "search-terminal",
+  "version": "1.0.0",
+  "description": "Report Claude Code turn completion and errors to the Search terminal.",
+  "author": { "name": "Search" }
+}

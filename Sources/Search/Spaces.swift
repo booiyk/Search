@@ -49,7 +49,7 @@ struct Space: Codable, Identifiable, Equatable {
     /// The first space: the session and the store there were before spaces.
     static let firstID = UUID(uuidString: "00000000-0000-0000-0000-000000000001") ?? UUID()
     var isFirst: Bool { id == Space.firstID }
-    static func first() -> Space { Space(id: firstID, name: "Personal", colour: 0) }
+    static func first() -> Space { Space(id: firstID, name: AppLocalization.text("Personal"), colour: 0) }
 
     /// The icon it shows: its own, or a house for the first and a
     /// briefcase for any other that has none yet.
@@ -111,10 +111,10 @@ enum Spaces {
         "graduationcap", "cart", "airplane", "dumbbell", "leaf", "heart",
     ]
     static let iconNames = [
-        "Work", "Office", "Desktop", "Laptop", "Code", "Terminal",
-        "AI", "Thinking", "Ideas", "Games", "Leisure", "Café",
-        "Music", "Film", "Art", "Photos", "Home", "Reading",
-        "Studies", "Shopping", "Travel", "Sport", "Nature", "Personal",
+        AppLocalization.text("Work"), AppLocalization.text("Office"), "Desktop", "Laptop", AppLocalization.text("Code"), "Terminal",
+        "AI", AppLocalization.text("Thinking"), AppLocalization.text("Ideas"), AppLocalization.text("Games"), AppLocalization.text("Leisure"), "Café",
+        AppLocalization.text("Music"), "Film", AppLocalization.text("Art"), AppLocalization.text("Photos"), AppLocalization.text("Home"), AppLocalization.text("Reading"),
+        AppLocalization.text("Studies"), AppLocalization.text("Shopping"), AppLocalization.text("Travel"), AppLocalization.text("Sport"), AppLocalization.text("Nature"), AppLocalization.text("Personal"),
     ]
 
     private static var file: URL { Store.file("spaces.json") }
@@ -1212,17 +1212,17 @@ extension Browser {
     func askSpaceSignIns(_ id: UUID, to shared: Bool) {
         guard let space = spaces.first(where: { $0.id == id }) else { return }
         if id == Space.firstID, !shared {
-            Ask.tell("“\(space.name)” Stays Signed In",
-                     detail: "It is the first space, where Search keeps the sign-ins it had before spaces. Make a space of its own to start signed out, with its own cookies.")
+            Ask.tell(AppLocalization.format("“%@” Stays Signed In", space.name),
+                     detail: AppLocalization.text("It is the first space, where Search keeps the sign-ins it had before spaces. Make a space of its own to start signed out, with its own cookies."))
             return
         }
         guard Spaces.ownsStore(id) != !shared else { return }
         Ask.sure(
-            shared ? "Sign “\(space.name)” In?" : "Sign “\(space.name)” Out?",
+            shared ? AppLocalization.format("Sign “%@” In?", space.name) : AppLocalization.format("Sign “%@” Out?", space.name),
             detail: shared
-                ? "Its tabs reopen signed in where your other spaces are. The cookies, sign-ins and history it kept alone are erased from this Mac, and pages with text typed and not sent may lose it."
-                : "Its tabs reopen signed out, with no cookies or sign-ins of their own and a history of its own. Your other spaces keep their sign-ins, and pages with text typed and not sent may lose it.",
-            confirm: shared ? "Sign In" : "Sign Out",
+                ? AppLocalization.text("Its tabs reopen signed in where your other spaces are. The cookies, sign-ins and history it kept alone are erased from this Mac, and pages with text typed and not sent may lose it.")
+                : AppLocalization.text("Its tabs reopen signed out, with no cookies or sign-ins of their own and a history of its own. Your other spaces keep their sign-ins, and pages with text typed and not sent may lose it."),
+            confirm: shared ? AppLocalization.text("Sign In") : AppLocalization.text("Sign Out"),
             returnCancels: shared
         ) {
             self.setSpaceSignIns(id, to: shared)
@@ -1256,8 +1256,9 @@ extension Browser {
         let shared = !Spaces.ownsStore(id)
         let home = homeSpaceID
         let next = spaces.first { $0.id != id }?.id ?? home
-        if spaceID == id { switchSpace(to: id == home ? next : home) }
-        closeParkedSpace(id)
+        let fallback = id == home ? next : home
+        if spaceID == id { enter(fallback) }
+        var terminals = forget(space: id)
         if id == home, let at = spaces.firstIndex(where: { $0.id == next }) {
             // A space from before the sign-in choice has a store of its own:
             // said so now, for it to keep it as the home.
@@ -1266,6 +1267,11 @@ extension Browser {
         }
         spaces.removeAll { $0.id == id }
         Spaces.write(spaces, profile: profileID)
+        // The list change above has moved the other windows off this space.
+        for other in Browsers.all where other !== self && other.profileID == profileID {
+            terminals.formUnion(other.forget(space: id))
+        }
+        terminals.formUnion(Browsers.forgetSpace(id, fallback: fallback))
         // The first space's session is the one there was before spaces:
         // emptied rather than removed.
         if id == Space.firstID {
@@ -1273,9 +1279,7 @@ extension Browser {
         } else {
             Session.erase(space: id, bySync ? .bySync : .byYou)
         }
-        // Gone from the other windows too: their rows there, and the space
-        // itself if one was showing it (the list's change moves it).
-        for other in Browsers.all where other !== self { other.forget(space: id) }
+        Browsers.discardTerminals(terminals, including: self)
         Pins.forget(id)
         // A space signed in with the others has nothing of its own to erase:
         // its cookies are theirs.
@@ -1286,7 +1290,7 @@ extension Browser {
     /// case they are turned on again.
     func leaveSpaces() {
         enter(homeSpaceID)
-        for (_, row) in parked { for tab in row.tabs { tab.close() } }
+        for (_, row) in parked { for tab in row.tabs { tab.close(preservingTerminal: true) } }
         parked = [:]
     }
 }
@@ -1396,7 +1400,7 @@ struct SpaceDot: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .animation(Motion.quick, value: space.look)
-        .help("\(browser.space.name) — \(KeyCombo.spacesOnCommand ? "⌘1–⌘9" : "⌃1–⌃9"), or two fingers \(browser.prefs.sidebar ? "sideways" : "up or down") over the tabs, to switch")
+        .help(AppLocalization.format("%@ — %@, or two fingers %@ over the tabs, to switch", browser.space.name, KeyCombo.spacesOnCommand ? "⌘1–⌘9" : "⌃1–⌃9", browser.prefs.sidebar ? AppLocalization.text("sideways") : AppLocalization.text("up or down")))
         .onChange(of: key) { _, now in
             let symbol = symbol
             // Another profile's window just come in place of the last
@@ -1781,7 +1785,7 @@ private struct SpaceButton: View {
         .shortcutHelp { keys in
             guard !dots else { return "" }
             let named = keys.tip(space.name, index < 9 ? "spaces.\(index + 1)" : nil)
-            return current ? named + " — click for the space’s menu" : named
+            return current ? named + AppLocalization.text(" — click for the space’s menu") : named
         }
         .accessibilityLabel(space.name)
         .accessibilityAddTraits(current ? .isSelected : [])
@@ -2159,7 +2163,7 @@ enum SpaceMenu {
             }
         }
         menu.addItem(.separator())
-        menu.addItem(item("New Space…") { browser.askForSpace() })
+        menu.addItem(item(AppLocalization.text("New Space…")) { browser.askForSpace() })
         // The profiles, once there is more than one (see Profiles.swift).
         // It switches the window's profile, the one ticked; it doesn't move
         // the space, so it isn't named like one of the space's own settings.
@@ -2167,32 +2171,32 @@ enum SpaceMenu {
             menu.addItem(.separator())
             let profiles = NSMenu()
             for entry in ProfileMenu.items(for: browser) { profiles.addItem(entry) }
-            let holder = NSMenuItem(title: "Switch to Profile", action: nil, keyEquivalent: "")
+            let holder = NSMenuItem(title: AppLocalization.text("Switch to Profile"), action: nil, keyEquivalent: "")
             holder.submenu = profiles
             menu.addItem(holder)
         }
         menu.addItem(.separator())
         let here = browser.space
-        menu.addItem(item("Rename “\(here.name)”…") {
-            Ask.name("Rename Space", placeholder: here.name, initial: here.name, confirm: "Rename") { browser.renameSpace(here.id, to: $0) }
+        menu.addItem(item(AppLocalization.format("Rename “%@”…", here.name)) {
+            Ask.name(AppLocalization.text("Rename Space"), placeholder: here.name, initial: here.name, confirm: AppLocalization.text("Rename")) { browser.renameSpace(here.id, to: $0) }
         })
-        let icon = NSMenuItem(title: "Icon", action: nil, keyEquivalent: "")
+        let icon = NSMenuItem(title: AppLocalization.text("Icon"), action: nil, keyEquivalent: "")
         icon.submenu = icons(for: here, in: browser)
         menu.addItem(icon)
         // Everything the space can wear, in one popover (see SpaceLookPicker).
-        menu.addItem(item("Colour…") {
+        menu.addItem(item(AppLocalization.text("Colour…")) {
             // Once the menu has gone: a popover shown while it tracks closes with it.
             DispatchQueue.main.async { SpaceLookPopover.show(for: browser) }
         })
         // Whether its tabs share the other spaces' cookies or keep their
         // own. Chosen when it is made; changed here, with the tabs reopened
         // in the other store (see Browser.setSpaceSignIns).
-        let signIns = NSMenuItem(title: "Sign-ins", action: nil, keyEquivalent: "")
+        let signIns = NSMenuItem(title: AppLocalization.text("Sign-ins"), action: nil, keyEquivalent: "")
         signIns.submenu = NSMenu()
-        signIns.submenu?.addItem(item("Signed In with Your Other Spaces", checked: !Spaces.ownsStore(here.id)) {
+        signIns.submenu?.addItem(item(AppLocalization.text("Signed In with Your Other Spaces"), checked: !Spaces.ownsStore(here.id)) {
             browser.askSpaceSignIns(here.id, to: true)
         })
-        signIns.submenu?.addItem(item("Signed Out, with Its Own Cookies", checked: Spaces.ownsStore(here.id)) {
+        signIns.submenu?.addItem(item(AppLocalization.text("Signed Out, with Its Own Cookies"), checked: Spaces.ownsStore(here.id)) {
             browser.askSpaceSignIns(here.id, to: false)
         })
         menu.addItem(signIns)
@@ -2201,22 +2205,22 @@ enum SpaceMenu {
         // whole profile past the one beside it, so any profile can come first.
         if let at = browser.spaces.firstIndex(where: { $0.id == here.id }) {
             if at > 0 {
-                menu.addItem(item("Move Left") { browser.moveSpace(here.id, to: at - 1) })
+                menu.addItem(item(AppLocalization.text("Move Left")) { browser.moveSpace(here.id, to: at - 1) })
             } else if browser.profileBeyond(-1) != nil {
-                menu.addItem(item("Move Left") { Profiles.shared.move(browser.profileID, by: -1) })
+                menu.addItem(item(AppLocalization.text("Move Left")) { Profiles.shared.move(browser.profileID, by: -1) })
             }
             if at < browser.spaces.count - 1 {
-                menu.addItem(item("Move Right") { browser.moveSpace(here.id, to: at + 1) })
+                menu.addItem(item(AppLocalization.text("Move Right")) { browser.moveSpace(here.id, to: at + 1) })
             } else if browser.profileBeyond(1) != nil {
-                menu.addItem(item("Move Right") { Profiles.shared.move(browser.profileID, by: 1) })
+                menu.addItem(item(AppLocalization.text("Move Right")) { Profiles.shared.move(browser.profileID, by: 1) })
             }
         }
         // Every group of this space, folded or opened at once, as in Arc.
         if browser.prefs.usesTabGroups, !browser.tabGroups.isEmpty {
             menu.addItem(.separator())
-            let fold = item("Fold All Groups") { browser.foldAllGroups(true) }
+            let fold = item(AppLocalization.text("Fold All Groups")) { browser.foldAllGroups(true) }
             fold.isEnabled = browser.canFoldAllGroups
-            let unfold = item("Unfold All Groups") { browser.foldAllGroups(false) }
+            let unfold = item(AppLocalization.text("Unfold All Groups")) { browser.foldAllGroups(false) }
             unfold.isEnabled = browser.canUnfoldAllGroups
             menu.autoenablesItems = false
             menu.addItem(fold)
@@ -2227,24 +2231,24 @@ enum SpaceMenu {
         // Settings, or one of its own.
         let folder = here.downloads.map { URL(fileURLWithPath: $0).lastPathComponent }
         let places = NSMenu()
-        places.addItem(item("Same as Settings", checked: folder == nil) { browser.setSpaceDownloads(here.id, to: nil) })
+        places.addItem(item(AppLocalization.text("Same as Settings"), checked: folder == nil) { browser.setSpaceDownloads(here.id, to: nil) })
         if let folder {
             places.addItem(item("“\(folder)”", checked: true) {})
         }
         places.addItem(.separator())
-        places.addItem(item("Choose Folder…") { Ask.folder { browser.setSpaceDownloads(here.id, to: $0) } })
-        let downloads = NSMenuItem(title: "Downloads", action: nil, keyEquivalent: "")
+        places.addItem(item(AppLocalization.text("Choose Folder…")) { Ask.folder { browser.setSpaceDownloads(here.id, to: $0) } })
+        let downloads = NSMenuItem(title: AppLocalization.text("Downloads"), action: nil, keyEquivalent: "")
         downloads.submenu = places
         menu.addItem(downloads)
         if browser.canDeleteSpace(here.id) {
             menu.addItem(.separator())
             // Signed in with the others, it has no cookies of its own to erase.
             let own = Spaces.ownsStore(here.id)
-            menu.addItem(item("Delete “\(here.name)”…") {
-                Ask.sure("Delete “\(here.name)”?",
-                         detail: own ? "Its tabs close, and its cookies and sign-ins are erased from this Mac. History and bookmarks stay."
-                                     : "Its tabs and pins close. Your sign-ins, history and bookmarks stay.",
-                         confirm: "Delete") {
+            menu.addItem(item(AppLocalization.format("Delete “%@”…", here.name)) {
+                Ask.sure(AppLocalization.format("Delete “%@”?", here.name),
+                         detail: own ? AppLocalization.text("Its tabs close, and its cookies and sign-ins are erased from this Mac. History and bookmarks stay.")
+                                     : AppLocalization.text("Its tabs and pins close. Your sign-ins, history and bookmarks stay."),
+                         confirm: AppLocalization.text("Delete")) {
                     browser.deleteSpace(here.id)
                 }
             })
@@ -2252,10 +2256,10 @@ enum SpaceMenu {
             // A profile's last space goes with the profile.
             let profile = Profiles.shared.profile(browser.profileID)
             menu.addItem(.separator())
-            menu.addItem(item("Delete Profile “\(profile.name)”…") {
-                Ask.sure("Delete “\(profile.name)”?",
-                         detail: "“\(here.name)” is its last space. The profile's windows close, its spaces go with their tabs and pins, and its cookies, sign-ins, history and bookmarks are erased from this Mac.",
-                         confirm: "Delete", returnCancels: true) {
+            menu.addItem(item(AppLocalization.format("Delete Profile “%@”…", profile.name)) {
+                Ask.sure(AppLocalization.format("Delete “%@”?", profile.name),
+                         detail: AppLocalization.format("“%@” is its last space. The profile's windows close, its spaces go with their tabs and pins, and its cookies, sign-ins, history and bookmarks are erased from this Mac.", here.name),
+                         confirm: AppLocalization.text("Delete"), returnCancels: true) {
                     Profiles.shared.delete(profile.id)
                 }
             })
@@ -2283,7 +2287,7 @@ enum Ask {
         field.stringValue = initial
         alert.accessoryView = field
         alert.addButton(withTitle: confirm)
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: AppLocalization.text("Cancel"))
         alert.window.initialFirstResponder = field
         show(alert) { ok in
             let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2293,17 +2297,17 @@ enum Ask {
 
     static func bookmarkTabs(_ count: Int, _ roots: [Bookmark], _ then: @escaping (String, Bookmark.ID?) -> Void) {
         let alert = NSAlert()
-        alert.messageText = "Bookmark All Tabs"
-        alert.informativeText = count == 1 ? "Save 1 tab in a new folder." : "Save \(count) tabs in a new folder."
+        alert.messageText = AppLocalization.text("Bookmark All Tabs")
+        alert.informativeText = count == 1 ? AppLocalization.text("Save 1 tab in a new folder.") : AppLocalization.format("Save %@ tabs in a new folder.", count)
 
         let field = NSTextField(frame: NSRect(x: 0, y: 34, width: 260, height: 24))
-        field.placeholderString = "Folder name"
-        field.stringValue = "Open Tabs"
-        field.setAccessibilityLabel("Folder name")
+        field.placeholderString = AppLocalization.text("Folder name")
+        field.stringValue = AppLocalization.text("Open Tabs")
+        field.setAccessibilityLabel(AppLocalization.text("Folder name"))
 
         let destination = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 260, height: 26), pullsDown: false)
-        destination.setAccessibilityLabel("Save in")
-        destination.addItem(withTitle: "Top Level")
+        destination.setAccessibilityLabel(AppLocalization.text("Save in"))
+        destination.addItem(withTitle: AppLocalization.text("Top Level"))
         for (node, depth) in Bookmarks.folders(roots) {
             let item = NSMenuItem(title: node.title, action: nil, keyEquivalent: "")
             item.indentationLevel = min(depth + 1, 15)
@@ -2316,8 +2320,8 @@ enum Ask {
         box.addSubview(field)
         box.addSubview(destination)
         alert.accessoryView = box
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: AppLocalization.text("Save"))
+        alert.addButton(withTitle: AppLocalization.text("Cancel"))
         alert.window.initialFirstResponder = field
         show(alert) { ok in
             let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2330,18 +2334,18 @@ enum Ask {
     /// have — for when the column isn't there to hold the card.
     static func newSpace(then: @escaping (String, Bool) -> Void, cancelled: @escaping () -> Void) {
         let alert = NSAlert()
-        alert.messageText = "New Space"
-        alert.informativeText = "Its own tabs. Signed in where your other spaces are, unless it starts afresh."
+        alert.messageText = AppLocalization.text("New Space")
+        alert.informativeText = AppLocalization.text("Its own tabs. Signed in where your other spaces are, unless it starts afresh.")
         let field = NSTextField(frame: NSRect(x: 0, y: 30, width: 260, height: 24))
-        field.placeholderString = "Work"
-        let fresh = NSButton(checkboxWithTitle: "Start signed out, with its own cookies", target: nil, action: nil)
+        field.placeholderString = AppLocalization.text("Work")
+        let fresh = NSButton(checkboxWithTitle: AppLocalization.text("Start signed out, with its own cookies"), target: nil, action: nil)
         fresh.frame = NSRect(x: 0, y: 0, width: 260, height: 22)
         let box = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 56))
         box.addSubview(field)
         box.addSubview(fresh)
         alert.accessoryView = box
-        alert.addButton(withTitle: "Create")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: AppLocalization.text("Create"))
+        alert.addButton(withTitle: AppLocalization.text("Cancel"))
         alert.window.initialFirstResponder = field
         show(alert) { ok in
             let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2352,25 +2356,25 @@ enum Ask {
 
     static func newBookmark(title: String, address: String, invalid: Bool, then: @escaping (String, String) -> Void) {
         let alert = NSAlert()
-        alert.messageText = "New Bookmark"
-        if invalid { alert.informativeText = "Enter an address Search can open, such as https://example.com." }
+        alert.messageText = AppLocalization.text("New Bookmark")
+        if invalid { alert.informativeText = AppLocalization.text("Enter an address Search can open, such as https://example.com.") }
 
         let nameField = NSTextField(frame: NSRect(x: 0, y: 32, width: 260, height: 24))
-        nameField.placeholderString = "Name (optional)"
+        nameField.placeholderString = AppLocalization.text("Name (optional)")
         nameField.stringValue = title
-        nameField.setAccessibilityLabel("Name")
+        nameField.setAccessibilityLabel(AppLocalization.text("Name"))
 
         let addressField = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
-        addressField.placeholderString = "Address"
+        addressField.placeholderString = AppLocalization.text("Address")
         addressField.stringValue = address
-        addressField.setAccessibilityLabel("Address")
+        addressField.setAccessibilityLabel(AppLocalization.text("Address"))
 
         let box = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 56))
         box.addSubview(nameField)
         box.addSubview(addressField)
         alert.accessoryView = box
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: AppLocalization.text("Save"))
+        alert.addButton(withTitle: AppLocalization.text("Cancel"))
         alert.window.initialFirstResponder = invalid ? addressField : nameField
         show(alert) { ok in
             if ok { then(nameField.stringValue, addressField.stringValue) }
@@ -2382,7 +2386,7 @@ enum Ask {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = detail
-        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: AppLocalization.text("OK"))
         show(alert) { _ in }
     }
 
@@ -2397,7 +2401,7 @@ enum Ask {
         alert.informativeText = detail
         let yes = alert.addButton(withTitle: confirm)
         yes.hasDestructiveAction = true
-        let no = alert.addButton(withTitle: "Cancel")
+        let no = alert.addButton(withTitle: AppLocalization.text("Cancel"))
         guard returnCancels else {
             show(alert) { ok in if ok { then() } else { cancelled?() } }
             return
@@ -2422,8 +2426,8 @@ enum Ask {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
-        panel.prompt = "Use for This Space"
-        panel.message = "Downloads in this space go here. Cancel keeps the folder it has."
+        panel.prompt = AppLocalization.text("Use for This Space")
+        panel.message = AppLocalization.text("Downloads in this space go here. Cancel keeps the folder it has.")
         guard let window = Links.window else { return }
         panel.beginSheetModal(for: window) { answer in
             if answer == .OK, let url = panel.url { then(url) }
@@ -2440,8 +2444,12 @@ enum Ask {
 }
 
 extension Browser {
-    /// Close a parked row, bringing any video it owns back first.
-    private func closeParkedSpace(_ id: UUID) {
+    /// Collect saved terminals even if turning off Spaces already unloaded the row.
+    private func forget(space id: UUID) -> Set<String> {
+        // Let the write queued by enter finish before reading and setting its file aside.
+        if usesFiles { Disk.drain() }
+        var terminals = readRow(id).terminalSessions
+        record.rows[id.uuidString] = nil
         // While a space with its own sign-ins is on screen, the shared player can
         // still be running in the row being deleted. Give it to a surviving row.
         // Only a parked row's: the one on screen hands its pages over as
@@ -2457,16 +2465,14 @@ extension Browser {
             // No space left to take them: nobody holds them now.
             sharedPinOwner = nil
         }
-        guard let row = parked[id] else { return }
+        guard let row = parked[id] else { return terminals }
         if let floating, row.tabs.contains(where: { $0.id == floating }) { land(covering: false) }
         if let pictured, row.tabs.contains(where: { $0.id == pictured }) { unpicture() }
-        for tab in parked.removeValue(forKey: id)?.tabs ?? [] { tab.close() }
-    }
-
-    /// A space deleted in another window: this window's row there goes.
-    func forget(space id: UUID) {
-        closeParkedSpace(id)
-        record.rows[id.uuidString] = nil
+        for tab in parked.removeValue(forKey: id)?.tabs ?? [] {
+            if let terminal = tab.terminal { terminals.insert(terminal.name) }
+            tab.close(preservingTerminal: true)
+        }
+        return terminals
     }
 }
 

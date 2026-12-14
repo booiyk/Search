@@ -28,6 +28,7 @@ struct SplitStage: View {
     /// The pointer is on a page's controls (SplitControls.swift): they stay
     /// up even where the stage no longer says it is over that page.
     @State private var onControls: Tab.ID?
+    @State private var pictures = PanePictures()
 
     var body: some View {
         // The page of a space on its way in, already (Browser.pageAhead).
@@ -66,7 +67,8 @@ struct SplitStage: View {
             squareTop: squareTop,
             paneHead: head,
             immersed: immersed,
-            transparent: browser.homeBehindChrome
+            transparent: browser.homeBehindChrome,
+            pictures: pictures
         )
         .overlay(alignment: .topLeading) {
             ZStack(alignment: .topLeading) {
@@ -84,6 +86,9 @@ struct SplitStage: View {
                             .transaction { $0.animation = nil }
                     }
                 }
+                PanePicturesView(view: pictures)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
                 // Each page's own toolbar, in the room the stage left above it.
                 if head > 0 {
                     ForEach(shown) { tab in
@@ -320,8 +325,8 @@ private struct PaneLayers: View {
         .animation(Motion.quick, value: hovered)
         .background { SplitDropZone(browser: browser, tab: tab, kind: .stage) }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(tab.label.isEmpty ? "New Tab" : tab.label)
-        .accessibilityHint(paired && !focused ? "Click to focus this page" : "")
+        .accessibilityLabel(tab.label.isEmpty ? AppLocalization.text("New Tab") : tab.label)
+        .accessibilityHint(paired && !focused ? AppLocalization.text("Click to focus this page") : "")
         .accessibilityAction(named: "Focus page") {
             if paired { browser.focusPane(tab) }
         }
@@ -340,7 +345,7 @@ struct SplitDropPreview: View {
 
     private var carriedTitle: String {
         let label = tabs.first { $0.id == preview.sourceID }?.label ?? ""
-        return label.isEmpty ? "New Tab" : label
+        return label.isEmpty ? AppLocalization.text("New Tab") : label
     }
 
     /// Where the carried tab stands in for itself.
@@ -378,7 +383,7 @@ struct SplitDropPreview: View {
 
     var body: some View {
         let made = self.made
-        let label: (Tab.ID) -> String = { id in tabs.first { $0.id == id }?.label ?? "Page" }
+        let label: (Tab.ID) -> String = { id in tabs.first { $0.id == id }?.label ?? AppLocalization.text("Page") }
         GeometryReader { geo in
             let laid = made.geometry(in: geo.size, gutter: 2)
             ZStack(alignment: .topLeading) {
@@ -397,7 +402,7 @@ struct SplitDropPreview: View {
     }
 
     private func half(title: String, proposed: Bool) -> some View {
-        let name = Text(title.isEmpty ? "New Tab" : title)
+        let name = Text(title.isEmpty ? AppLocalization.text("New Tab") : title)
             .font(.system(size: 13, weight: proposed ? .semibold : .regular))
             .lineLimit(1)
         return ZStack {
@@ -495,7 +500,7 @@ private struct OpenTabRow: View {
         HStack(spacing: 8) {
             Mark(icon: tab.icon, letter: tab.monogram, size: 15)
                 .frame(width: 15, height: 15)
-            Text(tab.label.isEmpty ? "New Tab" : tab.label)
+            Text(tab.label.isEmpty ? AppLocalization.text("New Tab") : tab.label)
                 .font(.system(size: 12.5))
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -541,7 +546,7 @@ private struct PaneQuestionCard: View {
                 .contentShape(Rectangle())
                 .onTapGesture { browser.focusPane(tab) }
             VStack(alignment: .leading, spacing: 10) {
-                Text(question.host.isEmpty ? "This page says" : question.host)
+                Text(question.host.isEmpty ? AppLocalization.text("This page says") : question.host)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(1)
@@ -564,9 +569,9 @@ private struct PaneQuestionCard: View {
                 HStack(spacing: 8) {
                     Spacer(minLength: 0)
                     if question.kind != .alert {
-                        choice("Cancel", strong: false) { answer(false) }
+                        choice(AppLocalization.text("Cancel"), strong: false) { answer(false) }
                     }
-                    choice("OK", strong: true) { answer(true) }
+                    choice(AppLocalization.text("OK"), strong: true) { answer(true) }
                 }
                 .padding(.top, 2)
             }
@@ -584,7 +589,7 @@ private struct PaneQuestionCard: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + wait) { ready = true }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(question.host.isEmpty ? "This page" : question.host) asks")
+        .accessibilityLabel(AppLocalization.format("%@ asks", question.host.isEmpty ? AppLocalization.text("This page") : question.host))
     }
 
     private func answer(_ ok: Bool) {

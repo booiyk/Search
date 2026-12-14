@@ -47,6 +47,7 @@ final class Browser: NSObject, ObservableObject {
             groupedRow = nil
             activeHit = nil
             arrangeGroupedTabs()
+            arrangeCanvasTabs()
             if !selectedTabIDs.isEmpty {
                 let valid = selectedTabIDs.intersection(Set(tabs.map(\.id)))
                 if valid != selectedTabIDs { selectedTabIDs = valid }
@@ -84,6 +85,8 @@ final class Browser: NSObject, ObservableObject {
                 DispatchQueue.main.async { held.forEach { $0.present() } }
             }
             guard oldValue != activeID else { return }
+            // The tab just picked was opened: its agent-finished blink ends.
+            if let id = activeID { tabs.first(where: { $0.id == id })?.agentFinishedUnseen = false }
             cameFrom = (oldValue, ProcessInfo.processInfo.systemUptime)
             // Previous and Next Visited Tab's trail. A pair is one place,
             // under its first page, so focus moving within it adds nothing.
@@ -351,7 +354,7 @@ final class Browser: NSObject, ObservableObject {
         if let folder { bookmarks.move(id, into: folder) }
         guard !folded, !prefs.hidesBookmarksDoor else {
             let name = folder.flatMap { bookmarks.bookmark($0)?.title }
-            announce(kept == nil ? name.map { "Bookmarked in \($0)" } ?? "Bookmarked" : "Already a bookmark")
+            announce(kept == nil ? name.map { AppLocalization.format("Bookmarked in %@", $0) } ?? AppLocalization.text("Bookmarked") : AppLocalization.text("Already a bookmark"))
             return
         }
         bookmarkCard = id
@@ -400,11 +403,11 @@ final class Browser: NSObject, ObservableObject {
         let (count, already, ids) = bookmarks.takeNoting(found, from: source.name)
         ImportRecords.note(source.name, bookmarks: ids, bookmarks: count)
         announce(
-            kept ? "Couldn't read all of \(source.name)'s bookmarks: what came from it before was kept"
-                : Bookmarks.count(found) == 0 ? "No bookmarks in \(source.name)"
-                : count == 0 ? "The bookmarks from \(source.name) were all here already"
-                : already == 0 ? "\(count) bookmarks from \(source.name)"
-                : "\(count) new bookmarks from \(source.name), \(already) already here"
+            kept ? AppLocalization.format("Couldn't read all of %@'s bookmarks: what came from it before was kept", source.name)
+                : Bookmarks.count(found) == 0 ? AppLocalization.format("No bookmarks in %@", source.name)
+                : count == 0 ? AppLocalization.format("The bookmarks from %@ were all here already", source.name)
+                : already == 0 ? AppLocalization.format("%@ bookmarks from %@", count, source.name)
+                : AppLocalization.format("%@ new bookmarks from %@, %@ already here", count, source.name, already)
         )
         let urls = Bookmarks.urls(found)
         DispatchQueue.global(qos: .utility).async {
@@ -439,7 +442,7 @@ final class Browser: NSObject, ObservableObject {
     func cancelFileImport() {
         guard fileImport != nil else { return }
         fileImport?.cancelling = true
-        fileImport?.message = "Cancelling…"
+        fileImport?.message = AppLocalization.text("Cancelling…")
         fileImportControl?.cancel()
     }
     /// The sheet opened from Settings › Extensions: only the extensions
@@ -789,13 +792,13 @@ final class Browser: NSObject, ObservableObject {
     var findStatus: String? {
         guard !needle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               let result = findResult else { return nil }
-        guard result.available else { return "Search unavailable" }
+        guard result.available else { return AppLocalization.text("Search unavailable") }
         if result.nativeFallback {
-            if wholeWords && !result.wholeWordsAvailable { return "Whole words unavailable" }
-            return result.found ? "Match found" : "No matches"
+            if wholeWords && !result.wholeWordsAvailable { return AppLocalization.text("Whole words unavailable") }
+            return result.found ? AppLocalization.text("Match found") : AppLocalization.text("No matches")
         }
-        guard let index = result.index, let count = result.count, count > 0 else { return "No matches" }
-        return "\(index) of \(count)\(result.more ? "+" : "")"
+        guard let index = result.index, let count = result.count, count > 0 else { return AppLocalization.text("No matches") }
+        return AppLocalization.format("%@ of %@%@", index, count, result.more ? "+" : "")
     }
 
     /// ⌘F on the Settings tab: its Find a setting field takes the keys.
@@ -942,7 +945,7 @@ final class Browser: NSObject, ObservableObject {
         // An empty handler, not nil: see Tab.discard (#1031).
         tab.web.pauseAllMediaPlayback {}
         Store.interacted(with: tab.web)
-        announce("Paused")
+        announce(AppLocalization.text("Paused"))
     }
 
     // MARK: - taking things off pages
@@ -981,7 +984,7 @@ final class Browser: NSObject, ObservableObject {
     func editSiteStyle() {
         guard styling == nil else { styling = nil; return }
         guard prefs.sitesStyles, let tab = active, tab.isWeb else { return }
-        guard !tab.shy else { return announce("Not in a private tab") }
+        guard !tab.shy else { return announce(AppLocalization.text("Not in a private tab")) }
         guard let host = SiteStyles.host(of: tab.address) else { return }
         if veiling { stopHiding() }
         reviewing = false
@@ -1027,7 +1030,7 @@ final class Browser: NSObject, ObservableObject {
 
     /// Said when the page keeps what you picked on screen whatever its
     /// stylesheet says. ↑ is usually the way past it: the thing around it.
-    static let keptOnScreen = "The page keeps that on screen — try ↑ for what's around it"
+    static let keptOnScreen = AppLocalization.text("The page keeps that on screen — try ↑ for what's around it")
 
     private func passingCSS(_ id: Tab.ID) -> String {
         (passingVeils[id] ?? []).map { "\n" + $0.rule }.joined()
@@ -1040,12 +1043,12 @@ final class Browser: NSObject, ObservableObject {
             list.removeLast()
             passingVeils[tab.id] = list
             tab.applyVeils(curtain.css(on: hereHost) + passingCSS(tab.id))
-            announce("It's back")
+            announce(AppLocalization.text("It's back"))
             return
         }
         guard let host = hereHost, let back = curtain.undo(on: host) else { return }
         redress()
-        announce("\(back.label) is back")
+        announce(AppLocalization.format("%@ is back", back.label))
     }
 
     /// The pointer resting on a row in the list brings that one thing back,
@@ -1070,7 +1073,7 @@ final class Browser: NSObject, ObservableObject {
         curtain.restoreAll(on: host)
         redress()
         reviewing = false
-        announce("Everything is back")
+        announce(AppLocalization.text("Everything is back"))
     }
 
     /// Both the page in front of you and the one that loads next time.
@@ -1216,11 +1219,11 @@ final class Browser: NSObject, ObservableObject {
         offering = nil
         let login = offer.login
         guard Vault.save(host: login.host, user: login.user, password: login.password, used: Date(), clear: login.clear) else {
-            announce("The keychain refused it")
+            announce(AppLocalization.text("The keychain refused it"))
             return
         }
         relist()
-        announce(offer.changed ? "Password updated for \(login.host)" : "Password saved for \(login.host)")
+        announce(offer.changed ? AppLocalization.format("Password updated for %@", login.host) : AppLocalization.format("Password saved for %@", login.host))
     }
 
     func dropOffer() { offering = nil }
@@ -1245,11 +1248,11 @@ final class Browser: NSObject, ObservableObject {
         cardOffering = nil
         guard CardKeeper.macHasPassword else { announce(CardKeeper.needsPassword); return }
         guard CardKeeper.shelf.keep(offer.secret, nickname: "", replacing: nil) != nil else {
-            announce(CardKeeper.macHasPassword ? "The keychain refused it" : CardKeeper.needsPassword)
+            announce(CardKeeper.macHasPassword ? AppLocalization.text("The keychain refused it") : CardKeeper.needsPassword)
             return
         }
         cardsChanged &+= 1
-        announce("\(offer.title) saved in Search")
+        announce(AppLocalization.format("%@ saved in Search", offer.title))
     }
 
     func dropCardOffer() { cardOffering = nil }
@@ -1259,7 +1262,7 @@ final class Browser: NSObject, ObservableObject {
         guard let offer = cardOffering else { return }
         CardKeeper.never.insert(offer.site)
         cardOffering = nil
-        announce("Never for \(offer.site)")
+        announce(AppLocalization.format("Never for %@", offer.site))
     }
 
     /// Bumped when Settings' list of cards or addresses should read again.
@@ -1300,7 +1303,7 @@ final class Browser: NSObject, ObservableObject {
         guard let offer = offering else { return }
         Vault.never(offer.login.host)
         offering = nil
-        announce("Never for \(offer.login.host)")
+        announce(AppLocalization.format("Never for %@", offer.login.host))
     }
 
     /// The caret in a sign-in box: the accounts kept for this site, and the
@@ -1532,7 +1535,7 @@ final class Browser: NSObject, ObservableObject {
         guard let page = list.page, let origin = Tab.origin(of: page), Tab.origin(of: tab.pageAddress) == origin else { return }
         pickedInto = tab.id
         tab.fillContact(contact.fields, alone: alone, box: list.box, onlyOn: page, flash: !Motion.reduced) { [weak self] worked in
-            if !worked { self?.announce("Couldn't find the form's boxes anymore") }
+            if !worked { self?.announce(AppLocalization.text("Couldn't find the form's boxes anymore")) }
         }
     }
 
@@ -1562,22 +1565,22 @@ final class Browser: NSObject, ObservableObject {
         else { return }
         let origin = Self.gateFrame(frame)?.origin ?? pageOrigin
         pickedInto = tab.id
-        CardProof.ask(Vault.registrable(host), reason: "fill your \(card.title)") { [weak self] context in
+        CardProof.ask(Vault.registrable(host), reason: AppLocalization.format("fill your %@", card.title)) { [weak self] context in
             guard let self, let context else { return }
             // Touch ID can take a while: still the same page, in front.
             guard tabs.contains(where: { $0 === tab }), tab.id == activeID, Tab.origin(of: tab.pageAddress) == pageOrigin else { return }
             tab.cardKinds(box: list.box, frame: frame, origin: origin) { [weak self] kinds in
                 MainActor.assumeIsolated {
                     guard let self else { return }
-                    guard !kinds.isEmpty else { self.announce("Couldn't find the card's boxes anymore"); return }
+                    guard !kinds.isEmpty else { self.announce(AppLocalization.text("Couldn't find the card's boxes anymore")); return }
                     guard let secret = CardKeeper.shelf.secret(of: card.id, context: context) else {
-                        self.announce("The keychain didn't hand the card over")
+                        self.announce(AppLocalization.text("The keychain didn't hand the card over"))
                         return
                     }
                     tab.fillCard(secret.fields(for: Set(kinds)), box: list.box, frame: frame, origin: origin,
                                  flash: !Motion.reduced) { [weak self] filled in
                         MainActor.assumeIsolated {
-                            if filled <= 0 { self?.announce("Couldn't find the card's boxes anymore") }
+                            if filled <= 0 { self?.announce(AppLocalization.text("Couldn't find the card's boxes anymore")) }
                         }
                     }
                 }
@@ -1599,7 +1602,7 @@ final class Browser: NSObject, ObservableObject {
         pickedInto = tab.id
         if list.nameOnly {
             tab.fillName(apple.user) { [weak self] worked in
-                if !worked { self?.announce("Couldn't find the sign-in fields anymore") }
+                if !worked { self?.announce(AppLocalization.text("Couldn't find the sign-in fields anymore")) }
             }
             return
         }
@@ -1608,7 +1611,7 @@ final class Browser: NSObject, ObservableObject {
             let found = await keeper.password(for: apple.user, host: appleHost, tab: tab.id)
             guard let self else { return }
             guard let found else {
-                announce("Apple Passwords didn't hand that password over")
+                announce(AppLocalization.text("Apple Passwords didn't hand that password over"))
                 return
             }
             // Touch ID can take a while: the page must still be the one
@@ -1621,7 +1624,7 @@ final class Browser: NSObject, ObservableObject {
             // Over https only, on that host (just checked), and in the page
             // that very origin, port and all (Tab.fill).
             tab.fill(user: apple.user, password: found.password, onlyOn: tab.pageAddress) { [weak self] worked in
-                if !worked { self?.announce("Couldn't find the sign-in fields anymore") }
+                if !worked { self?.announce(AppLocalization.text("Couldn't find the sign-in fields anymore")) }
             }
         }
     }
@@ -1643,7 +1646,7 @@ final class Browser: NSObject, ObservableObject {
             let value = await keeper.code(of: code, host: appleHost, tab: tab.id)
             guard let self else { return }
             guard let value else {
-                announce("Apple Passwords didn't hand that code over")
+                announce(AppLocalization.text("Apple Passwords didn't hand that code over"))
                 return
             }
             // Touch ID can take a while: the page must still be the one
@@ -1653,7 +1656,7 @@ final class Browser: NSObject, ObservableObject {
                   let page = tab.pageAddress
             else { return }
             tab.fillCode(value, onlyOn: page) { [weak self] worked in
-                if !worked { self?.announce("Couldn't find the box for the code anymore") }
+                if !worked { self?.announce(AppLocalization.text("Couldn't find the box for the code anymore")) }
             }
         }
     }
@@ -1777,7 +1780,7 @@ final class Browser: NSObject, ObservableObject {
         // A first step: the name alone, the password waits for its page.
         if list.nameOnly {
             tab.fillName(login.user) { [weak self] worked in
-                if !worked { self?.announce("Couldn't find the sign-in fields anymore") }
+                if !worked { self?.announce(AppLocalization.text("Couldn't find the sign-in fields anymore")) }
             }
             return
         }
@@ -1803,11 +1806,11 @@ final class Browser: NSObject, ObservableObject {
               (tab.pageAddress?.scheme?.lowercased() == "http") == clear
         else { return }
         guard let login = Vault.login(kept) else {
-            announce("The keychain refused it")
+            announce(AppLocalization.text("The keychain refused it"))
             return
         }
         tab.fill(user: login.user, password: login.password, onlyOn: tab.pageAddress) { [weak self] worked in
-            if !worked { self?.announce("Couldn't find the sign-in fields anymore") }
+            if !worked { self?.announce(AppLocalization.text("Couldn't find the sign-in fields anymore")) }
         }
         Vault.touch(login)
     }
@@ -1904,11 +1907,11 @@ final class Browser: NSObject, ObservableObject {
 
     func keep(host: String, user: String, password: String) {
         guard Vault.save(host: host, user: user, password: password) else {
-            announce("The keychain refused it")
+            announce(AppLocalization.text("The keychain refused it"))
             return
         }
         relist()
-        announce("Kept for \(host)")
+        announce(AppLocalization.format("Kept for %@", host))
     }
 
     func forget(_ login: Kept) {
@@ -1926,14 +1929,14 @@ final class Browser: NSObject, ObservableObject {
         let shown = shownSites.flatMap(\.logins)
         guard !shown.isEmpty, !forgetting else { return }
         let count = shown.count
-        let many = count == 1 ? "1 password" : "\(count) passwords"
+        let many = count == 1 ? AppLocalization.text("1 password") : AppLocalization.format("%@ passwords", count)
         Ask.sure(
-            count == 1 ? "Remove 1 Password?" : "Remove \(count) Passwords?",
-            detail: "They're taken out of your keychain. Only the passwords Search keeps are removed: password managers, other apps and other browsers keep theirs. This can't be undone.",
-            confirm: "Remove",
+            count == 1 ? AppLocalization.text("Remove 1 Password?") : AppLocalization.format("Remove %@ Passwords?", count),
+            detail: AppLocalization.text("They're taken out of your keychain. Only the passwords Search keeps are removed: password managers, other apps and other browsers keep theirs. This can't be undone."),
+            confirm: AppLocalization.text("Remove"),
             returnCancels: true
         ) { [weak self] in
-            Vault.prove("remove \(many)") { ok in
+            Vault.prove(AppLocalization.format("remove %@", many)) { ok in
                 guard ok, let self, !self.forgetting else { return }
                 // A keychain delete is a few milliseconds, a few hundred of
                 // them a second: off the main thread, as imports are (#380).
@@ -1945,10 +1948,10 @@ final class Browser: NSObject, ObservableObject {
                     DispatchQueue.main.async {
                         self.forgetting = false
                         self.relist()
-                        let removed = gone == 1 ? "1 password" : "\(gone) passwords"
-                        self.announce(gone == count ? "Removed \(removed)"
-                            : gone == 0 ? "The keychain refused them"
-                            : "Removed \(gone) of \(many)")
+                        let removed = gone == 1 ? AppLocalization.text("1 password") : AppLocalization.format("%@ passwords", gone)
+                        self.announce(gone == count ? AppLocalization.format("Removed %@", removed)
+                            : gone == 0 ? AppLocalization.text("The keychain refused them")
+                            : AppLocalization.format("Removed %@ of %@", gone, many))
                     }
                 }
             }
@@ -1961,26 +1964,26 @@ final class Browser: NSObject, ObservableObject {
     /// of their history, and it is taken off again after a minute and a
     /// half unless something else has been copied since.
     func copy(_ login: Kept) {
-        Vault.prove("copy the password for \(login.host)") { [weak self] ok in
+        Vault.prove(AppLocalization.format("copy the password for %@", login.host)) { [weak self] ok in
             guard ok, let self else { return }
             // Read here, once the Mac has said who this is: what the panel
             // drew its list from holds no secrets.
             guard let password = Vault.secret(of: login) else {
-                self.announce("The keychain refused it")
+                self.announce(AppLocalization.text("The keychain refused it"))
                 return
             }
             copySecret(password)
-            announce("Password copied")
+            announce(AppLocalization.text("Password copied"))
         }
     }
 
     func copyBenchToken() {
         guard let token = Bench.shared.token else {
-            announce("The bench isn't listening")
+            announce(AppLocalization.text("The bench isn't listening"))
             return
         }
         copySecret(token)
-        announce("Bench token copied")
+        announce(AppLocalization.text("Bench token copied"))
     }
 
     private func copySecret(_ secret: String) {
@@ -2018,14 +2021,14 @@ final class Browser: NSObject, ObservableObject {
         case .success(let found):
             let kept = keep(found)
             ImportRecords.note(name, passwords: kept)
-            let locked = found.undecrypted > 0 ? " (\(found.undecrypted) couldn't be decrypted)" : ""
-            announce((kept == 0 ? "Nothing new in \(name)" : "\(kept) passwords from \(name)") + locked)
+            let locked = found.undecrypted > 0 ? AppLocalization.format(" (%@ couldn't be decrypted)", found.undecrypted) : ""
+            announce((kept == 0 ? AppLocalization.format("Nothing new in %@", name) : AppLocalization.format("%@ passwords from %@", kept, name)) + locked)
         case .failure(Chromium.Trouble.noPassphrase):
-            announce("\(name) didn't give up its keychain key")
+            announce(AppLocalization.format("%@ didn't give up its keychain key", name))
         case .failure(Mozilla.Trouble.primaryPassword):
-            announce("\(name) has a primary password — export your passwords from it (Settings › Passwords › ⋯ › Export) and bring in the CSV file")
+            announce(AppLocalization.format("%@ has a primary password — export your passwords from it (Settings › Passwords › ⋯ › Export) and bring in the CSV file", name))
         case .failure:
-            announce("Nothing readable in \(name)")
+            announce(AppLocalization.format("Nothing readable in %@", name))
         }
     }
 
@@ -2064,12 +2067,12 @@ final class Browser: NSObject, ObservableObject {
         panel.allowsMultipleSelection = false
         if replacing {
             panel.allowedContentTypes = [.html]
-            panel.prompt = "Replace"
-            panel.message = "A bookmarks file (.html), as File › Export Bookmarks… saves one: its bookmarks take the place of the ones here."
+            panel.prompt = AppLocalization.text("Replace")
+            panel.message = AppLocalization.text("A bookmarks file (.html), as File › Export Bookmarks… saves one: its bookmarks take the place of the ones here.")
         } else {
             panel.allowedContentTypes = [.html, .commaSeparatedText, .plainText, .zip, .json]
-            panel.prompt = "Bring In"
-            panel.message = "A file another browser exported: bookmarks (.html), passwords (.csv), Safari's File › Export Browsing Data (.zip), or a Search spaces file (.json)."
+            panel.prompt = AppLocalization.text("Bring In")
+            panel.message = AppLocalization.text("A file another browser exported: bookmarks (.html), passwords (.csv), Safari's File › Export Browsing Data (.zip), or a Search spaces file (.json).")
         }
         guard panel.runModal() == .OK, let url = panel.url else { return }
         // Search's own spaces file (File › Export Spaces…): its spaces.
@@ -2081,15 +2084,15 @@ final class Browser: NSObject, ObservableObject {
     /// is everything here, so the counts are given, to catch the wrong
     /// file being chosen.
     private func confirmReplacing(_ incoming: Int, _ current: Int, dropped: Int) -> Bool {
-        func count(_ n: Int) -> String { n == 1 ? "1 bookmark" : "\(n.formatted()) bookmarks" }
+        func count(_ n: Int) -> String { n == 1 ? AppLocalization.text("1 bookmark") : AppLocalization.format("%@ bookmarks", n.formatted()) }
         let profiles = Profiles.shared
         let alert = NSAlert()
         alert.messageText = profiles.several
-            ? "Replace the \(count(current)) in \(profiles.profile(profileID).name) with the \(count(incoming)) in the file?"
-            : "Replace your \(count(current)) with the \(count(incoming)) in the file?"
+            ? AppLocalization.format("Replace the %@ in %@ with the %@ in the file?", count(current), profiles.profile(profileID).name, count(incoming))
+            : AppLocalization.format("Replace your %@ with the %@ in the file?", count(current), count(incoming))
         alert.informativeText = Browser.replacingDetail(dropped: dropped)
-        alert.addButton(withTitle: "Replace").hasDestructiveAction = true
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: AppLocalization.text("Replace")).hasDestructiveAction = true
+        alert.addButton(withTitle: AppLocalization.text("Cancel"))
         return alert.runModal() == .alertFirstButtonReturn
     }
 
@@ -2110,11 +2113,11 @@ final class Browser: NSObject, ObservableObject {
     /// What Replace Bookmarks… says under its question: what goes, that
     /// sync takes it everywhere, and what in the file won't come.
     static func replacingDetail(dropped: Int) -> String {
-        var text = "Every bookmark and folder here now goes, and the file's take their place. With sync on, your other devices get the change too. A copy of the ones here is kept in Backups; to keep one of your own, cancel and choose File › Export Bookmarks…"
+        var text = AppLocalization.text("Every bookmark and folder here now goes, and the file's take their place. With sync on, your other devices get the change too. A copy of the ones here is kept in Backups; to keep one of your own, cancel and choose File › Export Bookmarks…")
         if dropped > 0 {
             text += "\n\n" + (dropped == 1
-                ? "1 link in the file isn't a web address (a bookmarklet or a file, say) and won't come in."
-                : "\(dropped.formatted()) links in the file aren't web addresses (bookmarklets or files, say) and won't come in.")
+                ? AppLocalization.text("1 link in the file isn't a web address (a bookmarklet or a file, say) and won't come in.")
+                : AppLocalization.format("%@ links in the file aren't web addresses (bookmarklets or files, say) and won't come in.", dropped.formatted()))
         }
         return text
     }
@@ -2124,9 +2127,9 @@ final class Browser: NSObject, ObservableObject {
     /// there are some here to lose); a no brings nothing in.
     @discardableResult
     func takeFile(_ url: URL, replacing confirm: ((_ incoming: Int, _ current: Int, _ dropped: Int) -> Bool)? = nil) async -> FileTake {
-        guard !Browser.fileImportTerminating, fileImport == nil else { return FileTake(said: "An import is already running", bookmarks: 0, already: 0, places: 0, kept: 0, skipped: 0, cancelled: false) }
+        guard !Browser.fileImportTerminating, fileImport == nil else { return FileTake(said: AppLocalization.text("An import is already running"), bookmarks: 0, already: 0, places: 0, kept: 0, skipped: 0, cancelled: false) }
         let id = UUID()
-        fileImport = FileImportJob(id: id, filename: url.lastPathComponent, message: "Reading…")
+        fileImport = FileImportJob(id: id, filename: url.lastPathComponent, message: AppLocalization.text("Reading…"))
         let control = ImportFile.Control { [weak self] progress in
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.fileImport?.id == id, self.fileImport?.cancelling == false else { return }
@@ -2163,7 +2166,7 @@ final class Browser: NSObject, ObservableObject {
                 replaced = bookmarks.replace(with: found.bookmarks, from: name)
                 mergedBookmarks = true
             } else if !found.bookmarks.isEmpty {
-                fileImport?.message = "Merging bookmarks…"
+                fileImport?.message = AppLocalization.text("Merging bookmarks…")
                 fileImport?.completed = 0
                 fileImport?.total = nil
                 let result = try await bookmarks.takeFile(found.bookmarks, from: name, control: control)
@@ -2172,7 +2175,7 @@ final class Browser: NSObject, ObservableObject {
                 already = result.already
             }
             if !found.places.isEmpty {
-                fileImport?.message = "Adding history…"
+                fileImport?.message = AppLocalization.text("Adding history…")
                 // The profile's, as takePlaces: not a signed-out space's own.
                 let history = Profiles.history(profileID)
                 fileImport?.completed = 0
@@ -2191,7 +2194,7 @@ final class Browser: NSObject, ObservableObject {
                 if places > 0 { history.settle() }
             }
             if !found.passwords.isEmpty && !control.isCancelled {
-                fileImport?.message = "Saving passwords…"
+                fileImport?.message = AppLocalization.text("Saving passwords…")
                 fileImport?.completed = 0
                 fileImport?.total = nil
                 for text in found.passwords {
@@ -2215,26 +2218,26 @@ final class Browser: NSObject, ObservableObject {
                 }
             }
         }
-        func count(_ n: Int, _ one: String, _ many: String) -> String { n == 1 ? "1 \(one)" : "\(n) \(many)" }
+        func count(_ n: Int, _ one: String, _ many: String) -> String { "\(n) \(AppLocalization.text(n == 1 ? one : many))" }
         var parts: [String] = []
         if mergedBookmarks, confirm != nil {
-            parts.append("\(count(replaced, "bookmark", "bookmarks")) in place of the ones before")
+            parts.append(AppLocalization.format("%@ in place of the ones before", count(replaced, "bookmark", "bookmarks")))
         }
         if added > 0 || already > 0 {
-            parts.append(already == 0 ? count(added, "bookmark", "bookmarks") : "\(count(added, "new bookmark", "new bookmarks")), \(already) already here")
+            parts.append(already == 0 ? count(added, "bookmark", "bookmarks") : AppLocalization.format("%@, %@ already here", count(added, "new bookmark", "new bookmarks"), already))
         }
         if places > 0 { parts.append(count(places, "place", "places")) }
         if kept > 0 || skipped > 0 {
-            parts.append(skipped == 0 ? count(kept, "password", "passwords") : "\(count(kept, "password", "passwords")), \(skipped) skipped")
+            parts.append(skipped == 0 ? count(kept, "password", "passwords") : AppLocalization.format("%@, %@ skipped", count(kept, "password", "passwords"), skipped))
         }
         var said = parts.joined(separator: " · ")
         if control.isCancelled {
-            said = said.isEmpty ? (mergedBookmarks ? "Import cancelled after merging bookmarks" : "Import cancelled; nothing was changed") : "Import cancelled after " + said
+            said = said.isEmpty ? (mergedBookmarks ? AppLocalization.text("Import cancelled after merging bookmarks") : AppLocalization.text("Import cancelled; nothing was changed")) : AppLocalization.text("Import cancelled after ") + said
         }
-        else if failed { said = said.isEmpty ? "That file couldn't be read" : "Import stopped after " + said }
-        else if said.isEmpty { said = mergedBookmarks ? "Bookmark folders imported" : "Nothing to bring in from that file" }
+        else if failed { said = said.isEmpty ? AppLocalization.text("That file couldn't be read") : AppLocalization.text("Import stopped after ") + said }
+        else if said.isEmpty { said = mergedBookmarks ? AppLocalization.text("Bookmark folders imported") : AppLocalization.text("Nothing to bring in from that file") }
         if safari, kept > 0 {
-            said += " — the exported file holds your passwords in the clear: delete it now"
+            said += AppLocalization.text(" — the exported file holds your passwords in the clear: delete it now")
         }
         return FileTake(said: said, bookmarks: added + replaced, already: already, places: places, kept: kept, skipped: skipped, cancelled: control.isCancelled)
     }
@@ -2331,7 +2334,7 @@ final class Browser: NSObject, ObservableObject {
         cleared.notify(queue: .main, execute: done)
         // And the tabs Backups kept copies of (see Backups).
         Backups.wipe()
-        announce("Signed out of everything")
+        announce(AppLocalization.text("Signed out of everything"))
     }
 
     /// Only what was fetched to draw pages, not what identifies you: the
@@ -2358,7 +2361,7 @@ final class Browser: NSObject, ObservableObject {
         // checks), kept in ~/Library/Caches beside WebKit's (idea 1438).
         URLCache.shared.removeAllCachedResponses()
         cleared.notify(queue: .main, execute: done)
-        announce("Cache cleared")
+        announce(AppLocalization.text("Cache cleared"))
     }
 
     /// `space`: nil for everywhere you have been, or a space for the
@@ -2409,13 +2412,13 @@ final class Browser: NSObject, ObservableObject {
             Backups.wipe()
         }
         switch span {
-        case .lastHour: announce("Cleared the last hour")
-        case .today: announce("Cleared today's history")
-        case .todayAndYesterday: announce("Cleared today and yesterday")
-        case .lastDay: announce("Cleared the last 24 hours")
-        case .lastWeek: announce("Cleared the last 7 days")
-        case .lastMonth: announce("Cleared the last 30 days")
-        case .all, .custom: announce("History cleared")
+        case .lastHour: announce(AppLocalization.text("Cleared the last hour"))
+        case .today: announce(AppLocalization.text("Cleared today's history"))
+        case .todayAndYesterday: announce(AppLocalization.text("Cleared today and yesterday"))
+        case .lastDay: announce(AppLocalization.text("Cleared the last 24 hours"))
+        case .lastWeek: announce(AppLocalization.text("Cleared the last 7 days"))
+        case .lastMonth: announce(AppLocalization.text("Cleared the last 30 days"))
+        case .all, .custom: announce(AppLocalization.text("History cleared"))
         }
     }
 
@@ -2628,7 +2631,7 @@ final class Browser: NSObject, ObservableObject {
             Store.settings.removeObject(forKey: key)
         }
         SiteNotifications.shared.objectWillChange.send()
-        announce("Camera, microphone, location and notification choices forgotten")
+        announce(AppLocalization.text("Camera, microphone, location and notification choices forgotten"))
     }
 
     /// What was last answered to a page asking where you are, in a test run
@@ -3134,6 +3137,8 @@ final class Browser: NSObject, ObservableObject {
 
     /// `card`: nil for a click on the tab, which follows the setting.
     func beginTabEdit(_ tab: Tab, card: Bool? = nil) {
+        // Clicked while already on screen: its agent-finished blink ends.
+        tab.agentFinishedUnseen = false
         // The tab you're on clicked while its video is full screen in a
         // Space of its own: all this window has of it is WebKit's
         // placeholder, so the video comes front (FullScreenReturn.swift).
@@ -3209,8 +3214,8 @@ final class Browser: NSObject, ObservableObject {
         guard renamesInPlace(tab) else {
             cancelTabEdit()
             let shown = tab.label
-            Ask.name("Rename Tab", detail: "Without a name, the tab shows its page's title.",
-                     placeholder: tab.title, initial: shown, confirm: "Rename", empty: true) { [weak self, weak tab] typed in
+            Ask.name(AppLocalization.text("Rename Tab"), detail: AppLocalization.text("Without a name, the tab shows its page's title."),
+                     placeholder: tab.title, initial: shown, confirm: AppLocalization.text("Rename"), empty: true) { [weak self, weak tab] typed in
                 guard let self, let tab else { return }
                 // Rename pressed on the title as it came: still no name (see commitTabEdit).
                 if tab.name == nil, typed == shown.trimmingCharacters(in: .whitespacesAndNewlines) { return }
@@ -3356,7 +3361,7 @@ final class Browser: NSObject, ObservableObject {
         guard let url = (tab ?? tabInFront)?.address else { return }
         board.clearContents()
         board.setString(url.absoluteString, forType: .string)
-        announce("Address copied")
+        announce(AppLocalization.text("Address copied"))
     }
 
     /// Edit › Paste and Match Style: the clipboard as plain text, in the
@@ -3369,7 +3374,7 @@ final class Browser: NSObject, ObservableObject {
     func copyCleanLink(of tab: Tab? = nil) {
         guard let url = (tab ?? tabInFront)?.address else { return }
         CleanLink.copy(url)
-        announce("Clean link copied")
+        announce(AppLocalization.text("Clean link copied"))
     }
 
     static func ownTitle(of tab: Tab) -> String {
@@ -3377,7 +3382,7 @@ final class Browser: NSObject, ObservableObject {
         if tab.atPinnedPage, let pinTitle = tab.pinTitle, !pinTitle.isEmpty { return pinTitle }
         if !tab.title.isEmpty { return tab.title }
         if let address = tab.address { return Address.pretty(address) }
-        return "New Tab"
+        return AppLocalization.text("New Tab")
     }
 
     /// For pasting into notes and messages that read Markdown: a title that
@@ -3386,7 +3391,7 @@ final class Browser: NSObject, ObservableObject {
         guard let tab = tab ?? tabInFront, let url = tab.address else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(Browser.markdownLink(Browser.ownTitle(of: tab), url), forType: .string)
-        announce("Link copied")
+        announce(AppLocalization.text("Link copied"))
     }
 
     /// A page as a Markdown link, its title the text. A backslash first, so
@@ -3517,10 +3522,11 @@ final class Browser: NSObject, ObservableObject {
         static func == (a: Keepsake, b: Keepsake) -> Bool { (a.state as AnyObject) === (b.state as AnyObject) }
     }
 
-    /// The bulk close under way, whose tabs are remembered
-    /// together (see closingTogether).
-    private struct SavedTerminalGhost: Codable, Sendable {
-        let session: String
+    /// Native tabs kept in Recently Closed across launches. `session` stays
+    /// readable from files written before Canvas tabs were kept here.
+    private struct SavedNativeGhost: Codable, Sendable {
+        let session: String?
+        let canvas: String?
         let title: String
         let name: String?
         let index: Int
@@ -3531,20 +3537,35 @@ final class Browser: NSObject, ObservableObject {
         let muted: Bool
     }
 
-    private var terminalGhostsFile: URL {
+    var terminalGhostsFile: URL {
+        // Keep the original path so existing closed terminals still return.
         Store.file("recently-closed-terminals-\(profileID.uuidString)-\(record.id.uuidString).json")
     }
 
-    private func restoreTerminalGhosts() {
+    var closedTerminalSessions: Set<String> {
+        Set(ghosts.compactMap { $0.url.scheme == "x-terminal" ? $0.url.host : nil })
+    }
+
+    var recoverableTerminalSessions: Set<String> {
+        allRows().values.reduce(into: closedTerminalSessions) { $0.formUnion($1.terminalSessions) }
+    }
+
+    private func discardTerminals(in closed: [Ghost]) {
+        let names = Set(closed.compactMap { $0.url.scheme == "x-terminal" ? $0.url.host : nil })
+        Browsers.discardTerminals(names, including: self)
+    }
+
+    private func restoreNativeGhosts() {
         guard !privateWindow, !websitePopup,
               let data = try? Data(contentsOf: terminalGhostsFile),
-              let saved = try? JSONDecoder().decode([SavedTerminalGhost].self, from: data)
+              let saved = try? JSONDecoder().decode([SavedNativeGhost].self, from: data)
         else { return }
 
         ghosts.append(contentsOf: saved.compactMap { item in
-            guard !item.session.isEmpty,
-                  let url = URL(string: "x-terminal://\(item.session)"),
-                  url.host == item.session
+            let scheme = item.canvas == nil ? "x-terminal" : "x-canvas"
+            guard let key = item.canvas ?? item.session, !key.isEmpty,
+                  let url = URL(string: "\(scheme)://\(key)"),
+                  url.host == key
             else { return nil }
 
             return Ghost(
@@ -3561,17 +3582,17 @@ final class Browser: NSObject, ObservableObject {
         })
     }
 
-    private func saveTerminalGhosts() {
+    private func saveNativeGhosts() {
         guard !privateWindow, !websitePopup else { return }
 
-        let saved = ghosts.compactMap { ghost -> SavedTerminalGhost? in
-            guard ghost.url.scheme == "x-terminal",
-                  let session = ghost.url.host,
-                  !session.isEmpty
+        let saved = ghosts.compactMap { ghost -> SavedNativeGhost? in
+            guard ghost.url.scheme == "x-terminal" || ghost.url.scheme == "x-canvas",
+                  let key = ghost.url.host, !key.isEmpty
             else { return nil }
 
-            return SavedTerminalGhost(
-                session: session,
+            return SavedNativeGhost(
+                session: ghost.url.scheme == "x-terminal" ? key : nil,
+                canvas: ghost.url.scheme == "x-canvas" ? key : nil,
                 title: ghost.title,
                 name: ghost.name,
                 index: ghost.index,
@@ -3898,12 +3919,12 @@ final class Browser: NSObject, ObservableObject {
             if prefs.bench {
                 Bench.shared.start(for: self)
             } else if prefs.benchRefused {
-                announce("“Let a script drive Search” was turned on outside Settings, and stays off")
+                announce(AppLocalization.text("“Let a script drive Search” was turned on outside Settings, and stays off"))
             }
             if prefs.agents {
                 AgentControl.shared.start()
             } else if prefs.agentsRefused {
-                announce("“Let coding agents use Search” was turned on outside Settings, and stays off")
+                announce(AppLocalization.text("“Let coding agents use Search” was turned on outside Settings, and stays off"))
             }
             welcoming = !prefs.welcomed
             newsShowing = WhatsNew.due(prefs: prefs, welcoming: welcoming)
@@ -4051,7 +4072,7 @@ final class Browser: NSObject, ObservableObject {
             }
         }
         restoreSession()
-        restoreTerminalGhosts()
+        restoreNativeGhosts()
         // The open tabs every window lists, a turn from now: by then a
         // window made for an extension's pop-up is known to be one, and has
         // none of them (see joinTwins).
@@ -4305,7 +4326,7 @@ final class Browser: NSObject, ObservableObject {
                 guard let self else { return }
                 Shield.shared.enabled = on
                 Shield.shared.apply()
-                announce(on ? "Ads and trackers blocked" : "Blocking off — reload to see the difference")
+                announce(on ? AppLocalization.text("Ads and trackers blocked") : AppLocalization.text("Blocking off — reload to see the difference"))
             }
             .store(in: &bag)
 
@@ -4332,10 +4353,10 @@ final class Browser: NSObject, ObservableObject {
                 guard let self else { return }
                 if on {
                     Bench.shared.start(for: self)
-                    announce(Bench.shared.running ? "Scripts can drive Search — see ./bench" : "The bench couldn't open")
+                    announce(Bench.shared.running ? AppLocalization.text("Scripts can drive Search — see ./bench") : AppLocalization.text("The bench couldn't open"))
                 } else {
                     Bench.shared.stop()
-                    announce("The bench is closed")
+                    announce(AppLocalization.text("The bench is closed"))
                 }
             }
             .store(in: &bag)
@@ -4486,7 +4507,7 @@ final class Browser: NSObject, ObservableObject {
                 for tab in tabs {
                     tab.arm(hiding: curtain.css(on: curtain.host(of: tab.address)))
                 }
-                announce(on ? "Passkeys offered again — reload the page" : "Sites will ask for a password instead")
+                announce(on ? AppLocalization.text("Passkeys offered again — reload the page") : AppLocalization.text("Sites will ask for a password instead"))
             }
             .store(in: &bag)
 
@@ -4510,7 +4531,7 @@ final class Browser: NSObject, ObservableObject {
         prefs.$autocorrect
             .dropFirst()
             .sink { [weak self] on in
-                self?.announce(on ? "Autocorrect on" : "Autocorrect off")
+                self?.announce(on ? AppLocalization.text("Autocorrect on") : AppLocalization.text("Autocorrect off"))
             }
             .store(in: &bag)
     }
@@ -5237,7 +5258,7 @@ final class Browser: NSObject, ObservableObject {
     }
 
     /// Its window closed for good, with others open: every page let go.
-    func closeAll() {
+    func closeAll(preservingTerminals: Bool = true) {
         // Before it stops being one of the windows listing the same tabs.
         handOffLivePages()
         retired = true
@@ -5255,7 +5276,7 @@ final class Browser: NSObject, ObservableObject {
         if peekTab != nil { closePeek() }
         closeSidePanel()
         SidePanelPages.shared.forget(in: self)
-        for tab in tabs + parkedTabs { tab.close() }
+        for tab in tabs + parkedTabs { tab.close(preservingTerminal: preservingTerminals && regularWindow) }
         parked = [:]
         splits = []
         tabs = []
@@ -5273,7 +5294,9 @@ final class Browser: NSObject, ObservableObject {
         var indices: [Tab.ID: Int] = [:]
         let liftedIDs = Set(aside.map(\.id))
         for tab in tabs + aside {
-            guard kept(tab), let url = tab.terminal.flatMap({ URL(string: "x-terminal://\($0.name)") }) ?? tab.pending ?? tab.address ?? tab.page?.url else { continue }
+            guard kept(tab), let url = tab.terminal.flatMap({ URL(string: "x-terminal://\($0.name)") })
+                ?? tab.canvas.flatMap({ URL(string: "x-canvas://\($0.id)") })
+                ?? tab.pending ?? tab.address ?? tab.page?.url else { continue }
             if tab.id == id { active = entries.count }
             indices[tab.id] = entries.count
             entries.append(Session.Entry(
@@ -5327,14 +5350,14 @@ final class Browser: NSObject, ObservableObject {
     }
 
     /// Whether a tab goes into the session: not a private one or the
-    /// bench's, and only a web page, local file or one of Search's own pages.
+    /// bench's, and only a web page, local file, native tab or Search page.
     /// A sleeping view is blank, so `pending` must win or its page disappears.
     func kept(_ tab: Tab) -> Bool {
         // A tab holding an extension's sign-in answer (Tab.hold) carries its
         // code in the address: that is never written down.
         let url = tab.pending ?? tab.address
         return !tab.shy && !tab.bench && tab.held == nil
-            && (tab.terminal != nil || url?.scheme?.hasPrefix("http") == true || url?.isFileURL == true || tab.page != nil)
+            && (tab.terminal != nil || tab.canvas != nil || url?.scheme?.hasPrefix("http") == true || url?.isFileURL == true || tab.page != nil)
     }
 
     /// Another space's row. Its groups are the ones in its own file, the
@@ -5677,6 +5700,8 @@ final class Browser: NSObject, ObservableObject {
 
     func focusPane(_ tab: Tab) {
         guard tabs.contains(where: { $0.id == tab.id }) else { return }
+        // Focused, even if it already had the keys: its blink ends.
+        tab.agentFinishedUnseen = false
         if let pair = split(for: tab), activeSplit?.id == pair.id {
             guard activeID != tab.id else { return }
             // Both pages of the pair are on screen: a peek that stays with
@@ -6368,6 +6393,8 @@ final class Browser: NSObject, ObservableObject {
     }
 
     func select(_ tab: Tab, floatPrevious: Bool = true, unfoldGroup: Bool = true, taking: Bool = false) {
+        // Picked, even again while already on screen: its agent-finished blink ends.
+        tab.agentFinishedUnseen = false
         // Picked, `taking`, its page awake in another window, with Move the
         // page to the window you're using on: that page comes here, and is
         // the one picked. Only a pick (its row, the keys, Bring here, Move to
@@ -6490,7 +6517,7 @@ final class Browser: NSObject, ObservableObject {
         tab.takeMarkdown(document, editor: editor)
         tabs.append(tab)
         select(tab)
-        announce("Kept \(document.url.lastPathComponent) open — it has unsaved changes")
+        announce(AppLocalization.format("Kept %@ open — it has unsaved changes", document.url.lastPathComponent))
     }
 
     /// ⌘T or ⇧⌘N with every window closed: the menus act on the window
@@ -6691,7 +6718,7 @@ final class Browser: NSObject, ObservableObject {
             } else {
                 let fresh = Tab(configuration: Web.configuration(space: spaceID))
                 remember(tab, at: 0)
-                tab.close()
+                tab.close(preservingTerminal: true)
                 adopt(fresh)
                 tabs = [fresh]
                 activeID = fresh.id
@@ -6743,7 +6770,7 @@ final class Browser: NSObject, ObservableObject {
             let fresh = Tab(configuration: Web.configuration(space: spaceID))
             prepare(fresh)
             remember(tab, at: index, partner: partner?.id, onLeft: pair?.isBefore(tab.id, partner?.id) ?? false)
-            tab.close()
+            tab.close(preservingTerminal: true)
             tabs[index] = fresh
             activeID = fresh.id
             typed = ""
@@ -6764,7 +6791,7 @@ final class Browser: NSObject, ObservableObject {
         }
 
         remember(tab, at: index, partner: partner?.id, onLeft: pair?.isBefore(tab.id, partner?.id) ?? false)
-        tab.close()
+        tab.close(preservingTerminal: true)
         tabs.remove(at: index)
         removeEmptyGroup(tab.groupID)
         if activeID == tab.id {
@@ -7040,17 +7067,17 @@ final class Browser: NSObject, ObservableObject {
         guard let batch = ghost.batch else { return ghost.label }
         let count = ghosts.filter { $0.batch == batch }.count
         switch ghost.kind {
-        case .group: return "Closed Group"
-        case .clear: return count == 1 ? "Cleared Tab" : "\(count) Cleared Tabs"
-        case .tabs: return count == 1 ? "Closed Tab" : "\(count) Closed Tabs"
+        case .group: return AppLocalization.text("Closed Group")
+        case .clear: return count == 1 ? AppLocalization.text("Cleared Tab") : AppLocalization.format("%@ Cleared Tabs", count)
+        case .tabs: return count == 1 ? AppLocalization.text("Closed Tab") : AppLocalization.format("%@ Closed Tabs", count)
         }
     }
 
     /// What ⇧⌘T brings back: one bulk close, or the last tab or window.
     var reopenTitle: String {
         guard let last = ghosts.last, last.batch != nil,
-              (Browsers.lastClosedAt ?? .distantPast) <= last.at else { return "Reopen Closed Tab" }
-        return "Reopen \(closedTitle(for: last))"
+              (Browsers.lastClosedAt ?? .distantPast) <= last.at else { return AppLocalization.text("Reopen Closed Tab") }
+        return AppLocalization.format("Reopen %@", closedTitle(for: last))
     }
 
     /// Everything one bulk close closed, back as it was: each tab
@@ -7078,6 +7105,9 @@ final class Browser: NSObject, ObservableObject {
             if ghost.url.scheme == "x-terminal", let session = ghost.url.host {
                 tab.name = ghost.name
                 _ = tab.openTerminal(session: session)
+            } else if ghost.url.scheme == "x-canvas", let id = ghost.url.host {
+                tab.name = ghost.name
+                tab.openCanvas(id: id)
             } else {
                 tab.restore(url: ghost.url, title: ghost.title, name: ghost.name, state: ghost.keepsake?.state)
             }
@@ -7110,7 +7140,7 @@ final class Browser: NSObject, ObservableObject {
         // made after it, undone first, leaves the Clear's still to undo.
         if lastClear?.batch == batch { lastClear = nil }
         rememberSession()
-        saveTerminalGhosts()
+        saveNativeGhosts()
     }
 
     /// One tab or bulk close, from the History menu.
@@ -7120,7 +7150,7 @@ final class Browser: NSObject, ObservableObject {
             return
         }
         ghosts.removeAll { $0.id == ghost.id }
-        saveTerminalGhosts()
+        saveNativeGhosts()
         // Keep one tab of each kind of Search page. If the page is already
         // open, reopening still goes there without moving the open tab.
         if let own = InternalPage(url: ghost.url) {
@@ -7150,9 +7180,12 @@ final class Browser: NSObject, ObservableObject {
         // still arriving when it closed), from its address.
         let terminalSession = ghost.url.scheme == "x-terminal"
             ? ghost.url.host : nil
+        let canvasID = ghost.url.scheme == "x-canvas" ? ghost.url.host : nil
 
         if let terminalSession {
             _ = tab.openTerminal(session: terminalSession)
+        } else if let canvasID {
+            tab.openCanvas(id: canvasID)
         } else if let keepsake = ghost.keepsake {
             tab.restore(url: ghost.url, title: ghost.title, name: ghost.name, state: keepsake.state)
         } else {
@@ -7161,7 +7194,7 @@ final class Browser: NSObject, ObservableObject {
 
         // Pair it while it still sleeps, so it wakes with its history.
         restoreSplit(of: tab, from: ghost)
-        if terminalSession == nil {
+        if terminalSession == nil && canvasID == nil {
             _ = tab.wake()
         }
     }
@@ -7198,6 +7231,7 @@ final class Browser: NSObject, ObservableObject {
         // than the tab closed before it.
         guard !tab.shy,
               let url = tab.terminal.flatMap({ URL(string: "x-terminal://\($0.name)") })
+                  ?? tab.canvas.flatMap({ URL(string: "x-canvas://\($0.id)") })
                   ?? tab.address ?? tab.page?.url
         else { return }
         // The last tab takes its group with it. Keep the group for ⇧⌘T,
@@ -7206,7 +7240,7 @@ final class Browser: NSObject, ObservableObject {
            let at = tabGroups.firstIndex(where: { $0.id == id }) {
             closedGroups[id] = (tabGroups[at], at)
         }
-        ghosts.append(Ghost(url: url, title: tab.terminal == nil ? tab.title : tab.label, index: index, groupID: tab.groupID,
+        ghosts.append(Ghost(url: url, title: tab.terminal != nil || tab.canvas != nil ? tab.label : tab.title, index: index, groupID: tab.groupID,
                             partner: partner, onLeft: onLeft, was: tab.id, batch: batching?.id,
                             kind: batching?.kind ?? .clear, muted: tab.muted,
                             keepsake: tab.keepsake.map(Keepsake.init), name: tab.name))
@@ -7229,10 +7263,12 @@ final class Browser: NSObject, ObservableObject {
             return steps.insert(batch).inserted ? total + 1 : total
         }
         if count > 12, let oldest = ghosts.first {
+            let gone = ghosts.filter { oldest.batch == nil ? $0.id == oldest.id : $0.batch == oldest.batch }
             if let batch = oldest.batch { ghosts.removeAll { $0.batch == batch } } else { ghosts.removeFirst() }
+            discardTerminals(in: gone)
         }
         closedGroups = closedGroups.filter { id, _ in ghosts.contains { $0.groupID == id } }
-        saveTerminalGhosts()
+        saveNativeGhosts()
     }
 
     /// Recently Closed is a list of where you have been, too: cleared with
@@ -7244,12 +7280,14 @@ final class Browser: NSObject, ObservableObject {
         guard !gone.isEmpty else { return }
         let batches = Set(gone.compactMap(\.batch))
         let ids = Set(gone.map(\.id))
+        let discarded = ghosts.filter { ids.contains($0.id) || $0.batch.map(batches.contains) == true }
         ghosts.removeAll { ids.contains($0.id) || $0.batch.map(batches.contains) == true }
+        discardTerminals(in: discarded)
         if let last = Browser.lastClose, last.browser === self, !ghosts.contains(where: { $0.id == last.ghost }) {
             Browser.lastClose = nil
         }
         closedGroups = closedGroups.filter { id, _ in ghosts.contains { $0.groupID == id } }
-        saveTerminalGhosts()
+        saveNativeGhosts()
     }
 
     /// Dragged from one place in the row to another.
@@ -7286,9 +7324,9 @@ final class Browser: NSObject, ObservableObject {
             else { return }
             if unsaved {
                 Ask.sure(
-                    "Move Tab?",
-                    detail: "This page has unsaved form entries. It will reopen in “\(destination.name)” with that Space’s sign-ins, so the entries may be lost.",
-                    confirm: "Move",
+                    AppLocalization.text("Move Tab?"),
+                    detail: AppLocalization.format("This page has unsaved form entries. It will reopen in “%@” with that Space’s sign-ins, so the entries may be lost.", destination.name),
+                    confirm: AppLocalization.text("Move"),
                     then: complete
                 )
             } else {
@@ -7327,9 +7365,9 @@ final class Browser: NSObject, ObservableObject {
         asked.notify(queue: .main) {
             guard unsaved else { return complete() }
             Ask.sure(
-                "Move Group?",
-                detail: "A page in this group has unsaved form entries. The group will reopen in “\(destination.name)” with that Space’s sign-ins, so the entries may be lost.",
-                confirm: "Move",
+                AppLocalization.text("Move Group?"),
+                detail: AppLocalization.format("A page in this group has unsaved form entries. The group will reopen in “%@” with that Space’s sign-ins, so the entries may be lost.", destination.name),
+                confirm: AppLocalization.text("Move"),
                 then: complete
             )
         }
@@ -7350,7 +7388,7 @@ final class Browser: NSObject, ObservableObject {
         for tab in members { finishMove(tab, toSpace: destination.id, group: group, quietly: true) }
         writeSession(now: true)
         if let row = parked[destination.id] { writeSession(now: true, space: destination.id, row: row) }
-        announce("Moved \(group.name) to \(destination.name)")
+        announce(AppLocalization.format("Moved %@ to %@", group.name, destination.name))
     }
 
     /// Move to Space with several tabs picked: each goes as Move to Space
@@ -7382,7 +7420,7 @@ final class Browser: NSObject, ObservableObject {
             for tab in going { self.finishMove(tab, toSpace: id, quietly: true) }
             self.writeSession(now: true)
             if let row = self.parked[id] { self.writeSession(now: true, space: id, row: row) }
-            self.announce("Moved \(going.count) tabs to \(destination.name)")
+            self.announce(AppLocalization.format("Moved %@ tabs to %@", going.count, destination.name))
             then?()
         }
         let store = Spaces.store(for: id)
@@ -7396,9 +7434,9 @@ final class Browser: NSObject, ObservableObject {
         asked.notify(queue: .main) {
             guard unsaved else { return complete() }
             Ask.sure(
-                "Move Tabs?",
-                detail: "A page among these tabs has unsaved form entries. They will reopen in “\(destination.name)” with that Space’s sign-ins, so the entries may be lost.",
-                confirm: "Move",
+                AppLocalization.text("Move Tabs?"),
+                detail: AppLocalization.format("A page among these tabs has unsaved form entries. They will reopen in “%@” with that Space’s sign-ins, so the entries may be lost.", destination.name),
+                confirm: AppLocalization.text("Move"),
                 then: complete
             )
         }
@@ -7427,9 +7465,9 @@ final class Browser: NSObject, ObservableObject {
         tab.unsaved { unsaved in
             guard unsaved else { return complete() }
             Ask.sure(
-                "Move Tab?",
-                detail: "This page has unsaved form entries. It will reopen in “\(destination.name)” with that Space’s sign-ins, so the entries may be lost.",
-                confirm: "Move",
+                AppLocalization.text("Move Tab?"),
+                detail: AppLocalization.format("This page has unsaved form entries. It will reopen in “%@” with that Space’s sign-ins, so the entries may be lost.", destination.name),
+                confirm: AppLocalization.text("Move"),
                 then: complete
             )
         }
@@ -7459,7 +7497,7 @@ final class Browser: NSObject, ObservableObject {
         }
         parked[space] = row
         remember(tab, at: index)
-        tab.close()
+        tab.close(preservingTerminal: true)
         writeSession(now: true, space: space, row: row)
     }
 
@@ -7508,7 +7546,7 @@ final class Browser: NSObject, ObservableObject {
         }
         guard !quietly else { return }
         writeSession(now: true, space: source, row: from)
-        announce("Moved to \(destination.name)")
+        announce(AppLocalization.format("Moved to %@", destination.name))
     }
 
     /// A group carried from one space's panel to another's (SpacesSpread.swift):
@@ -7538,7 +7576,7 @@ final class Browser: NSObject, ObservableObject {
             } else if let to = self.parked[target] {
                 self.writeSession(now: true, space: target, row: to)
             }
-            self.announce("Moved \(group.name) to \(destination.name)")
+            self.announce(AppLocalization.format("Moved %@ to %@", group.name, destination.name))
         }
         let store = Spaces.store(for: target)
         guard members.contains(where: { !$0.shy && $0.store !== store }) else { return complete() }
@@ -7551,9 +7589,9 @@ final class Browser: NSObject, ObservableObject {
         asked.notify(queue: .main) {
             guard unsaved else { return complete() }
             Ask.sure(
-                "Move Group?",
-                detail: "A page in this group has unsaved form entries. The group will reopen in “\(destination.name)” with that Space’s sign-ins, so the entries may be lost.",
-                confirm: "Move",
+                AppLocalization.text("Move Group?"),
+                detail: AppLocalization.format("A page in this group has unsaved form entries. The group will reopen in “%@” with that Space’s sign-ins, so the entries may be lost.", destination.name),
+                confirm: AppLocalization.text("Move"),
                 then: complete
             )
         }
@@ -7641,7 +7679,7 @@ final class Browser: NSObject, ObservableObject {
         guard !quietly else { return true }
         writeSession(now: true)
         writeSession(now: true, space: id, row: row)
-        announce("Moved to \(destination.name)")
+        announce(AppLocalization.format("Moved to %@", destination.name))
         return true
     }
 
@@ -7917,7 +7955,7 @@ final class Browser: NSObject, ObservableObject {
     @discardableResult
     func addTabGroup(containing tab: Tab) -> UUID {
         let id = UUID()
-        tabGroups.append(TabGroup(id: id, name: "Group \(tabGroups.count + 1)", collapsed: false))
+        tabGroups.append(TabGroup(id: id, name: AppLocalization.format("Group %@", tabGroups.count + 1), collapsed: false))
         editingGroupID = id
         move(tab, toGroup: id)
         // A tab that can't be in a group (a pin, a private one) leaves none behind.
@@ -8095,6 +8133,88 @@ final class Browser: NSObject, ObservableObject {
         tabGroups.move(fromOffsets: IndexSet(integer: from), toOffset: index > from ? index + 1 : index)
         arrangeGroupedTabs()
         writeSession(now: true)
+    }
+
+    /// The terminal tabs launched from each canvas tab in this row, under
+    /// that canvas's id, in the canvas's folder and agent order. Only loose
+    /// terminals join: a pinned or grouped terminal, or one in a split pair,
+    /// keeps the place it was put in.
+    func canvasTerminals() -> [Tab.ID: [Tab]] {
+        var out: [Tab.ID: [Tab]] = [:]
+        for head in tabs where head.canvas != nil {
+            guard let canvas = head.canvas else { continue }
+            var seen = Set<String>()
+            var terms: [Tab] = []
+            for folder in canvas.folders {
+                for agent in CanvasAgent.allCases {
+                    guard let name = canvas.terminalNames(for: folder, privateTab: head.shy)[agent.rawValue],
+                          !(folder.detached?.contains(name) ?? false),
+                          seen.insert(name).inserted,
+                          let term = tabs.first(where: {
+                              $0.terminal?.name == name && $0.shy == head.shy && $0.pin == nil
+                                  && group(of: $0) == nil && split(for: $0) == nil
+                          }) else { continue }
+                    terms.append(term)
+                }
+            }
+            if !terms.isEmpty { out[head.id] = terms }
+        }
+        return out
+    }
+
+    /// The canvas tab this terminal was launched from, while that canvas is
+    /// in this row: the sidebar sets its terminals in under it. A terminal
+    /// dragged out is no longer under it (unless `includingDetached` asks).
+    func canvasHead(of tab: Tab, includingDetached: Bool = false) -> Tab.ID? {
+        guard let name = tab.terminal?.name else { return nil }
+        for head in tabs where head.canvas != nil && head.shy == tab.shy {
+            guard let canvas = head.canvas else { continue }
+            for folder in canvas.folders
+            where canvas.terminalNames(for: folder, privateTab: head.shy).values.contains(name)
+                && (includingDetached || !(folder.detached?.contains(name) ?? false)) {
+                return head.id
+            }
+        }
+        return nil
+    }
+
+    /// A canvas terminal dragged out from under its canvas, or back under
+    /// it: the canvas remembers, so the row settles the same way again.
+    func setCanvasTerminalDetached(_ tab: Tab, detached: Bool) {
+        guard let name = tab.terminal?.name,
+              let headID = canvasHead(of: tab, includingDetached: true),
+              let head = tabs.first(where: { $0.id == headID }), let canvas = head.canvas
+        else { return }
+        canvas.setDetached(name, detached, privateTab: head.shy)
+        arrangeCanvasTabs()
+    }
+
+    /// A canvas tab and its terminals stand together in the row, the
+    /// terminals right under it (see `tabs`): moved as one block, a terminal
+    /// opened again with its session rejoins, and with the canvas gone its
+    /// terminals fall back to where they were left. Stable: the row as it
+    /// stands, with each block settled under its canvas.
+    func arrangeCanvasTabs() {
+        guard tabs.contains(where: { $0.canvas != nil }) else { return }
+        let groups = canvasTerminals()
+        guard !groups.isEmpty else { return }
+        let grouped = Set(groups.values.flatMap { $0.map(\.id) })
+        var order: [Tab] = []
+        order.reserveCapacity(tabs.count)
+        var placed = Set<Tab.ID>()
+        for tab in tabs {
+            if grouped.contains(tab.id) { continue }
+            order.append(tab)
+            placed.insert(tab.id)
+            if let terms = groups[tab.id] {
+                for term in terms where !placed.contains(term.id) {
+                    order.append(term)
+                    placed.insert(term.id)
+                }
+            }
+        }
+        guard !order.elementsEqual(tabs, by: { $0.id == $1.id }) else { return }
+        tabs = order
     }
 
     /// The row in the order it is shown: the pins, each group's tabs in the
@@ -8310,7 +8430,7 @@ final class Browser: NSObject, ObservableObject {
         guard !links.isEmpty else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(links.joined(separator: "\n"), forType: .string)
-        announce(links.count == 1 ? "1 address copied" : "\(links.count) addresses copied")
+        announce(links.count == 1 ? AppLocalization.text("1 address copied") : AppLocalization.format("%@ addresses copied", links.count))
     }
 
     /// ⌃Tab, ⌃⇧Tab: the next tab on screen, round to the first again. It
@@ -8854,8 +8974,8 @@ final class Browser: NSObject, ObservableObject {
     /// agebrowser: tab terminal di sebuah folder yang langsung menjalankan agen
     /// (dipakai node folder di kanvas).
     @discardableResult
-    func startAgent(in path: String, command: String, label: String) -> Tab {
-        let tab = newTab()
+    func startAgent(in path: String, command: String, label: String, shy: Bool = false) -> Tab {
+        let tab = shy ? newShyTab() : newTab()
         tab.openTerminal(directory: path, command: command, title: label)
         editing = false
         return tab
@@ -8922,7 +9042,7 @@ final class Browser: NSObject, ObservableObject {
         typed = ""
         editing = false
         focusRequest += 1
-        announce("A tab that keeps nothing")
+        announce(AppLocalization.text("A tab that keeps nothing"))
         return tab
     }
 
@@ -8967,7 +9087,7 @@ final class Browser: NSObject, ObservableObject {
             refusals += 1
             return
         }
-        (active ?? tabs.first)?.go(to: url)
+        navigateFromField(to: url)
         editing = false
         typed = ""
     }
@@ -9019,7 +9139,7 @@ final class Browser: NSObject, ObservableObject {
         panel.allowedContentTypes = [type]
         panel.canCreateDirectories = true
         let title = tab.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let stem = (title.isEmpty ? tab.pageAddress?.host() ?? "Page" : title)
+        let stem = (title.isEmpty ? tab.pageAddress?.host() ?? AppLocalization.text("Page") : title)
             .replacingOccurrences(of: "/", with: "-")
             .replacingOccurrences(of: ":", with: "-")
         panel.nameFieldStringValue = stem.lowercased().hasSuffix(".\(ending)") ? stem : stem + ".\(ending)"
@@ -9043,7 +9163,7 @@ final class Browser: NSObject, ObservableObject {
             Browser.displayedPDF(in: tab) { [weak self] data in
                 guard let self else { finished?(false); return }
                 if let data {
-                    keep(.success(data), at: file, failed: "Couldn't export page", finished: finished)
+                    keep(.success(data), at: file, failed: AppLocalization.text("Couldn't export page"), finished: finished)
                 } else {
                     drawPDF(tab, to: file, finished: finished)
                 }
@@ -9062,7 +9182,7 @@ final class Browser: NSObject, ObservableObject {
             web.createPDF(configuration: WKPDFConfiguration()) { result in
                 let done = {
                     guard let self else { finished?(false); return }
-                    self.keep(result, at: file, failed: "Couldn't export page", finished: finished)
+                    self.keep(result, at: file, failed: AppLocalization.text("Couldn't export page"), finished: finished)
                 }
                 if unclipped { PDFUnclip.restore(web, then: done) } else { done() }
             }
@@ -9100,7 +9220,7 @@ final class Browser: NSObject, ObservableObject {
             let wrote = (try? data.write(to: file, options: .atomic)) != nil
             if wrote, marked { Browser.markDownloaded(file) }
             DispatchQueue.main.async {
-                if wrote { self?.announce("Saved \(file.lastPathComponent)", file: file) } else { self?.announce(failed) }
+                if wrote { self?.announce(AppLocalization.format("Saved %@", file.lastPathComponent), file: file) } else { self?.announce(failed) }
                 finished?(wrote)
             }
         }
@@ -9114,7 +9234,7 @@ final class Browser: NSObject, ObservableObject {
         }
         tab.web.createWebArchiveData { [weak self] result in
             guard let self else { finished?(false); return }
-            keep(result, at: file, failed: "Couldn't save page", marked: true, finished: finished)
+            keep(result, at: file, failed: AppLocalization.text("Couldn't save page"), marked: true, finished: finished)
         }
     }
 
@@ -9181,6 +9301,19 @@ final class Browser: NSObject, ObservableObject {
                 let tab = Tab(space: space)
                 prepare(tab)
                 tab.openTerminal(session: name)
+                tab.groupID = groups.contains(where: { $0.id == entry.groupID }) ? entry.groupID : nil
+                row.append(tab)
+                bySavedIndex[savedIndex] = tab
+                continue
+            }
+            if saved.scheme == "x-canvas", let id = saved.host, !id.isEmpty {
+                let tab = Tab(space: space)
+                prepare(tab)
+                tab.openCanvas(id: id)
+                tab.name = entry.name
+                tab.muted = entry.muted
+                if let touched = entry.touched { tab.touch(at: min(touched, Date())) }
+                tab.letGo = entry.letGo.map { min($0, Date()) }
                 tab.groupID = groups.contains(where: { $0.id == entry.groupID }) ? entry.groupID : nil
                 row.append(tab)
                 bySavedIndex[savedIndex] = tab
@@ -9557,12 +9690,12 @@ final class Browser: NSObject, ObservableObject {
                 case "refused":
                     if let spaceRequest { _ = self.spaceFloat.finish(spaceRequest) }
                     letGo()
-                    if !quietly { self.announce("This page keeps its video to itself") }
+                    if !quietly { self.announce(AppLocalization.text("This page keeps its video to itself")) }
                 default:
                     letGo()
                     if let otherwise { return self.picture(otherwise, quietly: quietly, toggle: toggle, spaceRequest: spaceRequest) }
                     if let spaceRequest { _ = self.spaceFloat.finish(spaceRequest) }
-                    if !quietly { self.announce("Nothing is playing here") }
+                    if !quietly { self.announce(AppLocalization.text("Nothing is playing here")) }
                 }
             }
         }
@@ -9753,7 +9886,7 @@ final class Browser: NSObject, ObservableObject {
         guard let found = answer as? [String: Any], found["floating"] as? Bool == true else {
             if let otherwise { return lift(otherwise, quietly: quietly, spaceRequest: spaceRequest) }
             if let spaceRequest { _ = spaceFloat.finish(spaceRequest) }
-            if !quietly { announce("Nothing is playing here") }
+            if !quietly { announce(AppLocalization.text("Nothing is playing here")) }
             return
         }
         guard finishSpaceFloat(spaceRequest, tab: tab, system: false) else { return }
@@ -9851,7 +9984,7 @@ final class Browser: NSObject, ObservableObject {
                 tab.applyVeils(curtain.css(on: host) + passingCSS(tab.id))
                 tab.stillShows(veil.target) { [weak self, weak tab] shows in
                     guard let self, let tab else { return }
-                    guard shows else { return announce("Hidden on this page — ⌘Z puts it back") }
+                    guard shows else { return announce(AppLocalization.text("Hidden on this page — ⌘Z puts it back")) }
                     passingVeils[tab.id]?.removeAll { $0.selector == selector }
                     tab.applyVeils(curtain.css(on: host) + passingCSS(tab.id))
                     announce(Self.keptOnScreen)
@@ -9866,7 +9999,7 @@ final class Browser: NSObject, ObservableObject {
             // neither kept nor listed.
             tab.stillShows(veil.target) { [weak self, weak tab] shows in
                 guard let self, let tab else { return }
-                guard shows else { return announce("Hidden — ⌘Z puts it back") }
+                guard shows else { return announce(AppLocalization.text("Hidden — ⌘Z puts it back")) }
                 if let veil = curtain.veils(on: host).first(where: { $0.selector == selector }) {
                     curtain.restore(veil, on: host)
                 }
@@ -9876,17 +10009,17 @@ final class Browser: NSObject, ObservableObject {
         }
         tab.onShape = { [weak self] tab, veil in
             guard let self, let host = curtain.host(of: tab.address) else { return }
-            let done = veil.shape?.resized == true ? "Resized" : "Moved"
+            let done = veil.shape?.resized == true ? AppLocalization.text("Resized") : AppLocalization.text("Moved")
             // A private tab writes nothing down: changed on this page only.
             if tab.shy {
                 guard let list = Curtain.reshaped(veil, in: passingVeils[tab.id] ?? []) else { return }
                 passingVeils[tab.id] = list
                 tab.applyVeils(curtain.css(on: host) + passingCSS(tab.id))
-                return announce(done + " on this page only. ⌘Z puts it back")
+                return announce(done + AppLocalization.text(" on this page only. ⌘Z puts it back"))
             }
             curtain.shape(veil, on: host)
             reveil(host)
-            announce(done + ", kept for this site. ⌘Z puts it back")
+            announce(done + AppLocalization.text(", kept for this site. ⌘Z puts it back"))
         }
         tab.onPickEnd = { [weak self] tab in
             guard let self, picking === tab else { return }
@@ -9961,7 +10094,7 @@ final class Browser: NSObject, ObservableObject {
             self?.cardSent(from: tab, site: host, fields)
         }
         tab.onPickTrouble = { [weak self] _, reason in
-            self?.announce("Couldn't hide that — \(reason)")
+            self?.announce(AppLocalization.format("Couldn't hide that — %@", reason))
         }
 
         // The line at the bottom doubles as the zoom read-out: it keeps being
@@ -10491,8 +10624,8 @@ final class Browser: NSObject, ObservableObject {
         let isAddress = Address.file(from: words) ?? Address.url(from: words) != nil
         let here = active?.isBlank ?? true
         let title = isAddress
-            ? (here ? "Open in this tab" : "Open in a new tab")
-            : (here ? "Search in this tab" : "Search in a new tab")
+            ? (here ? AppLocalization.text("Open in this tab") : AppLocalization.text("Open in a new tab"))
+            : (here ? AppLocalization.text("Search in this tab") : AppLocalization.text("Search in a new tab"))
         return Suggestion(key: words, title: title, url: url, kind: isAddress ? .known : .search)
     }
 
@@ -10500,7 +10633,7 @@ final class Browser: NSObject, ObservableObject {
     /// switcher reads as an answer rather than as one still working.
     var switcherNote: String? {
         guard summoning, offers.isEmpty else { return nil }
-        return typed.trimmingCharacters(in: .whitespaces).isEmpty ? "No other tabs open" : "No open tab matches"
+        return typed.trimmingCharacters(in: .whitespaces).isEmpty ? AppLocalization.text("No other tabs open") : AppLocalization.text("No open tab matches")
     }
 
     /// ⌘T's floating field before anything is typed, with Recent places in
@@ -10569,7 +10702,7 @@ final class Browser: NSObject, ObservableObject {
         } else if launching || aside {
             open(offer.url, foreground: true, from: active, loose: true)
         } else {
-            (active ?? tabs.first)?.go(to: offer.url)
+            navigateFromField(to: offer.url)
         }
         editing = false
         typed = ""
@@ -10619,7 +10752,8 @@ final class Browser: NSObject, ObservableObject {
     /// agebrowser: "Open Canvas" di daftar saran New tab. Kanvas yang sudah
     /// terbuka di sebuah tab tidak dibuka dua kali, tab itu yang dipilih.
     func openCanvasFromMenu() {
-        if let existing = tabs.first(where: { $0.canvas != nil }) {
+        let shy = privateWindow || active?.shy == true
+        if let existing = tabs.first(where: { $0.shy == shy && $0.canvas != nil }) {
             editing = false
             select(existing, taking: true)
             return
@@ -10733,7 +10867,7 @@ final class Browser: NSObject, ObservableObject {
             // The floating new tab, as Return: a tab of its own.
             open(url, foreground: true, from: active, loose: true)
         } else {
-            (active ?? tabs.first)?.go(to: url)
+            navigateFromField(to: url)
         }
         editing = false
         typed = ""
@@ -10873,13 +11007,23 @@ final class Browser: NSObject, ObservableObject {
         } else if editingPeek, peekInFront, let peek = peekTab {
             peek.go(to: url)
         } else {
-            going = active ?? tabs.first
-            going?.go(to: url)
+            going = navigateFromField(to: url)
         }
         if typedAddress, let going { typedTo[going.id] = (url, Date()) }
         if guessed, let going { going.dnsRetry.typedGuess(url) }
         editing = false
         typed = ""
+    }
+
+    /// A terminal or canvas would cover a page loaded in its own tab.
+    @discardableResult
+    private func navigateFromField(to url: URL) -> Tab? {
+        guard let tab = active ?? tabs.first else { return nil }
+        if tab.terminal != nil || tab.canvas != nil {
+            return open(url, foreground: true, from: tab, loose: true)
+        }
+        tab.go(to: url)
+        return tab
     }
 
     // MARK: - the page
@@ -10922,7 +11066,7 @@ final class Browser: NSObject, ObservableObject {
     func pauseDusk() {
         guard prefs.darkensPages else { return }
         Dusk.shared.pause(!Dusk.shared.paused)
-        announce(Dusk.shared.paused ? "Pages as their sites made them, until ⌥⇧⌘D" : "Light pages darkened again")
+        announce(Dusk.shared.paused ? AppLocalization.text("Pages as their sites made them, until ⌥⇧⌘D") : AppLocalization.text("Light pages darkened again"))
     }
 
     /// The darkening as it now stands, into every tab's next page and the
@@ -10966,7 +11110,7 @@ final class Browser: NSObject, ObservableObject {
         guard let tab = active else { return }
         tab.toggleReader { [weak self] worked in
             guard !worked else { return }
-            self?.announce("Nothing to read on this page")
+            self?.announce(AppLocalization.text("Nothing to read on this page"))
         }
     }
 
@@ -11399,10 +11543,10 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
                 let name = Mail.webmail.title
                 ask(from: webView, show: {
                     let alert = NSAlert()
-                    alert.messageText = "Write an email in \u{201C}\(name)\u{201D}?"
-                    alert.informativeText = "\(webView.url?.host() ?? "This page") wants to start an email."
-                    alert.addButton(withTitle: "Write")
-                    alert.addButton(withTitle: "Cancel")
+                    alert.messageText = AppLocalization.format("Write an email in “%@”?", name)
+                    alert.informativeText = AppLocalization.format("%@ wants to start an email.", webView.url?.host() ?? AppLocalization.text("This page"))
+                    alert.addButton(withTitle: AppLocalization.text("Write"))
+                    alert.addButton(withTitle: AppLocalization.text("Cancel"))
                     Dialogs.show(alert, over: webView) { [weak self, weak source] answer in
                         guard answer == .alertFirstButtonReturn else { return }
                         self?.openCompose(compose, beside: source)
@@ -11448,10 +11592,10 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
         // Over its own tab only, as a page's own questions are (see ask).
         ask(from: webView, show: {
             let alert = NSAlert()
-            alert.messageText = "Open \u{201C}\(name)\u{201D}?"
-            alert.informativeText = "\(webView.url?.host() ?? "This page") wants to open \(name)."
-            alert.addButton(withTitle: "Open")
-            alert.addButton(withTitle: "Cancel")
+            alert.messageText = AppLocalization.format("Open “%@”?", name)
+            alert.informativeText = AppLocalization.format("%@ wants to open %@.", webView.url?.host() ?? AppLocalization.text("This page"), name)
+            alert.addButton(withTitle: AppLocalization.text("Open"))
+            alert.addButton(withTitle: AppLocalization.text("Cancel"))
             // The box, only where there is a pair to keep. Unticked each
             // time: a yes for this link is not a yes for every one after.
             let offered = site.flatMap { site in appID.map { (site, $0) } }
@@ -11743,12 +11887,16 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
     /// A click on the line goes to the tab, as Arc's does (#1897).
     private func sayOpenedBehind(_ foreground: Bool) {
         guard !foreground, folded, !isPopup, prefs.saysOpenedBehind else { return }
-        announce("Opened in a new tab", tab: openedBehindLast.flatMap { id in tabs.contains { $0.id == id } ? id : nil })
+        announce(AppLocalization.text("Opened in a new tab"), tab: openedBehindLast.flatMap { id in tabs.contains { $0.id == id } ? id : nil })
     }
 
     /// The line's tab, from a click on the line; the line goes with it.
     func goToAnnouncedTab() {
-        guard let id = announcedTab, let tab = tabs.first(where: { $0.id == id }) else { return }
+        guard let id = announcedTab else { return }
+        if let space = parked.first(where: { $0.value.tabs.contains { $0.id == id && $0.terminal != nil } })?.key {
+            switchSpace(to: space)
+        }
+        guard let tab = tabs.first(where: { $0.id == id }) else { return }
         hush?.cancel()
         withAnimation(Browser.lineMotion) {
             announcement = nil
@@ -12069,7 +12217,7 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
             host = Browser.extensionName(asker.host)
             site = "\(asker.protocol.lowercased())://\(asker.host.lowercased())"
         } else {
-            host = origin.host.isEmpty ? (tab(for: webView)?.address?.host() ?? "This page") : origin.host
+            host = origin.host.isEmpty ? (tab(for: webView)?.address?.host() ?? AppLocalization.text("This page")) : origin.host
             site = origin.host.isEmpty ? host : "\(origin.protocol)://\(origin.host)" + (origin.port == 0 ? "" : ":\(origin.port)")
         }
         let key = "\(site)|\(type.rawValue)"
@@ -12214,7 +12362,7 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
         displayTab = tab
         decideDisplay = decisionHandler
         let asker = frame.securityOrigin
-        let host = origin.host.isEmpty ? (tab.address?.host() ?? "This page") : origin.host
+        let host = origin.host.isEmpty ? (tab.address?.host() ?? AppLocalization.text("This page")) : origin.host
         let named = Browser.extensionScheme(asker.protocol) ? Browser.extensionName(asker.host) : host
         // Recheck ownership when a background tab's question is shown.
         displayHeld = ask(from: webView, show: { [weak self, weak webView] in
@@ -12238,7 +12386,7 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
         if #available(macOS 15.4, *), let found = Extensions.shared.installed.first(where: { $0.id.lowercased() == id.lowercased() }) {
             return found.name
         }
-        return "An extension"
+        return AppLocalization.text("An extension")
     }
 
     /// A page asking where you are. WebKit asks this through a delegate
@@ -12650,15 +12798,15 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
         case NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed:
             return DNSRetryPolicy.gaveUp
         case NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost:
-            return "No connection."
+            return AppLocalization.text("No connection.")
         case NSURLErrorTimedOut:
-            return "The site took too long to answer."
+            return AppLocalization.text("The site took too long to answer.")
         case NSURLErrorCannotConnectToHost:
-            return "The site refused the connection."
+            return AppLocalization.text("The site refused the connection.")
         case NSURLErrorSecureConnectionFailed, NSURLErrorServerCertificateUntrusted:
-            return "The connection isn't secure."
+            return AppLocalization.text("The connection isn't secure.")
         default:
-            return "The page didn't load."
+            return AppLocalization.text("The page didn't load.")
         }
     }
 
@@ -12729,7 +12877,7 @@ extension Browser: WKDownloadDelegate {
         if chosen == nil { fetches.entry(for: download)?.retryName = prefs.asksWhereToSave || askedInstead ? file.lastPathComponent : name }
         if chosen == nil { fetches.entry(for: download)?.inDefaultFolder = !prefs.asksWhereToSave && !askedInstead }
         completionHandler(file)
-        announce("Downloading \(file.lastPathComponent)")
+        announce(AppLocalization.format("Downloading %@", file.lastPathComponent))
     }
 
     func downloadDidFinish(_ download: WKDownload) {
@@ -12741,14 +12889,14 @@ extension Browser: WKDownloadDelegate {
         (ended?.owner ?? self).relinquish(download)
         guard ended != nil else { return }
         guard let file else {
-            announce("Download finished")
+            announce(AppLocalization.text("Download finished"))
             return
         }
         // Where it came from goes with it only where the list keeps it too:
         // never a private page's, nor one whose history was cleared.
         Browser.markDownloaded(file, from: listed && entry?.addressForgotten != true ? source : nil)
         guard listed else {
-            announce("Saved \(file.lastPathComponent)")
+            announce(AppLocalization.format("Saved %@", file.lastPathComponent))
             return
         }
         if #available(macOS 15.4, *), let asked = source,
@@ -12779,10 +12927,10 @@ extension Browser: WKDownloadDelegate {
             if webView.configuration.websiteDataStore.isPersistent, anyTab(for: webView)?.shy != true {
                 saved(file, from: originatingURL)
             } else {
-                announce("Saved \(file.lastPathComponent)")
+                announce(AppLocalization.format("Saved %@", file.lastPathComponent))
             }
         } catch {
-            announce("Download failed")
+            announce(AppLocalization.text("Download failed"))
         }
     }
 
@@ -12926,7 +13074,7 @@ extension Browser: WKDownloadDelegate {
     private func saved(_ file: URL, from source: URL?, keepsAddress: Bool = true) {
         loot.add(Keep(name: file.lastPathComponent, from: source?.host() ?? "", path: file.path, date: Date(),
                       address: keepsAddress ? Keep.address(of: source) : nil))
-        announce("Saved \(file.lastPathComponent)", file: file)
+        announce(AppLocalization.format("Saved %@", file.lastPathComponent), file: file)
     }
 
     func download(
@@ -12942,7 +13090,7 @@ extension Browser: WKDownloadDelegate {
             DispatchQueue.main.async { [weak self] in self?.moveAfterRefusal(entry) }
             return
         }
-        if ended.announceFailure { announce("Download failed") }
+        if ended.announceFailure { announce(AppLocalization.text("Download failed")) }
     }
 
     /// A download the downloads folder refused before a byte was written
@@ -12988,7 +13136,7 @@ extension Browser: WKDownloadDelegate {
             let waiting = Browser.waitingAfterRefusal ?? []
             Browser.waitingAfterRefusal = nil
             guard let picked else {
-                announce("Download failed")
+                announce(AppLocalization.text("Download failed"))
                 return
             }
             keepDownloadsFolder(picked.deletingLastPathComponent(), for: refused)

@@ -67,18 +67,20 @@ struct Page: View {
                     .id(ObjectIdentifier(document))
                     .clipShape(Metrics.cardOutline(corner, squareTop: squareTop))
             }
-            if let terminal = tab.terminal {
-                TerminalTabView(session: terminal)
-                    .padding(EdgeInsets(top: 10, leading: 12, bottom: 6, trailing: 8))
-                    .background(Color.black)
+            if let terminal = tab.terminal, let browser {
+                PanePageView(tab: tab.id) {
+                    TerminalTabView(session: terminal, browser: browser, tab: tab.id)
+                        .padding(EdgeInsets(top: 10, leading: 12, bottom: 6, trailing: 8))
+                        .background(Color.black)
+                }
                     .id(ObjectIdentifier(terminal))
                     .clipShape(Metrics.cardOutline(corner, squareTop: squareTop))
             }
             if let canvas = tab.canvas {
-                CanvasTabView(session: canvas, onLaunch: { path, command, label in
-                    _ = browser?.startAgent(in: path, command: command, label: label)
-                })
-                    .background(Color(white: 0.07))
+                PanePageView(tab: tab.id) {
+                    CanvasTabView(session: canvas, browser: browser, privateTab: tab.shy)
+                        .background(Color(white: 0.07))
+                }
                     .id(ObjectIdentifier(canvas))
                     .clipShape(Metrics.cardOutline(corner, squareTop: squareTop))
             }
