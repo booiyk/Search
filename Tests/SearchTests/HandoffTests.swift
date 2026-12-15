@@ -21,7 +21,8 @@ final class HandoffTests: XCTestCase {
     }
 
     override class func tearDown() {
-        if let world = Store.world {
+        // Only a world of its own (see DownloadLifecycleTests).
+        if let world = Store.world, !world.hasPrefix("unit-") {
             UserDefaults.standard.removePersistentDomain(forName: "com.officecommun.search.test.\(world)")
             try? FileManager.default.removeItem(at: Store.folder)
         }

@@ -25,7 +25,10 @@ final class DownloadLifecycleTests: XCTestCase {
 
     override class func tearDown() {
         Disk.drain()
-        if let world = Store.world {
+        // Only a world of its own: in the shared TestWorld run the
+        // folder and settings are every later suite's too, and
+        // deleting them mid-run is what the next suite trips on.
+        if let world = Store.world, !world.hasPrefix("unit-") {
             let suite = "com.officecommun.search.test.\(world)"
             UserDefaults.standard.removePersistentDomain(forName: suite)
             try? FileManager.default.removeItem(at: Store.folder)

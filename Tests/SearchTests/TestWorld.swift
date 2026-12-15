@@ -69,10 +69,19 @@ enum TestWorld {
                 Browsers.discard(browser)
             }
             for window in NSApp.windows where window.isVisible { window.orderOut(nil) }
-            // Closing them wrote their tabs to the session file, where the
-            // next suite's first window would restore them as extra tabs:
-            // the swept world starts blank, as the first enter() left it.
+            // Closing them wrote their tabs to the session files, where the
+            // next suite's first window would restore them as extra tabs
+            // (restoreSession appends them): the swept world starts blank,
+            // as the first enter() left it. Drained first, or a queued
+            // Disk write lands after the removal and resurrects the file.
+            Disk.drain()
             try? FileManager.default.removeItem(at: Store.file("windows.json"))
+            if let names = try? FileManager.default.contentsOfDirectory(atPath: Store.folder.path) {
+                for name in names where name == "session.json"
+                    || (name.hasPrefix("session-") && name.hasSuffix(".json")) {
+                    try? FileManager.default.removeItem(at: Store.folder.appendingPathComponent(name))
+                }
+            }
         }
     }
 
@@ -80,6 +89,17 @@ enum TestWorld {
     /// which macOS keeps in ~/Library/Preferences whatever the home.
     private final class Cleanup: NSObject, XCTestObservation {
         static let shared = Cleanup()
+
+        /// Between tests, not only between classes: a test's browser
+        /// writes its session as it closes, and the next test's first
+        /// window would restore those tabs as its own (the EmptyHalf
+        /// pair with DownloadLifecycle: the write lands late, after
+        /// the next class's door). tearDowns have run by now, so
+        /// anything still open is this test's leak, never the next
+        /// one's setup — no suite keeps a browser across tests.
+        func testCaseDidFinish(_ testCase: XCTestCase) {
+            sweepLeftovers()
+        }
 
         func testBundleDidFinish(_ testBundle: Bundle) {
             Disk.drain()
