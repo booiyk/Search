@@ -5,11 +5,11 @@
 #
 #   ./build.sh                 debug-free release build, ad-hoc signed: runs here
 #   SEARCH_DEV=1 ./build.sh    the same as a dev build, named for
-#                              the branch (Search-split-view from
+#                              the branch (x-split-view from
 #                              claude/split-view-4a6927)
 #   SEARCH_DEV=1 SEARCH_FEATURE=name ./build.sh
-#                              the same, named Search-name
-#   ./build.sh release dmg     + build/Search.dmg, build/Search.zip and
+#                              the same, named x-name
+#   ./build.sh release dmg     + build/x.dmg, build/x.zip and
 #                                build/appcast.json, signed with Developer ID
 #                                if there is one in the keychain
 #   ./build.sh release ship    + both notarised, the DMG stapled
@@ -21,8 +21,7 @@
 # app bundle is just a folder with a plist and the binary in the right place.
 #
 # The three files keep the same names from release to release, so the site
-# links to them once and the updater reads one address forever. ./publish.sh
-# copies them into the site.
+# links to them once and the updater reads one address forever.
 #
 # Two builds from 1.0.5, each for one kind of Mac: Apple Silicon, in build/,
 # and Intel, in build/intel/, served from the site's search/intel/ folder
@@ -216,7 +215,7 @@ cp Search.sdef "$APP/Contents/Resources/"
 # what the app weighed (6.5 MB of binary, 2.7 without them), and nothing the
 # app reads while it runs. They are kept beside the build instead, as a dSYM
 # that turns the addresses in a crash report back into names (Console, or
-# atos -o build/Search.app.dSYM/Contents/Resources/DWARF/Search).
+# atos -o build/x.app.dSYM/Contents/Resources/DWARF/x).
 if [ "$CONFIG" = "release" ]; then
   rm -rf "$APP.dSYM"
   dsymutil "$BINARY" -o "$APP.dSYM" 2>/dev/null || echo "no dSYM this time" >&2
@@ -492,30 +491,6 @@ $(cat "$ENTRY")"
   \"devtools\": [$ENTRIES]"
   echo "devtools: ${#DEVTOOLS_PACKAGES[@]} package(s) in the feed"
 }
-# ML-DSA-65, on top of the Developer ID signature (idea 1722): the private
-# key from SEARCH_MLDSA_KEY_FILE (a file scripts/mldsa-keygen wrote) or
-# SEARCH_MLDSA_KEYCHAIN (the service of a generic password holding the same
-# text), never from the repo. Asked for and not possible → stop. Once
-# Updater.postQuantumKey is set, ship insists on it.
-sign_postquantum() {
-  local PUBLIC
-  PUBLIC="$(sed -n 's/.*static let postQuantumKey = "\([A-Za-z0-9+/=]*\)".*/\1/p' Sources/Search/Updater.swift)"
-  if [ -n "${SEARCH_MLDSA_KEY_FILE:-}" ] || [ -n "${SEARCH_MLDSA_KEYCHAIN:-}" ]; then
-    [ -n "$PUBLIC" ] || { echo "asked to sign the feed with ML-DSA, but Updater.postQuantumKey is empty — paste the key scripts/mldsa-keygen printed" >&2; exit 1; }
-    if [ -n "${SEARCH_MLDSA_KEY_FILE:-}" ]; then
-      [ -r "$SEARCH_MLDSA_KEY_FILE" ] || { echo "SEARCH_MLDSA_KEY_FILE: can't read $SEARCH_MLDSA_KEY_FILE" >&2; exit 1; }
-      swift scripts/mldsa.swift sign "$1/appcast.json" "$1/appcast.json.mldsa65" "$PUBLIC" < "$SEARCH_MLDSA_KEY_FILE"
-    else
-      security find-generic-password -s "$SEARCH_MLDSA_KEYCHAIN" -w \
-        | swift scripts/mldsa.swift sign "$1/appcast.json" "$1/appcast.json.mldsa65" "$PUBLIC"
-    fi
-    [ -s "$1/appcast.json.mldsa65" ] || { echo "no ML-DSA signature came out — not packing the feed" >&2; exit 1; }
-    echo "signed (ML-DSA-65): $1/appcast.json.mldsa65"
-  elif [ -n "$PUBLIC" ] && [ "$STEP" = "ship" ]; then
-    echo "Updater.postQuantumKey is set: ship signs the feed with ML-DSA too — set SEARCH_MLDSA_KEY_FILE or SEARCH_MLDSA_KEYCHAIN" >&2
-    exit 1
-  fi
-}
 write_appcast() {
   local DMGSHA
   DMGSHA="$(shasum -a 256 "$DMG" | cut -d' ' -f1)"
@@ -544,7 +519,6 @@ JSON
     SIGNED="$(mktemp -d)"
     cp "$OUT/appcast.json" "$SIGNED/appcast.json"
     codesign --force --timestamp --sign "$IDENTITY" --identifier com.officecommun.search.appcast "$SIGNED/appcast.json"
-    sign_postquantum "$SIGNED"
     ditto -c -k --sequesterRsrc "$SIGNED" "$OUT/appcast.json.zip"
     rm -rf "$SIGNED"
     echo "signed: $OUT/appcast.json.zip"

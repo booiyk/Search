@@ -8,9 +8,8 @@ import SwiftUI
 //
 // The tiles are the sites of the bookmark folder called Home, the same one
 // the plain Home grid shows (HomeGrid.swift). So they belong to the window's
-// profile as its bookmarks do, travel with iCloud sync as bookmarks
-// (Personal only, SYNC.md, nothing new in the contract), and are read from a
-// file that is quarantined, not trusted, when it doesn't decode.
+// profile as its bookmarks do, and are read from a file that is quarantined,
+// not trusted, when it doesn't decode.
 //
 // What a tile may be (TileAddress): a web address, http or https, and
 // nothing else, read as the address field reads what is typed. A name is
