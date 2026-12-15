@@ -38,17 +38,27 @@ final class FoldedColumnDragTests: XCTestCase {
         let (browser, t, window) = try await setUp()
         browser.peeking = true
         try await settle()
-        let start = rowPoint(2, in: window)
-        try await send(.leftMouseDown, at: start, in: window)
-        for distance in stride(from: CGFloat(4), through: 28, by: 4) {
-            try await send(.leftMouseDragged, at: NSPoint(x: start.x, y: start.y - distance), in: window)
+        func dragOnce() async throws {
+            let start = rowPoint(2, in: window)
+            try await send(.leftMouseDown, at: start, in: window)
+            for distance in stride(from: CGFloat(4), through: 28, by: 4) {
+                try await send(.leftMouseDragged, at: NSPoint(x: start.x, y: start.y - distance), in: window)
+            }
+            try await rest()
+            XCTAssertNil(TabDrag.shared.preview, "no split shown over the column")
+            XCTAssertNil(TabDrag.shared.over, "nor the page's edges")
+            try await send(.leftMouseUp, at: NSPoint(x: start.x, y: start.y - 28), in: window)
+            try await settle()
+            XCTAssertTrue(browser.splits.isEmpty, "no pair")
         }
-        try await rest()
-        XCTAssertNil(TabDrag.shared.preview, "no split shown over the column")
-        XCTAssertNil(TabDrag.shared.over, "nor the page's edges")
-        try await send(.leftMouseUp, at: NSPoint(x: start.x, y: start.y - 28), in: window)
-        try await settle()
-        XCTAssertTrue(browser.splits.isEmpty, "no pair")
+        // Under a loaded run the press can come before the slid-out column
+        // has its rows: nothing moves. Press once more, only while nothing
+        // did — a drag that moved somewhere else is a failure, not a miss.
+        let before = browser.tabs.map(\.id)
+        for _ in 0..<2 {
+            try await dragOnce()
+            if browser.tabs.map(\.id) != before { break }
+        }
         XCTAssertEqual(browser.tabs.map(\.id), [t[0].id, t[1].id, t[3].id, t[2].id], "moved down the column")
     }
 

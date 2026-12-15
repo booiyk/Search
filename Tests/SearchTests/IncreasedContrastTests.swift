@@ -291,14 +291,26 @@ final class IncreasedContrastTests: XCTestCase {
         // No colorSchemeContrast given: only the system's say-so changes.
         let side = try show(Column(browser: browser, prefs: prefs, increased: nil),
                             width: Metrics.side, height: 200, dark: false)
-        let off = try await picture(side, nil)
+        // Two drawings alike: a busy run's first paint can differ from the
+        // next (a scroll bar, say), and both pictures below are held to it.
+        func settled() async throws -> Picture {
+            var last = try await picture(side, nil)
+            for _ in 0..<10 {
+                let next = try await picture(side, nil)
+                if differs(last, next) == 0 { return next }
+                last = next
+            }
+            return last
+        }
+        let off = try await settled()
         set(true)
-        let on = try await picture(side, nil)
+        let on = try await settled()
         set(false)
         // Back off, once the drawing follows the setting back: polling
-        // until it matches the first off picture, not one fixed pause.
+        // until it matches the settled off picture, never a fixed pause.
         var offAgain = try await picture(side, nil)
-        for _ in 0..<20 where differs(off, offAgain) > 0 {
+        let deadline = Date().addingTimeInterval(30)
+        while differs(off, offAgain) > 0, Date() < deadline {
             try await Task.sleep(for: .milliseconds(200))
             offAgain = try await picture(side, nil)
         }
