@@ -892,9 +892,6 @@ enum SettingsIndex {
               title: "Address bar commands", detail: "\"settings\" or \"new tab\" alone in the address field goes there",
               more: "Part of a name, like \"down\" or \"dwn\", shows the command lower in the list, with every menu command and Settings page whose name has the words typed, as Arc's Command Bar.",
               keys: ["commandbar"], words: ["commands", "command palette"], kind: .note, findOnly: true),
-        .init(id: "news.note", group: "opening", icon: "sparkles",
-              title: "Show a note after updates", detail: "A short card the first time a new version opens",
-              keys: [Preferences.updateNoteKey], words: ["update", "updates", "what's new", "whats new", "popup", "pop-up", "card", "release notes", "after update"]),
         .init(id: "start.fresh", group: "opening", icon: "sunrise",
               title: "When Search opens", detail: "On a New Tab page, pins, groups and named tabs still come back; last time's others don't",
               keys: [Preferences.freshKey], words: ["restore", "session", "startup", "fresh window", "continue where you left off", "new tab page"]),
@@ -1162,7 +1159,6 @@ enum SettingsIndex {
         switch item.id {
         case "icloud", "icloud.erase": return ICloudSync.enabled
         case "handoff": return Handoff.enabled
-        case "news.note": return WhatsNew.enabled
         case "updates.version", "updates.auto", "updates.notice": return Updater.enabled
         case "privacy.clickIDs": return ClickIDs.possible
         case "privacy.gpc": return PrivacySignal.possible

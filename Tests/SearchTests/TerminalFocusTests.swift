@@ -19,7 +19,6 @@ final class TerminalFocusTests: XCTestCase {
         _ = NSApplication.shared
         browser = Browser(record: WindowRecord())
         browser.welcoming = false
-        browser.newsShowing = false
         let prefs = browser.prefs
         let saved = (prefs.splitView, prefs.usesTabGroups, prefs.splitControls, prefs.floatingNewTab)
         restorePrefs = {

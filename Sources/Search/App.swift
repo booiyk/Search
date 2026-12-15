@@ -587,15 +587,11 @@ struct SearchApp: App {
                 Button("Clear History…") { browser.clearBrowsingData() }
                     .shortcut("history.clear")
             }
-            // Search › About Search, our own window with a What's New button
-            // (About.swift); then Check for Updates…, as in any Mac app, and
-            // What's New…, this version's card again (idea 968).
+            // Search › About Search, our own window (About.swift); then
+            // Check for Updates…, as in any Mac app.
             CommandGroup(replacing: .appInfo) {
                 Button("About x") { AboutWindow.show() }
                 if Updater.enabled { UpdateMenuItem() }
-                if WhatsNew.current != nil {
-                    Button("What's New…") { WhatsNew.showAgain(in: browser) }
-                }
             }
             CommandGroup(after: .appSettings) {
                 Button("Settings…") { browser.tuning = true }
@@ -1242,25 +1238,12 @@ struct ContentView: View {
     /// Bookmarks, Passwords, Bring Things Over and the release notes are
     /// tabs of their own now (see InternalPages.swift); what is left here
     /// either comes before there are tabs (Welcome) or comes once by itself
-    /// and goes (What's New).
+    /// and goes.
     @ViewBuilder
     private var panels: some View {
         if browser.welcoming {
             WelcomePanel(browser: browser, prefs: browser.prefs)
                 .ignoresSafeArea()
-        }
-        // What's new, once after an update (see WhatsNew.swift). Every
-        // version's notes are a tab.
-        if browser.newsShowing, let release = WhatsNew.current {
-            sheet {
-                WhatsNewCard(release: release, close: { browser.newsShowing = false }, settings: {
-                    browser.newsShowing = false
-                    browser.show(InternalPage(.settings, SettingsPanel.Page.whatsNew.rawValue))
-                }, open: { url in
-                    browser.newsShowing = false
-                    _ = browser.open(url, foreground: true)
-                })
-            } close: { browser.newsShowing = false }
         }
         if browser.reviewing {
             // No dimming for this one: the whole point is to keep looking at
@@ -1525,7 +1508,6 @@ struct ContentView: View {
             }
             .onChange(of: browser.activeID) { _, _ in handBack() }
             .animation(Motion.settle, value: browser.welcoming)
-            .animation(Motion.settle, value: browser.newsShowing)
             .animation(Motion.settle, value: browser.reviewing)
             .animation(Motion.settle, value: browser.styling)
         .onAppear {
@@ -2296,8 +2278,6 @@ struct ContentView: View {
                 withAnimation(Motion.glide) { browser.makingSpace = false }
                 return true
             }
-            // The same panels in the same order as ⌘W (Browser.closeFront).
-            if browser.closePanel() { return true }
             if browser.suggesting != nil {
                 browser.dropChoice()
                 return true

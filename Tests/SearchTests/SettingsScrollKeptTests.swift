@@ -68,7 +68,6 @@ final class SettingsScrollKeptTests: XCTestCase {
 
         let browser = Browser(record: WindowRecord())
         browser.welcoming = false
-        browser.newsShowing = false
         defer { browser.closeAll() }
         let page = browser.tabs[0]
         page.restore(url: URL(string: "about:blank#page")!, title: "Page")

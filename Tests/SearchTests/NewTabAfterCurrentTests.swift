@@ -30,7 +30,6 @@ final class NewTabAfterCurrentTests: XCTestCase {
         prefs.splitView = false
         let browser = Browser(record: WindowRecord())
         browser.welcoming = false
-        browser.newsShowing = false
         defer {
             browser.closeAll()
             (prefs.newTabAfterCurrent, prefs.newTabPlace, prefs.newTabEveryTime, prefs.floatingNewTab,

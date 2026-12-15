@@ -23,7 +23,6 @@ final class TabSwitchFocusTests: XCTestCase {
 
         let browser = Browser(record: WindowRecord())
         browser.welcoming = false
-        browser.newsShowing = false
         defer { browser.closeAll() }
         let first = browser.tabs[0]
         first.restore(url: URL(string: "about:blank#first")!, title: "First")

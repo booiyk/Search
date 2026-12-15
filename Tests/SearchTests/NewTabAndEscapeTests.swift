@@ -23,7 +23,6 @@ final class NewTabAndEscapeTests: XCTestCase {
         prefs.newTabsArePrivate = false
         let browser = Browser(record: WindowRecord())
         browser.welcoming = false
-        browser.newsShowing = false
         return (browser, {
             browser.closeAll()
             (prefs.newTabEveryTime, prefs.escapeStopsLoading, prefs.floatingNewTab, prefs.newTabsArePrivate) = before

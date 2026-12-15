@@ -58,7 +58,6 @@ final class ShortcutTests: XCTestCase {
         prefs.newTabEveryTime = true
         let browser = Browser(record: WindowRecord())
         browser.welcoming = false
-        browser.newsShowing = false
         let window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: 900, height: 600),
                               styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -156,7 +155,6 @@ final class ShortcutTests: XCTestCase {
         let browser = Browser(record: WindowRecord())
         Browsers.register(browser)
         browser.welcoming = false
-        browser.newsShowing = false
         let fixture = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".html")
         try """
             <title>Key test</title><select id="box"><option>Friday</option></select>

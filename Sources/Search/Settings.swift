@@ -20,8 +20,6 @@ struct SettingsPanel: View {
     /// for it, as only the tab on screen is drawn and going to another tab
     /// took the panel, and the words, away (#1655).
     var tabID: UUID? = nil
-    /// What's New's release, for pictures; otherwise the last update's.
-    var news: WhatsNew.Release? = nil
     @Environment(\.asTab) private var asTab
 
     @ObservedObject private var updater = Updater.shared
@@ -60,17 +58,8 @@ struct SettingsPanel: View {
     @State private var earlier = SettingsIndex.earlierChoices()
     /// What Set Up Like Arc changed, for Undo.
     @ObservedObject private var likeArc = LikeArc.shared
-    /// What's New's dot, until it's opened once after an update.
-    @State private var newsDot = WhatsNew.unopened()
-    /// What's New › Worth a look, read once as the section opens: a row
-    /// switched on there stays rather than vanishing under the hand.
-    @State private var worth: [String]?
-
     enum Page: String, CaseIterable, Identifiable {
         case general, appearance, themes, tabs, browsing, spaces, passwords, privacy, ai, extensions, keyboard, about
-        /// What the last update added or changed (WhatsNew.swift), at the
-        /// top of the rail. Last here so the find field's order holds.
-        case whatsNew
         var id: String { rawValue }
         var title: String {
             switch self {
@@ -86,7 +75,6 @@ struct SettingsPanel: View {
             case .extensions: return "Extensions"
             case .keyboard: return "Keyboard & Mouse"
             case .about: return "About"
-            case .whatsNew: return "What's New"
             }
         }
         var icon: String {
@@ -103,12 +91,10 @@ struct SettingsPanel: View {
             case .extensions: return "puzzlepiece.extension"
             case .keyboard: return "keyboard"
             case .about: return "info.circle"
-            case .whatsNew: return "sparkle"
             }
         }
         var available: Bool {
             switch self {
-            case .whatsNew: return WhatsNew.latest != nil
             case .ai: return AI.shipped
             default: return true
             }
@@ -121,13 +107,13 @@ struct SettingsPanel: View {
             switch name.lowercased() {
             case "downloads": return .general
             case "shortcuts", "mouse": return .keyboard
-            case "whatsnew", "new": return Page.whatsNew.available ? .whatsNew : .general
+            case "whatsnew", "new": return .general
             default: return Page(rawValue: name.lowercased())
             }
         }
         /// The rail's three blocks: the browser, your data and tools, About.
         static var blocks: [[Page]] {
-            let sections: [[Page]] = [[.whatsNew, .general, .appearance, .themes, .tabs, .browsing, .spaces],
+            let sections: [[Page]] = [[.general, .appearance, .themes, .tabs, .browsing, .spaces],
                                       [.passwords, .privacy, .ai, .extensions, .keyboard],
                                       [.about]]
             return sections.map { $0.filter(\.available) }
@@ -166,8 +152,6 @@ struct SettingsPanel: View {
         .onChange(of: advancedOpen) { _, open in
             if let tabID { browser.settingsAdvanced[tabID] = open.isEmpty ? nil : open }
         }
-        .onAppear { if page == .whatsNew { sawNews() } }
-        .onChange(of: page) { _, page in if page == .whatsNew { sawNews() } }
     }
 
     /// Where this tab keeps how far down the section on screen was read:
@@ -178,17 +162,6 @@ struct SettingsPanel: View {
     }
 
     static func scrollKey(tab: UUID, page: Page) -> String { "\(tab.uuidString)/\(page.rawValue)" }
-
-    private func sawNews() {
-        if worth == nil {
-            let ids = WhatsNew.worthALook(prefs)
-            worth = ids
-            WhatsNew.sawWorth(ids)
-        }
-        guard newsDot else { return }
-        WhatsNew.opened()
-        newsDot = false
-    }
 
     /// In a tab of its own (see InternalPages.swift): the sections down the
     /// left, the window's whole height, and the section down the middle of
@@ -257,7 +230,7 @@ struct SettingsPanel: View {
                     PageRow(page: item, on: !searching && (whiteAt ?? page) == item,
                             under: !searching && (whiteAt ?? page) == item,
                             count: searching ? counts[item] ?? 0 : nil,
-                            dot: item == .whatsNew && newsDot) {
+                            dot: false) {
                         query = ""
                         page = item
                     }
@@ -513,71 +486,11 @@ struct SettingsPanel: View {
             ExtensionsPage(browser: browser)
         case .ai:
             if AI.shipped { AISettings(browser: browser, prefs: prefs) }
-        case .whatsNew:
-            whatsNew
         default:
             groups(of: page)
         }
         // Last on the page, under everything else it has.
         advanced(of: page)
-    }
-
-    /// What's New: the last update in a sentence, then the settings it
-    /// added or changed, each its live row, and its notable changes with
-    /// nothing to set. Every version's notes are a button away.
-    @ViewBuilder
-    private var whatsNew: some View {
-        if let release = news ?? WhatsNew.latest {
-            let items = WhatsNew.items(release)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("x \(release.version)")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Palette.ink)
-                Text((release.changes == nil ? "" : WhatsNew.summary(release) + ". ")
-                     + (release.highlights.isEmpty ? AppLocalization.text("Everything is already set as it should be: try what you like, at your own pace.") : AppLocalization.text("What changed, and nothing to decide.")))
-                    .font(.system(size: 12))
-                    .foregroundStyle(Palette.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.leading, 2)
-            if !release.highlights.isEmpty {
-                Card { HighlightList(highlights: release.highlights).padding(14) }
-            }
-            if !items.isEmpty {
-                GroupBlock(title: "New and changed settings", icon: "slider.horizontal.3") {
-                    Card { rows(items, searched: true) }
-                }
-            }
-            if !release.lines.isEmpty {
-                GroupBlock(title: "Also new", icon: "sparkle") {
-                    Card {
-                        ForEach(Array(release.lines.enumerated()), id: \.offset) { index, line in
-                            if index > 0 { Rule() }
-                            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                Text("•").foregroundStyle(Palette.faint)
-                                Text(AppLocalization.text(line))
-                                    .foregroundStyle(Palette.ink)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                Spacer(minLength: 0)
-                            }
-                            .font(.system(size: 12.5))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                        }
-                    }
-                }
-            }
-            let worthRows = (worth ?? []).compactMap(SettingsIndex.item)
-            if !worthRows.isEmpty {
-                GroupBlock(title: "Worth a look", icon: "hand.thumbsup") {
-                    Card { rows(worthRows, searched: true) }
-                }
-            }
-            HStack {
-                Spacer()
-                Pill("Every version's notes…") { browser.show(InternalPage(.notes)) }
-            }
-        }
     }
 
     private func groups(of page: Page) -> some View {
@@ -949,7 +862,6 @@ struct SettingsPanel: View {
             // Sync with iCloud too, this Mac bridges the two (ICloudSync).
             Switch(on: Binding(get: { sync.on }, set: { $0 ? sync.choose() : sync.turnOff() }))
         case "handoff": Switch(on: $prefs.handoff)
-        case "news.note": Switch(on: $prefs.updateNote)
         case "icloud":
             // Off limits in a build not signed for iCloud.
             let locked = !icloud.on && !icloud.available

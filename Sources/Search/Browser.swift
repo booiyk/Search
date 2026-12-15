@@ -258,8 +258,6 @@ final class Browser: NSObject, ObservableObject {
     }
     /// The first-launch walk-through, over everything. Also from the menu.
     @Published var welcoming = false
-    /// What's new, once after an update (see WhatsNew.swift).
-    @Published var newsShowing = false
 
     // MARK: - bookmarks
 
@@ -3925,7 +3923,6 @@ final class Browser: NSObject, ObservableObject {
                 announce(AppLocalization.text("“Let coding agents use Search” was turned on outside Settings, and stays off"))
             }
             welcoming = !prefs.welcomed
-            newsShowing = WhatsNew.due(prefs: prefs, welcoming: welcoming)
             // Once a day, quietly: is there a newer one?
             Updater.shared.checkIfDue { [weak self] line in self?.announce(line) }
             // With your other Macs, if that is on (see Sync.swift).
@@ -6495,7 +6492,6 @@ final class Browser: NSObject, ObservableObject {
             if !prefs.closeUnderField { return }
         }
         if peekInFront { closePeek() }
-        else if closePanel() { return }
         else if !pickedTabs.isEmpty { closePickedTabs() }
         else if let tab = active { closeTab(tab) }
     }
@@ -6611,14 +6607,6 @@ final class Browser: NSObject, ObservableObject {
 
     /// The panel over the page put away, if one is up — for ⌘W and Escape
     /// both. Whether there was one.
-    func closePanel() -> Bool {
-        // Settings, History and the rest are tabs now (InternalPages.swift):
-        // ⌘W closes them as it closes any tab, and Escape leaves them be.
-        if newsShowing { newsShowing = false }
-        else { return false }
-        return true
-    }
-
     /// ⌘W, or the cross on the tab. Closing the last one leaves a blank tab
     /// behind; closing that blank tab closes the window.
     /// Settings › Tabs › Swipe back closes a tab a link opened: on a tab a

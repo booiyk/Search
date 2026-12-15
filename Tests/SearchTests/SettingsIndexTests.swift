@@ -636,4 +636,10 @@ final class SettingsIndexTests: XCTestCase {
             XCTAssertTrue(SettingsIndex.find(words).contains { $0.id == "spaces" }, words)
         }
     }
+
+    func testURLBarFindsTheAddressBar() {
+        for words in ["url bar", "address bar", "url field"] {
+            XCTAssertTrue(SettingsIndex.find(words).contains { $0.id == "address.shown" }, words)
+        }
+    }
 }

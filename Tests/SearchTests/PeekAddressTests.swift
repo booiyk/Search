@@ -31,7 +31,6 @@ final class PeekAddressTests: XCTestCase {
         prefs.peekStays = peekStays
         let browser = Browser(record: WindowRecord())
         browser.welcoming = false
-        browser.newsShowing = false
         browser.newTab()
         let tab = try XCTUnwrap(browser.active)
         tab.go(to: under)

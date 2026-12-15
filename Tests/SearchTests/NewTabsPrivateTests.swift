@@ -21,7 +21,6 @@ final class NewTabsPrivateTests: XCTestCase {
         prefs.floatingNewTab = floating
         let browser = Browser(record: WindowRecord())
         browser.welcoming = false
-        browser.newsShowing = false
         return (browser, {
             browser.closeAll()
             (prefs.newTabsArePrivate, prefs.privateTabsInSeparateWindow, prefs.floatingNewTab) = before

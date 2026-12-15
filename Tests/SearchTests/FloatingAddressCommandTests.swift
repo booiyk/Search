@@ -20,7 +20,6 @@ final class FloatingAddressCommandTests: XCTestCase {
         }
 
         browser.welcoming = false
-        browser.newsShowing = false
         browser.folded = false
         prefs.addressLine = true
         prefs.sideIcons = false
