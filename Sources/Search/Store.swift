@@ -180,7 +180,9 @@ enum Store {
     /// differ from stores made by identifier in how long extension workers
     /// are let live.
     static var ownContainer: Bool {
-        (Bundle.main.bundleIdentifier ?? "") != "com.officecommun.search"
+        // The shipping app's own bundle id, not upstream's: a fork keeps
+        // its identifier, and only a test copy is somebody else's.
+        (Bundle.main.bundleIdentifier ?? "") != "com.booiyk.agebrowser"
     }
 
     /// The fixed identifiers of a test world's WebKit stores: 1 for websites,
