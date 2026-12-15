@@ -445,22 +445,37 @@ final class ContactFillTests: XCTestCase {
         return String(decoding: data, as: UTF8.self)
     }
 
+    /// One web view per configuration, kept for the whole suite: making
+    /// seventeen threw away WebKit processes faster than the pool could
+    /// give new pages one, and a later suite's first load never committed.
+    private static var sharedPages: [Bool: WKWebView] = [:]
+
     /// `contacts`: Fill in your contact details on, as Tab says it to a page.
     private func page(_ body: String, relay: (NSObject & WKScriptMessageHandler)? = nil,
                       contacts: Bool = true) async throws -> WKWebView {
-        let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = .nonPersistent()
-        let quiet = relay ?? Quiet()
-        configuration.userContentController.add(quiet, contentWorld: Web.world, name: FormRelay.name)
-        configuration.userContentController.addUserScript(
-            WKUserScript(source: FormRelay.script, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: Web.world))
-        if contacts {
+        let web: WKWebView
+        if relay == nil, let reused = Self.sharedPages[contacts] {
+            web = reused
+        } else {
+            let configuration = WKWebViewConfiguration()
+            configuration.websiteDataStore = .nonPersistent()
+            let quiet = relay ?? Quiet()
+            configuration.userContentController.add(quiet, contentWorld: Web.world, name: FormRelay.name)
             configuration.userContentController.addUserScript(
-                WKUserScript(source: FormRelay.contactsOn, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: Web.world))
+                WKUserScript(source: FormRelay.script, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: Web.world))
+            if contacts {
+                configuration.userContentController.addUserScript(
+                    WKUserScript(source: FormRelay.contactsOn, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: Web.world))
+            }
+            web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1200, height: 900), configuration: configuration)
+            if relay == nil {
+                Self.sharedPages[contacts] = web
+            } else {
+                holding += [quiet, web]
+            }
         }
-        let web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1200, height: 900), configuration: configuration)
         let loaded = Loaded()
-        holding += [loaded, quiet, web]
+        holding += [loaded]
         web.navigationDelegate = loaded
         web.loadHTMLString("<!doctype html><meta charset=utf-8><body>\(body)</body>", baseURL: URL(string: "https://shop.example.test/checkout"))
         try await loaded.wait()
