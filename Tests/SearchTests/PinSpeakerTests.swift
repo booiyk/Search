@@ -78,11 +78,11 @@ final class PinSpeakerTests: XCTestCase {
             playing.muted = false
             let quiet = try await picture(column, "column-quiet-\(look)")
             playing.noisy = true
-            let loud = try await picture(column, "column-playing-\(look)")
+            let loud = try await picture(column, "column-playing-\(look)", changedFrom: quiet, moreThan: 20)
             XCTAssertGreaterThan(differs(quiet, loud), 20, "\(look): the column's square says it plays")
             playing.noisy = false
             playing.muted = true
-            let muted = try await picture(column, "column-muted-\(look)")
+            let muted = try await picture(column, "column-muted-\(look)", changedFrom: loud, moreThan: 4)
             XCTAssertGreaterThan(differs(loud, muted), 4, "\(look): the muted speaker is another")
             close(column)
 
@@ -91,7 +91,7 @@ final class PinSpeakerTests: XCTestCase {
             playing.muted = false
             let top = try await picture(strip, "strip-quiet-\(look)")
             playing.noisy = true
-            let topLoud = try await picture(strip, "strip-playing-\(look)")
+            let topLoud = try await picture(strip, "strip-playing-\(look)", changedFrom: top, moreThan: 20)
             XCTAssertGreaterThan(differs(top, topLoud), 20, "\(look): the strip's square says it plays")
             playing.noisy = false
             close(strip)
@@ -152,6 +152,19 @@ final class PinSpeakerTests: XCTestCase {
                 .write(to: URL(fileURLWithPath: folder).appendingPathComponent("pin-speaker-\(name).png"))
         }
         return Picture(rep: rep)
+    }
+
+    /// The picture once the drawing has changed from `old`: a loaded run can
+    /// take the state before SwiftUI has drawn it, leaving the two alike.
+    private func picture(_ host: NSView, _ name: String?,
+                         changedFrom old: Picture, moreThan count: Int) async throws -> Picture {
+        var now = try await picture(host, name)
+        for _ in 0..<10 {
+            if differs(old, now) > count { return now }
+            try await Task.sleep(for: .milliseconds(100))
+            now = try await picture(host, name)
+        }
+        return now
     }
 
     private func differs(_ a: Picture, _ b: Picture) -> Int {

@@ -32,7 +32,7 @@ final class OneWindowRehostTests: XCTestCase {
     private func pastTheMove() {
         let done = expectation(description: "past the move's turn")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { done.fulfill() }
-        wait(for: [done], timeout: 2)
+        wait(for: [done], timeout: 10)
     }
 
     /// `read` on the next turn of the main queue, right after what was
@@ -44,7 +44,8 @@ final class OneWindowRehostTests: XCTestCase {
             value = read()
             done.fulfill()
         }
-        wait(for: [done], timeout: 2)
+        // Ten seconds: a loaded full run once took the turn past two.
+        wait(for: [done], timeout: 10)
         return value
     }
 
@@ -291,6 +292,6 @@ extension XCTestCase {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { check() }
         }
         check()
-        wait(for: [done], timeout: 2)
+        wait(for: [done], timeout: 10)
     }
 }

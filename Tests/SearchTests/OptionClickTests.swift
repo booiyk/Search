@@ -152,7 +152,8 @@ final class OptionClickTests: XCTestCase {
         try await settle()
         // The pin's square, which answers only a double click while it is on
         // screen (it goes home): ⌥-click is heard all the same.
-        try await click(NSPoint(x: 40, y: window.frame.height - Metrics.strip - 17), in: window, option: true)
+        try await click(NSPoint(x: 40, y: window.frame.height - Metrics.strip - 17), in: window, option: true,
+                        until: { browser.activeSplit != nil })
         XCTAssertNotNil(browser.activeSplit, "its page split, as ⌥⌘N splits it")
         XCTAssertNil(browser.editingPin)
     }
@@ -219,17 +220,27 @@ final class OptionClickTests: XCTestCase {
     }
 
     /// Down and up, through NSApp as the hand's are, with ⌥ on both or not.
-    private func click(_ point: NSPoint, in window: NSWindow, option: Bool) async throws {
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            let event = try XCTUnwrap(NSEvent.mouseEvent(
-                with: type, location: point, modifierFlags: option ? .option : [],
-                timestamp: ProcessInfo.processInfo.systemUptime,
-                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
-                pressure: type == .leftMouseUp ? 0 : 1
-            ))
-            NSApp.sendEvent(event)
-            try await Task.sleep(for: .milliseconds(40))
+    /// `until`: click again while it still isn't so, for a row a loaded run
+    /// has not laid out when the first press comes.
+    private func click(_ point: NSPoint, in window: NSWindow, option: Bool,
+                       until: (() -> Bool)? = nil) async throws {
+        for _ in 0..<(until == nil ? 1 : 3) {
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                let event = try XCTUnwrap(NSEvent.mouseEvent(
+                    with: type, location: point, modifierFlags: option ? .option : [],
+                    timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+                    pressure: type == .leftMouseUp ? 0 : 1
+                ))
+                NSApp.sendEvent(event)
+                try await Task.sleep(for: .milliseconds(40))
+            }
+            try await settle()
+            if let until {
+                if until() { return }
+            } else {
+                return
+            }
         }
-        try await settle()
     }
 }
