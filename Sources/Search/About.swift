@@ -68,7 +68,7 @@ struct AboutView: View {
     /// As the standard panel writes it: "Version 1.0.18 (202611221830)".
     static var versionLine: String {
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
-        return build.isEmpty ? AppLocalization.format("Version %@", Updater.version) : AppLocalization.format("Version %@ (%@)", Updater.version, build)
+        return build.isEmpty ? AppLocalization.format("Version %@", AppVersion.version) : AppLocalization.format("Version %@ (%@)", AppVersion.version, build)
     }
 
     static var copyright: String {

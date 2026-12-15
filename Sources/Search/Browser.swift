@@ -3923,8 +3923,6 @@ final class Browser: NSObject, ObservableObject {
                 announce(AppLocalization.text("“Let coding agents use Search” was turned on outside Settings, and stays off"))
             }
             welcoming = !prefs.welcomed
-            // Once a day, quietly: is there a newer one?
-            Updater.shared.checkIfDue { [weak self] line in self?.announce(line) }
             // With your other Macs, if that is on (see Sync.swift).
             Sync.shared.start()
             // With iCloud, if that is on instead (see ICloudSync.swift).

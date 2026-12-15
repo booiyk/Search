@@ -1,9 +1,11 @@
+import AppKit
 import Foundation
+import os
 
-/// How Search comes back after Restart (Updater.relaunch): a shell, started
-/// before the quit, that waits for this process to be gone and then asks
-/// macOS to open the bundle again. Foundation only, so the relaunch probe
-/// (Tests/relaunch_probe.sh) compiles this very file into a throwaway app.
+/// How x comes back after Restart: a shell, started before the quit, that
+/// waits for this process to be gone and then asks macOS to open the bundle
+/// again. The relaunch probe (Tests/relaunch_probe.sh) compiles this very
+/// file into a throwaway app.
 ///
 /// Waiting for the process alone wasn't enough (idea 1599): LaunchServices
 /// can still list a GUI app for a moment after it has exited, and `open` in
@@ -41,6 +43,35 @@ enum Relaunch {
     /// `/bin/sh` and what to give it.
     static func arguments(pid: Int32, bundleIdentifier: String?, open command: [String]) -> [String] {
         ["-c", script, "sh", String(pid), bundleIdentifier ?? ""] + command
+    }
+
+    /// Restart asked for: quit now, come back through the waiter below
+    /// (started from applicationWillTerminate, Links.swift).
+    private static let requested = OSAllocatedUnfairLock<Bool>(initialState: false)
+
+    static func relaunch() {
+        requested.withLock { $0 = true }
+        NSApp.terminate(nil)
+    }
+
+    static func cancelRelaunch() {
+        requested.withLock { $0 = false }
+    }
+
+    static func relaunchAfterQuit() {
+        let was = requested.withLock { flag -> Bool in
+            defer { flag = false }
+            return flag
+        }
+        guard was else { return }
+        let waiter = Process()
+        waiter.executableURL = URL(fileURLWithPath: "/bin/sh")
+        waiter.arguments = arguments(
+            pid: ProcessInfo.processInfo.processIdentifier,
+            bundleIdentifier: Bundle.main.bundleIdentifier,
+            open: open(bundle: Bundle.main.bundleURL.path, environment: ProcessInfo.processInfo.environment)
+        )
+        try? waiter.run()
     }
 
     /// `open` and what to give it: the bundle, and the variables that made

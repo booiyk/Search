@@ -218,7 +218,7 @@ final class AIEngine: ObservableObject {
             SecRequirementCreateWithString("identifier \"\(identifier)\"" as CFString, [], &made)
             requirement = made
         } else {
-            requirement = Updater.developerID(team: Updater.team, identifier: identifier)
+            requirement = Signing.developerID(team: Signing.team, identifier: identifier)
         }
         guard let requirement else { return false }
         let strict = SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckAllArchitectures)
@@ -396,7 +396,7 @@ final class AIEngine: ObservableObject {
         if Store.testing {
             SecRequirementCreateWithString("identifier \"\(identifier)\"" as CFString, [], &requirement)
         } else {
-            requirement = Updater.developerID(team: Updater.team, identifier: identifier)
+            requirement = Signing.developerID(team: Signing.team, identifier: identifier)
         }
         guard let requirement, SecCodeCheckValidity(code, [], requirement) == errSecSuccess else { return false }
         var staticCode: SecStaticCode?

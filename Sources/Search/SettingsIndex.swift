@@ -106,8 +106,8 @@ enum SettingsIndex {
         .init(id: "mouse", page: .keyboard, title: "Mouse and trackpad", icon: "computermouse"),
         .init(id: "anywhere", page: .keyboard, title: "From any app", icon: "macwindow.on.rectangle"),
 
-        .init(id: "updates", page: .about, title: Updater.enabled ? "Updates" : "Help",
-              icon: Updater.enabled ? "arrow.triangle.2.circlepath" : "questionmark.circle"),
+        .init(id: "updates", page: .about, title: "Help",
+              icon: "questionmark.circle"),
         .init(id: "news", page: .about, title: "News by email", icon: "envelope.open"),
         .init(id: "developer", page: .about, title: "Developer", icon: "hammer"),
 
@@ -1056,15 +1056,6 @@ enum SettingsIndex {
               keys: ["launcher.little"], words: ["little arc", "little window", "small window", "quick look", "option command n"], parent: "launcher.on", advanced: true),
 
         // About
-        .init(id: "updates.version", group: "updates", icon: "arrow.down.app",
-              title: "Updates", detail: "Checked every hour on its own", words: ["version", "update"]),
-        .init(id: "updates.auto", group: "updates", icon: "arrow.triangle.2.circlepath",
-              title: "Install updates on its own", detail: "Off, Search tells you and waits for Install",
-              keys: [Updater.installKey], words: ["automatic updates"]),
-        .init(id: "updates.notice", group: "updates", icon: "arrow.down.circle",
-              title: "Show when an update is ready", detail: "\"Update ready\" and Restart at the foot of the column, or a pill by the tabs",
-              more: "Only while a new version is waiting. Its × or right-click › Hide puts it away until the next version; Restart is also in the x menu.",
-              keys: [UpdateNotice.key], words: ["update ready", "restart to update", "update notice", "new version"], kind: .note, findOnly: true),
         .init(id: "about.feedback", group: "updates", icon: "envelope",
               title: "Found something wrong?", detail: "Opens a draft with the version already in it", words: ["bug", "feedback", "report"]),
         .init(id: "about.notes", group: "updates", icon: "sparkles",
@@ -1154,7 +1145,6 @@ enum SettingsIndex {
     private static func offered(_ item: SettingsItem) -> Bool {
         switch item.id {
         case "icloud", "icloud.erase": return ICloudSync.enabled
-        case "updates.version", "updates.auto", "updates.notice": return Updater.enabled
         case "privacy.clickIDs": return ClickIDs.possible
         case "privacy.gpc": return PrivacySignal.possible
         case "tabs.tidy": return TidyTitles.available
@@ -1166,7 +1156,7 @@ enum SettingsIndex {
 
     /// Earlier choices appear in General and in search, outside the regular rows.
     static func earlierChoices(_ store: UserDefaults = Store.settings) -> [Retired.Switch] {
-        Retired.earlier(store).filter { $0.key != UpdateNotice.key || Updater.enabled }
+        Retired.earlier(store)
     }
 
     // MARK: - finding

@@ -259,7 +259,7 @@ final class DevToolsPackages: ObservableObject {
         guard SecStaticCodeCreateWithPath(bundle as CFURL, [], &code) == errSecSuccess, let code else { throw Refused.signature }
         let requirement: SecRequirement?
         if release {
-            requirement = Updater.developerID(team: Updater.team, identifier: offer.identifier)
+            requirement = Signing.developerID(team: Signing.team, identifier: offer.identifier)
         } else {
             var made: SecRequirement?
             SecRequirementCreateWithString("identifier \"\(offer.identifier)\"" as CFString, [], &made)
@@ -502,9 +502,9 @@ final class DevToolsPackages: ObservableObject {
             try FileManager.default.copyItem(at: offer.url, to: file)
         } else {
             // Plain http only for a test run pointed at a feed of its own
-            // (Updater.overridden), as the feed itself; the package is still
+            // (Signing.feedOverridden), as the feed itself; the package is still
             // checked by hash and by the release signature rules.
-            guard scheme == "https" || (scheme == "http" && Updater.overridden) else {
+            guard scheme == "https" || (scheme == "http" && Signing.feedOverridden) else {
                 throw AIDownload.Failure(AppLocalization.text("Not a secure address."))
             }
             let configuration = URLSessionConfiguration.ephemeral
@@ -934,9 +934,9 @@ struct DevToolsPackageList: View {
                 }
             }
         case .removedLoaded:
-            Line(name, AppLocalization.text("Removed. Restart Search to unload it.")) { Pill("Restart") { Updater.shared.relaunch() } }
+            Line(name, AppLocalization.text("Removed. Restart Search to unload it.")) { Pill("Restart") { Relaunch.relaunch() } }
         case .updatedLoaded:
-            Line(name, AppLocalization.text("Updated. Restart Search to use the new version.")) { Pill("Restart") { Updater.shared.relaunch() } }
+            Line(name, AppLocalization.text("Updated. Restart Search to use the new version.")) { Pill("Restart") { Relaunch.relaunch() } }
         case .idle:
             Line(name + (installed.map { " \($0.offer.display)" } ?? ""), "\(AppLocalization.text(offer.summary))\(adds)\n\(version)") {
                 HStack(spacing: 6) {

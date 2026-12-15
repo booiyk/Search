@@ -132,10 +132,10 @@ final class SettingsIndexTests: XCTestCase {
         let suite = "settings-disabled-\(UUID().uuidString)"
         let store = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { store.removePersistentDomain(forName: suite) }
-        store.set(false, forKey: UpdateNotice.key)
+        store.set(false, forKey: "whatsnew.note")
         store.set(false, forKey: "tabs.pinCounts")
         XCTAssertEqual(SettingsIndex.earlierChoices(store).map(\.key), ["tabs.pinCounts"])
-        XCTAssertEqual(store.object(forKey: UpdateNotice.key) as? Bool, false)
+        XCTAssertEqual(store.object(forKey: "whatsnew.note") as? Bool, false)
     }
 
     func testDefaultsForUntouchedKeys() {

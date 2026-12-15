@@ -587,11 +587,9 @@ struct SearchApp: App {
                 Button("Clear History…") { browser.clearBrowsingData() }
                     .shortcut("history.clear")
             }
-            // x › About x, our own window (About.swift); then
-            // Check for Updates…, as in any Mac app.
+            // x › About x, our own window (About.swift).
             CommandGroup(replacing: .appInfo) {
                 Button("About x") { AboutWindow.show() }
-                if Updater.enabled { UpdateMenuItem() }
             }
             CommandGroup(after: .appSettings) {
                 Button("Settings…") { browser.tuning = true }
@@ -2696,32 +2694,6 @@ private struct TabImmersionWatch: View {
         // window works out from it at once must read the new value.
         Color.clear.frame(width: 0, height: 0)
             .onReceive(tab.immersion) { _ in changed() }
-    }
-}
-
-/// The update command, as the updater stands: Check for Updates…, Install
-/// Update when installing on its own is off, Download Update… when it
-/// couldn't install itself, Restart to Update once a newer build is in place.
-/// Its own view, so only the updater's changes redraw it (see SearchApp.body).
-private struct UpdateMenuItem: View {
-    @ObservedObject private var updater = Updater.shared
-
-    var body: some View {
-        switch updater.stage {
-        case .none:
-            Button(updater.checking ? AppLocalization.text("Checking for Updates…") : AppLocalization.text("Check for Updates…")) { updater.checkByHand() }
-                .disabled(updater.checking)
-        case .waiting:
-            Button("Install Update") { updater.install() }
-        case .fetching:
-            Button("Downloading Update…") {}
-                .disabled(true)
-        case .ready:
-            Button("Restart to Update") { updater.relaunch() }
-        case .offered:
-            Button(updater.fetchingDisk ? AppLocalization.text("Downloading Update…") : AppLocalization.text("Download Update…")) { updater.openDisk() }
-                .disabled(updater.fetchingDisk)
-        }
     }
 }
 

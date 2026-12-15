@@ -75,7 +75,7 @@ final class Links: NSObject, NSApplicationDelegate {
     /// closed for good, whose tabs would go (see Browsers.closing).
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard MainActor.assumeIsolated({ Tab.reviewMarkdownChanges(in: Browsers.all.flatMap(\.tabsWithMarkdownDrafts)) }) else {
-            MainActor.assumeIsolated { Updater.shared.cancelRelaunch() }
+            MainActor.assumeIsolated { Relaunch.cancelRelaunch() }
             return .terminateCancel
         }
         let waiting = MainActor.assumeIsolated { Browser.cancelAllFileImports() }
@@ -134,7 +134,7 @@ final class Links: NSObject, NSApplicationDelegate {
         // No app an extension started stays running once Search has gone,
         // as with Chrome (idea 1549).
         if #available(macOS 15.4, *) { ExtensionNative.stopAll() }
-        MainActor.assumeIsolated { Updater.shared.relaunchAfterQuit() }
+        MainActor.assumeIsolated { Relaunch.relaunchAfterQuit() }
     }
 
     /// The nearest thing to a crash reporter a browser with no server can
@@ -701,8 +701,8 @@ final class Links: NSObject, NSApplicationDelegate {
         text.scheme = "mailto"
         text.path = "hello@searchbrowser.app"
         text.queryItems = [
-            URLQueryItem(name: "subject", value: AppLocalization.format("Search feedback — %@ (%@)", Updater.version, Updater.build)),
-            URLQueryItem(name: "body", value: "\n\n—\nSearch \(Updater.version), build \(Updater.build), macOS \(ProcessInfo.processInfo.operatingSystemVersionString)"),
+            URLQueryItem(name: "subject", value: AppLocalization.format("x feedback — %@ (%@)", AppVersion.version, AppVersion.build)),
+            URLQueryItem(name: "body", value: "\n\n—\nx \(AppVersion.version), build \(AppVersion.build), macOS \(ProcessInfo.processInfo.operatingSystemVersionString)"),
         ]
         guard let url = text.url else { return }
         // With a webmail chosen, its compose page, in a tab of the window in
