@@ -247,13 +247,13 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
         stopObserving()
         isRunning = false
         agentRunning = false
-        title = "Terminal (selesai)"
+        title = AppLocalization.text("Terminal (done)")
     }
     func processFailedToStart(source: TerminalView, error: LocalProcessError) {
         stopObserving()
         isRunning = false
         agentRunning = false
-        title = "Terminal (gagal dimulai)"
+        title = AppLocalization.text("Terminal (failed to start)")
     }
 }
 

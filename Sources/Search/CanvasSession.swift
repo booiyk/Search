@@ -185,8 +185,8 @@ final class CanvasSession: ObservableObject {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = true
-        panel.prompt = "Tambah"
-        panel.message = "Pilih folder untuk ditambahkan ke kanvas"
+        panel.prompt = AppLocalization.text("Add")
+        panel.message = AppLocalization.text("Choose a folder to add to the canvas")
         guard panel.runModal() == .OK else { return }
         for url in panel.urls where !folders.contains(where: { $0.path == url.path }) {
             // Tersebar melingkar di sekitar agen, tidak bertumpuk.
@@ -242,7 +242,7 @@ final class CanvasSession: ObservableObject {
         var isFolder: ObjCBool = false
         guard node.path.hasPrefix("/"), FileManager.default.fileExists(atPath: node.path, isDirectory: &isFolder),
               isFolder.boolValue, FileManager.default.isExecutableFile(atPath: node.path) else {
-            browser.announce("Folder \(node.name) tidak dapat dibuka. Periksa lokasi dan izin aksesnya.")
+            browser.announce(AppLocalization.format("The folder %@ could not be opened. Check its location and permissions.", node.name))
             return nil
         }
         if let name = terminalNames(for: node, privateTab: privateTab)[agent.rawValue] {
@@ -364,7 +364,7 @@ struct CanvasTabView: View {
                 .overlay(alignment: .topLeading) {
                     HStack(spacing: 12) {
                         Button(action: session.addFolder) {
-                            Label("Tambah folder", systemImage: "plus")
+                            Label(AppLocalization.text("Add folder"), systemImage: "plus")
                                 .font(.system(size: 13, weight: .medium))
                                 .frame(height: 36)
                                 .contentShape(Rectangle())
@@ -373,7 +373,7 @@ struct CanvasTabView: View {
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: 12) {
                                 Divider().frame(height: 15)
-                                Text("\(connected.count) tersambung")
+                                Text(AppLocalization.format("%@ connected", connected.count))
                                     .font(.system(size: 12))
                                     .foregroundStyle(.secondary)
                             }
@@ -387,7 +387,7 @@ struct CanvasTabView: View {
                         }
                         .buttonStyle(.plain)
                         .disabled(session.zoom <= CanvasSession.zoomLimits.lowerBound)
-                        .help("Perkecil kanvas")
+                        .help(AppLocalization.text("Zoom canvas out"))
                         Button(action: session.resetZoom) {
                             Text("\(Int((session.zoom * 100).rounded()))%")
                                 .font(.system(size: 12))
@@ -396,7 +396,7 @@ struct CanvasTabView: View {
                         }
                         .buttonStyle(.plain)
                         .disabled(session.zoom == 1)
-                        .help("Atur ulang zoom kanvas")
+                        .help(AppLocalization.text("Reset canvas zoom"))
                         Button(action: { session.zoomBy(1.25) }) {
                             Image(systemName: "plus.magnifyingglass")
                                 .frame(width: 22, height: 22)
@@ -404,7 +404,7 @@ struct CanvasTabView: View {
                         }
                         .buttonStyle(.plain)
                         .disabled(session.zoom >= CanvasSession.zoomLimits.upperBound)
-                        .help("Perbesar kanvas")
+                        .help(AppLocalization.text("Zoom canvas in"))
                     }
                     .lineLimit(1)
                     .padding(.horizontal, 15)
@@ -576,21 +576,21 @@ private struct CanvasWelcome: View {
             if compact {
                 HStack {
                     AgentIcon(size: 29)
-                    Text("Kanvas Agen").font(.headline)
+                    Text(AppLocalization.text("Agent Canvas")).font(.headline)
                 }
             } else {
                 AgentIcon(size: 54)
-                Text("Kanvas Agen")
+                Text(AppLocalization.text("Agent Canvas"))
                     .font(.system(size: 23, weight: .semibold))
                     .padding(.top, 14)
-                Text("Pilih agen, lalu tambahkan folder proyek.")
+                Text(AppLocalization.text("Choose an agent, then add a project folder."))
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.top, 5)
             }
             HStack {
-                Text(compact ? "Agen" : "Agen utama").foregroundStyle(.secondary)
+                Text(AppLocalization.text(compact ? "Agent" : "Main agent")).foregroundStyle(.secondary)
                 Spacer(minLength: 4)
                 CanvasAgentMenu(session: session)
             }
@@ -601,7 +601,7 @@ private struct CanvasWelcome: View {
             .padding(.top, compact ? 12 : 22)
 
             Button(action: session.addFolder) {
-                Label("Tambah folder", systemImage: "plus")
+                Label(AppLocalization.text("Add folder"), systemImage: "plus")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
@@ -657,8 +657,8 @@ private struct CanvasAgentMenu: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .accessibilityLabel("Agen utama, \(session.agent.title)")
-        .help("Pilih agen utama")
+        .accessibilityLabel(AppLocalization.format("Main agent, %@", session.agent.title))
+        .help(AppLocalization.text("Choose the main agent"))
     }
 }
 
@@ -709,7 +709,7 @@ private struct AgentBox: View {
 
             VStack(spacing: 0) {
                 if rows.isEmpty {
-                    Text("Belum ada sambungan")
+                    Text(AppLocalization.text("No connections yet"))
                         .foregroundStyle(.secondary)
                         .frame(height: CanvasStyle.rowHeight)
                 } else {
@@ -746,7 +746,7 @@ private struct AgentBox: View {
                     session.commitAgent()
                 }
         )
-        .help("Seret untuk memindahkan agen di kanvas")
+        .help(AppLocalization.text("Drag to move the agent on the canvas"))
         .contextMenu { AgentChoices(session: session) }
     }
 }
@@ -795,7 +795,7 @@ private struct FolderBox: View {
         .frame(width: CanvasStyle.folderWidth, height: CanvasStyle.folderHeight, alignment: .leading)
         .modifier(CanvasGlass(hovered: hovered))
         .onHover { hovered = $0 }
-        .help("Klik dua kali untuk menjalankan \(defaultAgent.title) di \(node.path)")
+        .help(AppLocalization.format("Double-click to run %@ in %@", defaultAgent.title, node.path))
         .gesture(
             DragGesture(minimumDistance: 2, coordinateSpace: .global)
                 .onChanged { value in
@@ -819,27 +819,27 @@ private struct FolderBox: View {
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .help(node.connected ? "Putuskan dari agen" : "Sambungkan ke agen")
-            .accessibilityLabel(node.connected ? "Putuskan dari agen" : "Sambungkan ke agen")
+            .help(node.connected ? AppLocalization.text("Disconnect from agent") : AppLocalization.text("Connect to agent"))
+            .accessibilityLabel(node.connected ? AppLocalization.text("Disconnect from agent") : AppLocalization.text("Connect to agent"))
             .offset(x: node.folderPort.x, y: node.folderPort.y)
         }
         .contextMenu {
-            Button("Jalankan \(defaultAgent.title) di sini (agen utama)") {
+            Button(AppLocalization.format("Run %@ here (main agent)", defaultAgent.title)) {
                 launch(defaultAgent)
             }
             Divider()
             ForEach(CanvasAgent.allCases, id: \.self) { kind in
-                Button("Jalankan \(kind.title) di sini") {
+                Button(AppLocalization.format("Run %@ here", kind.title)) {
                     launch(kind)
                 }
             }
             Divider()
-            Button(node.connected ? "Putuskan dari agen" : "Sambungkan ke agen", action: toggle)
-            Button("Tampilkan di Finder") {
+            Button(AppLocalization.text(node.connected ? "Disconnect from agent" : "Connect to agent"), action: toggle)
+            Button(AppLocalization.text("Show in Finder")) {
                 NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: node.path)])
             }
             Divider()
-            Button("Hapus dari kanvas", role: .destructive, action: remove)
+            Button(AppLocalization.text("Remove from canvas"), role: .destructive, action: remove)
         }
     }
 }
@@ -866,7 +866,7 @@ private struct CanvasAgentLink: View {
     let focus: () -> Void
     private var running: Bool { session.isRunning && session.agentRunning == true }
     private var status: String {
-        !session.isRunning || session.agentRunning == false ? "Selesai" : running ? "Aktif" : "Status belum diketahui"
+        !session.isRunning || session.agentRunning == false ? AppLocalization.text("Done") : running ? AppLocalization.text("Active") : AppLocalization.text("Status unknown")
     }
 
     var body: some View {
@@ -880,8 +880,8 @@ private struct CanvasAgentLink: View {
             .background(.primary.opacity(0.06), in: Capsule())
         }
         .buttonStyle(.plain)
-        .help("\(title): \(status). Buka terminal")
-        .accessibilityLabel("\(title): \(status). Buka terminal")
+        .help(AppLocalization.format("%@: %@. Open terminal", title, status))
+        .accessibilityLabel(AppLocalization.format("%@: %@. Open terminal", title, status))
         .task(id: session.name) {
             while !Task.isCancelled {
                 await session.refreshAgentStatus()
