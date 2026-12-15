@@ -36,12 +36,27 @@ final class FoldedColumnDragTests: XCTestCase {
 
     func testReorderingInTheColumnOutOverThePageSplitsNothing() async throws {
         let (browser, t, window) = try await setUp()
+        // Held out by the app's own hold, a real pointer moving elsewhere in
+        // the run can't slide the column back between the presses.
+        browser.floatingSidebarHeld = true
         browser.peeking = true
-        try await settle()
-        func dragOnce() async throws {
+        try await waitUntil("the column out over the page") {
+            columnMarkers(in: window).contains { $0.contains(rowPoint(2, in: window)) }
+        }
+        let before = browser.tabs.map(\.id)
+        func dragOnce() async throws -> Bool {
             let start = rowPoint(2, in: window)
             try await send(.leftMouseDown, at: start, in: window)
-            for distance in stride(from: CGFloat(4), through: 28, by: 4) {
+            try await send(.leftMouseDragged, at: NSPoint(x: start.x, y: start.y - 8), in: window)
+            // Under a loaded run the press can be handled before the row's
+            // gesture hears it: wait for the drag to take the tab, then go
+            // on; if it didn't, let go and press again.
+            guard await waitFor(2, { TabDrag.shared.source(of: t[2]) != nil }) else {
+                try await send(.leftMouseUp, at: NSPoint(x: start.x, y: start.y - 8), in: window)
+                try await settle()
+                return false
+            }
+            for distance in stride(from: CGFloat(12), through: 28, by: 4) {
                 try await send(.leftMouseDragged, at: NSPoint(x: start.x, y: start.y - distance), in: window)
             }
             try await rest()
@@ -50,14 +65,15 @@ final class FoldedColumnDragTests: XCTestCase {
             try await send(.leftMouseUp, at: NSPoint(x: start.x, y: start.y - 28), in: window)
             try await settle()
             XCTAssertTrue(browser.splits.isEmpty, "no pair")
+            return browser.tabs.map(\.id) != before
         }
-        // Under a loaded run the press can come before the slid-out column
-        // has its rows: nothing moves. Press once more, only while nothing
-        // did — a drag that moved somewhere else is a failure, not a miss.
-        let before = browser.tabs.map(\.id)
-        for _ in 0..<2 {
-            try await dragOnce()
-            if browser.tabs.map(\.id) != before { break }
+        // A drag that moved somewhere else is a failure, not a miss.
+        for _ in 0..<3 {
+            if try await dragOnce() { break }
+            browser.peeking = true
+            try await waitUntil("the column out again") {
+                columnMarkers(in: window).contains { $0.contains(rowPoint(2, in: window)) }
+            }
         }
         XCTAssertEqual(browser.tabs.map(\.id), [t[0].id, t[1].id, t[3].id, t[2].id], "moved down the column")
     }
@@ -67,26 +83,14 @@ final class FoldedColumnDragTests: XCTestCase {
     func testTheColumnsMarkerIsOnlyOverThePageWhileItIsOut() async throws {
         let (browser, _, window) = try await setUp()
         let row = rowPoint(2, in: window)
-        func columnMarkers() -> [NSRect] {
-            var found: [NSRect] = []
-            func walk(_ view: NSView) {
-                if let marker = view as? SplitDropZone.Marker, marker.kind == .strip, marker.tab == nil,
-                   !marker.isHiddenOrHasHiddenAncestor {
-                    found.append(marker.convert(marker.bounds, to: nil))
-                }
-                view.subviews.forEach(walk)
-            }
-            window.contentView.map(walk)
-            return found
-        }
         let bounds = window.contentView?.bounds ?? .zero
-        print("away:", columnMarkers())
-        XCTAssertFalse(columnMarkers().contains { $0.intersects(bounds) && $0.contains(NSPoint(x: 40, y: row.y)) },
+        print("away:", columnMarkers(in: window))
+        XCTAssertFalse(columnMarkers(in: window).contains { $0.intersects(bounds) && $0.contains(NSPoint(x: 40, y: row.y)) },
                        "away, nothing of the column is over the page's left edge")
         browser.peeking = true
         try await settle()
-        print("out:", columnMarkers())
-        XCTAssertTrue(columnMarkers().contains { $0.contains(row) }, "out, the column's marker is under its rows")
+        print("out:", columnMarkers(in: window))
+        XCTAssertTrue(columnMarkers(in: window).contains { $0.contains(row) }, "out, the column's marker is under its rows")
     }
 
     // MARK: - helpers
@@ -137,6 +141,37 @@ final class FoldedColumnDragTests: XCTestCase {
 
     private func rowPoint(_ index: Int, in window: NSWindow) -> NSPoint {
         NSPoint(x: 70, y: window.frame.height - Metrics.strip - 14 - CGFloat(index) * 28)
+    }
+
+    private func columnMarkers(in window: NSWindow) -> [NSRect] {
+        var found: [NSRect] = []
+        func walk(_ view: NSView) {
+            if let marker = view as? SplitDropZone.Marker, marker.kind == .strip, marker.tab == nil,
+               !marker.isHiddenOrHasHiddenAncestor {
+                found.append(marker.convert(marker.bounds, to: nil))
+            }
+            view.subviews.forEach(walk)
+        }
+        window.contentView.map(walk)
+        return found
+    }
+
+    private func waitUntil(_ message: String, _ condition: () -> Bool) async throws {
+        for _ in 0..<400 {
+            if condition() { return }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        XCTFail("Timed out waiting for \(message)")
+        throw NSError(domain: "FoldedColumnDragTests", code: 1)
+    }
+
+    private func waitFor(_ seconds: TimeInterval, _ condition: () -> Bool) async -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        while Date() < deadline {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        return condition()
     }
 
     private func send(_ type: NSEvent.EventType, at point: NSPoint, in window: NSWindow) async throws {
