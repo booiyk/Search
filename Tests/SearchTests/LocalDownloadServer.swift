@@ -47,7 +47,7 @@ final class LocalDownloadServer {
                 Darwin.bind(server, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
             }
         }
-        guard bound == 0, Darwin.listen(server, 8) == 0 else {
+        guard bound == 0, Darwin.listen(server, 128) == 0 else {
             Darwin.close(server)
             throw Self.socketError("bind/listen")
         }
@@ -142,7 +142,7 @@ final class LocalDownloadServer {
         let shouldTruncate = ["/failure.bin", "/retry.bin"].contains(request.path) && attempt == 1
         requestsLock.unlock()
 
-        if request.path == "/page" {
+        if request.path == "/page" || request.path == "/other" {
             let body = Data("<!doctype html><title>Download fixture</title><p>Local test page</p>".utf8)
             let headers = "HTTP/1.1 200 OK\r\n"
                 + "Content-Type: text/html; charset=utf-8\r\n"

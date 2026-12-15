@@ -25,8 +25,8 @@ final class CopyAddressTabTests: XCTestCase {
         let tab = browser.benchOpen(origin.url("page"))
         let other = browser.benchOpen(origin.url("other"))
         browser.activeID = tab.id
-        try await waitForAddress(tab)
-        try await waitForAddress(other)
+        try await waitForAddress(tab, origin.url("page"))
+        try await waitForAddress(other, origin.url("other"))
 
         // A tab's right-click menu: that tab's address, the one in front kept.
         browser.copyAddress(of: other, to: board)
@@ -39,7 +39,7 @@ final class CopyAddressTabTests: XCTestCase {
         // A peek over the page: its address, not the page's under it.
         browser.peek(destination.url("page"), from: tab)
         let peek = try XCTUnwrap(browser.peekTab)
-        try await waitForAddress(peek)
+        try await waitForAddress(peek, destination.url("page"))
         XCTAssertTrue(browser.tabInFront === peek)
         browser.copyAddress(to: board)
         XCTAssertEqual(board.string(forType: .string), destination.url("page").absoluteString)
@@ -50,13 +50,20 @@ final class CopyAddressTabTests: XCTestCase {
         XCTAssertEqual(board.string(forType: .string), origin.url("page").absoluteString)
     }
 
-    private func waitForAddress(_ tab: Search.Tab) async throws {
-        let deadline = Date().addingTimeInterval(15)
-        while Date() < deadline {
-            if tab.address != nil, !tab.loading { return }
-            try await Task.sleep(for: .milliseconds(20))
+    private func waitForAddress(_ tab: Search.Tab, _ url: URL) async throws {
+        // A loaded full run can take far longer than 15 s to load a page,
+        // and a load cancelled under that pressure never recovers on its
+        // own (its address is gone with the discarded view): load it again
+        // once, as a reload would.
+        for attempt in 0...1 {
+            let deadline = Date().addingTimeInterval(30)
+            while Date() < deadline {
+                if tab.address == url, !tab.loading { return }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            if attempt == 0 { tab.go(to: url) }
         }
-        XCTFail("The tab never got its address")
+        XCTFail("The tab never got its address: address=\(String(describing: tab.address)) loading=\(tab.loading) builtURL=\(String(describing: tab.built?.url))")
         throw NSError(domain: "CopyAddressTabTests", code: 1)
     }
 }
