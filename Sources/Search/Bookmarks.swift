@@ -1925,7 +1925,11 @@ final class BookmarkMenu: NSObject, NSMenuDelegate {
         if tracking, !menu.items.contains(where: { $0.tag == Self.mark }) { fill(menu) }
     }
 
-    private var menu: NSMenu? { NSApp.mainMenu?.items.first(where: { $0.title == AppLocalization.text("Bookmarks") })?.submenu }
+    private var menu: NSMenu? {
+        NSApp.mainMenu?.items.first {
+            $0.title == AppLocalization.text("Bookmarks") || $0.title == AppLocalization.systemText("Bookmarks")
+        }?.submenu
+    }
 
     /// The window in front's: its profile's bookmarks (see Profiles.swift).
     private var shown: Browser? { Browsers.front.flatMap { !$0.isPopup ? $0 : nil } ?? browser }

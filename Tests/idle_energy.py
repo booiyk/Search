@@ -105,7 +105,7 @@ def launch(nap):
     if os.path.exists(sv.SOCK):
         os.remove(sv.SOCK)
     before = sv.running()
-    env = ["--env", f"SEARCH_PROBE={sv.W}"] + (["--env", "SEARCH_MEASURE=1"] if nap else [])
+    env = ["--env", f"SEARCH_PROBE={sv.W}", "--env", "SEARCH_LOCALE=en-US"] + (["--env", "SEARCH_MEASURE=1"] if nap else [])
     subprocess.run(["open", "-n", "-g", "-j", *env, sv.APP])
     for _ in range(600):
         if os.path.exists(sv.SOCK):

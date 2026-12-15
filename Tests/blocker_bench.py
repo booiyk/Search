@@ -179,7 +179,7 @@ def launch():
     if os.path.exists(SOCK): os.remove(SOCK)
     before = running()
     t0 = time.monotonic()
-    subprocess.run(["open", "-n", "-g", "-j", "--env", f"SEARCH_PROBE={W}", APP])
+    subprocess.run(["open", "-n", "-g", "-j", "--env", f"SEARCH_PROBE={W}", "--env", "SEARCH_LOCALE=en-US", APP])
     for _ in range(300):
         if os.path.exists(SOCK):
             try: cmd({"do": "tabs"}, timeout=5); break

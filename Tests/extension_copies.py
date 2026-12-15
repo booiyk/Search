@@ -128,7 +128,7 @@ def main():
     for key in ["bench", "welcomed"]:
         subprocess.run(["defaults", "write", SUITE, key, "-bool", "true"])
     sock = f"{SUPPORT}/bench.sock"
-    subprocess.run(["open", "-n", "-g", "-j", "--env", f"SEARCH_PROBE={W}", APP])
+    subprocess.run(["open", "-n", "-g", "-j", "--env", f"SEARCH_PROBE={W}", "--env", "SEARCH_LOCALE=en-US", APP])
     try:
         for _ in range(150):
             if os.path.exists(sock): break

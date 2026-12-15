@@ -93,7 +93,7 @@ def launch_with(link):
     """sv.launch, handed a link to launch with."""
     if os.path.exists(sv.SOCK): os.remove(sv.SOCK)
     before = sv.running()
-    subprocess.run(["open", "-n", "-g", "-j", "--env", f"SEARCH_PROBE={sv.W}", "--env", f"SEARCH_LINK={link}", sv.APP])
+    subprocess.run(["open", "-n", "-g", "-j", "--env", f"SEARCH_PROBE={sv.W}", "--env", "SEARCH_LOCALE=en-US", "--env", f"SEARCH_LINK={link}", sv.APP])
     for _ in range(150):
         if os.path.exists(sv.SOCK): break
         time.sleep(0.1)
@@ -107,9 +107,12 @@ try:
 
     # Small windows off, as they are unless turned on: no Open in Small
     # Window in the Tabs menu (nor in a tab's menu, built the same way).
-    def tabs_menu(): return sv.cmd({"do": "menus"})["menus"].get("Tabs", [])
+    def tabs_menu():
+        menus = sv.cmd({"do": "menus"})["menus"]
+        return menus.get("Tabs") or menus.get("Tab") or []
     t.ok("small windows off: no Open in Small Window in the Tabs menu",
-         "Open in Small Window" not in tabs_menu() and "Duplicate Tab" in tabs_menu(), tabs_menu())
+         "Open in Small Window" not in tabs_menu() and "Buka di Jendela Kecil" not in tabs_menu()
+         and ("Duplicate Tab" in tabs_menu() or "Gandakan Tab" in tabs_menu()), tabs_menu())
 
     # A tab already in the row, lifted into a small window, then kept back.
     page = f"{sv.BASE}/aside"
@@ -274,7 +277,8 @@ try:
     def active(): return next((x["url"] for x in tabs() if x["active"]), "")
     opened = f"{sv.BASE}/open"
     sv.setup(**{"links.little": True}); sv.launch()
-    t.ok("small windows on: Open in Small Window in the Tabs menu", "Open in Small Window" in tabs_menu(), tabs_menu())
+    t.ok("small windows on: Open in Small Window in the Tabs menu",
+         any(i in tabs_menu() for i in ("Open in Small Window", "Buka di Jendela Kecil")), tabs_menu())
     sv.cmd({"do": "open", "url": opened}); time.sleep(1.5)
     windows(action="link", url=opened); time.sleep(0.5)
     t.ok("off: a link to an open page gets a small window", little("look")["littles"] == [opened], little("look"))

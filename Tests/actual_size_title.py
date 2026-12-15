@@ -18,7 +18,9 @@ sv.use("actual-size-title")
 
 def view():
     time.sleep(0.4)
-    return [i for i in sv.cmd({"do": "menus"})["menus"].get("View", []) if i.startswith("Actual Size")]
+    menus = sv.cmd({"do": "menus"})["menus"]
+    # The menu bar itself follows the host language (View/Lihat); the item is ours, in English.
+    return [i for i in (menus.get("View") or menus.get("Lihat") or []) if i.startswith("Actual Size")]
 
 
 if __name__ == "__main__":

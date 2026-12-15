@@ -25,6 +25,15 @@ import WebKit
 
 @MainActor
 final class Bench {
+    /// A menu-bar menu by its English title. SwiftUI builds the bar from the
+    /// bundle, which follows the Mac's language; a probe may pin
+    /// AppLocalization.text to English, so both spellings are tried.
+    static func menuBar(_ english: String) -> NSMenu? {
+        NSApp.mainMenu?.items.first {
+            $0.title == AppLocalization.text(english) || $0.title == AppLocalization.systemText(english)
+        }?.submenu
+    }
+
     /// The bookmark button's list held off screen for `dropdown popover`.
     static var dropdownHeld: NSViewController?
     /// The icons opened over the page held open while the pointer is
@@ -2496,7 +2505,7 @@ final class Bench {
                 _ = browser.bookmarks.add(url, title: tab.title)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                let menu = NSApp.mainMenu?.items.first { $0.title == AppLocalization.text("Bookmarks") }?.submenu
+                let menu = Bench.menuBar("Bookmarks")
                 if let menu { menu.delegate?.menuNeedsUpdate?(menu) }
                 answer(["kept": browser.pageKept,
                         "items": menu?.items.prefix(2).map(\.title) ?? [],
@@ -3128,7 +3137,9 @@ final class Bench {
                 ["folder": folder.title, "items": BookmarkMenu.shared.walk(folder).map { line($0.depth, $0.item) }]
             }
             var menu: [[String: Any]] = []
-            if let bar = NSApp.mainMenu, let main = bar.items.first(where: { $0.title == AppLocalization.text("Bookmarks") })?.submenu {
+            if let bar = NSApp.mainMenu,
+               let main = bar.items.first(where: { $0.title == AppLocalization.text("Bookmarks")
+                   || $0.title == AppLocalization.systemText("Bookmarks") })?.submenu {
                 // The bookmarks go in only while the menu bar is in use
                 // (#1137): told it is, as a click on it would, and let go
                 // of after.
@@ -3535,7 +3546,7 @@ final class Bench {
                     kept[kind.rawValue] = domain[kind.key] ?? NSNull()
                 }
                 var items: [[String: Any]] = []
-                if let edit = NSApp.mainMenu?.items.first(where: { $0.title == "Edit" })?.submenu {
+                if let edit = Bench.menuBar("Edit") {
                     edit.delegate?.menuNeedsUpdate?(edit)
                     if let sub = edit.items.first(where: { $0.title == AppLocalization.text("Substitutions") })?.submenu {
                         sub.delegate?.menuNeedsUpdate?(sub)
@@ -3549,7 +3560,7 @@ final class Bench {
                 let correct = NSMenuItem(title: "", action: NSSelectorFromString("toggleAutomaticSpellingCorrection:"), keyEquivalent: "")
                 let field = web.map { $0.validateUserInterfaceItem(correct) } ?? false
                 var tick: Any = NSNull()
-                if let edit = NSApp.mainMenu?.items.first(where: { $0.title == "Edit" })?.submenu,
+                if let edit = Bench.menuBar("Edit"),
                    let spelling = edit.items.first(where: { $0.title == AppLocalization.text("Spelling and Grammar") })?.submenu {
                     spelling.delegate?.menuNeedsUpdate?(spelling)
                     if let item = spelling.items.first(where: { $0.title == AppLocalization.text("Correct Spelling Automatically") }) {
@@ -3571,7 +3582,7 @@ final class Bench {
                     shows = unsafeBitCast(web.method(for: allows), to: Ask.self)(web, allows)
                 }
                 var predictsTick: Any = NSNull()
-                if let edit = NSApp.mainMenu?.items.first(where: { $0.title == "Edit" })?.submenu,
+                if let edit = Bench.menuBar("Edit"),
                    let item = edit.items.first(where: { $0.title == AppLocalization.text("Spelling and Grammar") })?.submenu?
                        .items.first(where: { $0.title == AppLocalization.text("Show Inline Predictions") }) {
                     predictsTick = item.state == .on
@@ -3590,7 +3601,9 @@ final class Bench {
             // first folder opened — then what each holds. Only on a
             // SEARCH_PROBE run; nothing is drawn.
             guard Store.testing else { answer(["error": "menu only works on a --test run"]); return }
-            guard let main = NSApp.mainMenu, let menu = main.items.first(where: { $0.title == AppLocalization.text("Bookmarks") })?.submenu
+            guard let main = NSApp.mainMenu,
+                  let menu = main.items.first(where: { $0.title == AppLocalization.text("Bookmarks")
+                      || $0.title == AppLocalization.systemText("Bookmarks") })?.submenu
             else { answer(["error": "no Bookmarks menu"]); return }
             // "peek": only what is in it now, nothing opened or filled — to
             // see what an update while it is open left of the bookmarks.
@@ -4472,7 +4485,7 @@ final class Bench {
                 let title = AppLocalization.text(all == "fold" ? "Fold All Groups" : "Unfold All Groups")
                 switch request["via"] as? String {
                 case "view":
-                    guard let view = NSApp.mainMenu?.items.first(where: { $0.title == AppLocalization.text("View") })?.submenu else {
+                    guard let view = Bench.menuBar("View") else {
                         answer(["error": "no View menu"]); return
                     }
                     view.delegate?.menuNeedsUpdate?(view)
@@ -4494,11 +4507,11 @@ final class Bench {
                      "command": $0.keyEquivalentModifierMask.contains(.command)] as [String: Any]
                 }
             }
-            let view = NSApp.mainMenu?.items.first(where: { $0.title == AppLocalization.text("View") })?.submenu
+            let view = Bench.menuBar("View")
             view?.delegate?.menuNeedsUpdate?(view!)
             view?.update()
             // ⌘[ and ⌘] as this keyboard types them, beside which the two sit.
-            let tabsMenu = NSApp.mainMenu?.items.first(where: { $0.title == AppLocalization.text("Tabs") })?.submenu
+            let tabsMenu = Bench.menuBar("Tabs")
             let brackets = ["Back", "Forward"].map(AppLocalization.text).map { title in tabsMenu?.items.first { $0.title == title }?.keyEquivalent ?? "" }
             answer(["viewItems": items(view), "spaceItems": items(SpaceMenu.menu(for: browser)), "brackets": brackets,
                     "launching": browser.launching, "active": browser.active.map(Bench.short) ?? "",
@@ -4547,7 +4560,7 @@ final class Bench {
                 answer(["window": "there"])
                 return
             }
-            let items = NSApp.mainMenu?.items.first { $0.submenu?.title == "Window" }?.submenu?.items ?? []
+            let items = Bench.menuBar("Window")?.items ?? []
             guard let item = items.first(where: { $0.title == "Search" }), let action = item.action else {
                 answer(["error": "no Search item in the Window menu", "items": items.map(\.title)])
                 return

@@ -100,7 +100,9 @@ def case_reachable(t):
     t.ok("at most half of 163 rows on the pages", 60 <= len(shown) <= 81, len(shown))
     t.ok("about 110 with every Advanced open", len(drawn) <= 112, len(drawn))
     # Under Advanced, or a line of a row of several: still found.
-    for words, id in [("kata sandi", "passwords.open"), ("middle button", "autoscroll"), ("liquid glass", "tabs.liquid"), ("rename", "tabs.clickRenames"),
+    # The probe pins en-US (split_view.launch), so search by the English
+    # word; the id catalog itself is Swift-tested (LocalizationTests).
+    for words, id in [("password", "passwords.open"), ("middle button", "autoscroll"), ("liquid glass", "tabs.liquid"), ("rename", "tabs.clickRenames"),
                       ("advanced", "bench")]:
         found = settings(find=words)["found"]
         t.ok(f"“{words}” finds {id}", any(i["id"] == id for i in found), [i["id"] for i in found])

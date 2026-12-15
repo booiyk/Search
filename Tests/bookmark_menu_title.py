@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import split_view as sv  # noqa: E402
 
 sv.use("bookmark-menu-title")
-ADD, EDIT = "Add This Page", "Edit Bookmark…"
+ADD, EDIT = ("Add This Page", "Tambahkan Halaman Ini"), ("Edit Bookmark\u2026", "Ubah Penanda\u2026")
 
 
 def keep(on): return sv.cmd({"do": "keeppage", "keep": on})
@@ -35,14 +35,15 @@ if __name__ == "__main__":
         json.dump([], open(f"{sv.SUPPORT}/bookmarks.json", "w"))
         sv.launch()
         time.sleep(1.5)
-        first = sv.cmd({"do": "menus"})["menus"].get("Bookmarks", [])
-        t.ok(f"before: {ADD}", first[:1] == [ADD], first[:2])
+        menus = sv.cmd({"do": "menus"})["menus"]
+        first = menus.get("Bookmarks") or menus.get("Penanda") or []
+        t.ok(f"before: {ADD[0]}", first[:1] and first[0] in ADD, first[:2])
         for round in (1, 2):
             kept = keep(True)
-            t.ok(f"kept ({round}): {EDIT}", kept["kept"] and kept["items"][:1] == [EDIT], kept)
+            t.ok(f"kept ({round}): {EDIT[0]}", kept["kept"] and kept["items"][:1] and kept["items"][0] in EDIT, kept)
             t.ok(f"kept ({round}): the bookmarks bar comes up ({kept['bar']})", kept["bar"] >= 1, kept)
             gone = keep(False)
-            t.ok(f"let go ({round}): {ADD}", not gone["kept"] and gone["items"][:1] == [ADD], gone)
+            t.ok(f"let go ({round}): {ADD[0]}", not gone["kept"] and gone["items"][:1] and gone["items"][0] in ADD, gone)
     finally:
         sv.finish()
         t.done()

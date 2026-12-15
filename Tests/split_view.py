@@ -169,7 +169,9 @@ def launch(link=None, measure=False):
     before = running()
     handed = ["--env", f"SEARCH_LINK={link}"] if link else []
     if measure: handed += ["--env", "SEARCH_MEASURE=1"]
-    subprocess.run(["open", "-n", "-g", "-j", "--env", f"SEARCH_PROBE={W}", *handed, APP])
+    # The suite asserts English UI strings; the host Mac's language must
+    # not decide them (the id catalog is Swift-tested).
+    subprocess.run(["open", "-n", "-g", "-j", "--env", f"SEARCH_PROBE={W}", "--env", "SEARCH_LOCALE=en-US", *handed, APP])
     for _ in range(150):
         if os.path.exists(SOCK): break
         time.sleep(0.1)

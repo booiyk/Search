@@ -197,7 +197,7 @@ def launch():
         os.remove(sv.SOCK)
     before = sv.running()
     t0 = time.time()
-    subprocess.run(["open", "-n", "-g", "-j", "--env", f"SEARCH_PROBE={sv.W}", "--env", "SEARCH_MEASURE=1",
+    subprocess.run(["open", "-n", "-g", "-j", "--env", f"SEARCH_PROBE={sv.W}", "--env", "SEARCH_LOCALE=en-US", "--env", "SEARCH_MEASURE=1",
                     "--env", "SEARCH_PERF=1", sv.APP])
     for _ in range(600):
         if os.path.exists(sv.SOCK):

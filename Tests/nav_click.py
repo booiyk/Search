@@ -286,7 +286,7 @@ def launch():
     if os.path.exists(sv.SOCK):
         os.remove(sv.SOCK)
     before = sv.running()
-    env = ["--env", f"SEARCH_PROBE={sv.W}"]
+    env = ["--env", f"SEARCH_PROBE={sv.W}", "--env", "SEARCH_LOCALE=en-US"]
     for i, a in enumerate(args):
         if a == "--env":
             env += ["--env", args[i + 1]]

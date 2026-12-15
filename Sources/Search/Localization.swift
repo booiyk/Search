@@ -3,12 +3,23 @@ import Foundation
 enum AppLocalization {
     /// The Mac's own language, as upstream had it: dates, numbers and
     /// language names follow the system, and the id catalog above
-    /// serves an Indonesian Mac.
-    static let locale = Locale.current
+    /// serves an Indonesian Mac. A probe may pin it (SEARCH_LOCALE,
+    /// split_view.py): the Python suites assert English strings, and
+    /// the host Mac's language must not decide them.
+    static let locale = ProcessInfo.processInfo.environment["SEARCH_LOCALE"].map { Locale(identifier: $0) } ?? Locale.current
 
     static func text(_ key: String) -> String {
         guard !key.isEmpty else { return key }
-        return Bundle.main.localizedString(forKey: key, value: key, table: nil)
+        // Only the id catalog ships, and the keys are the English
+        // source: any other locale is served by the key itself.
+        if locale.language.languageCode?.identifier != "id" { return key }
+        return systemText(key)
+    }
+
+    /// The key as the bundle itself localizes it, which is what SwiftUI
+    /// puts in the menu bar; text may be pinned to English for a probe.
+    static func systemText(_ key: String) -> String {
+        Bundle.main.localizedString(forKey: key, value: key, table: nil)
     }
 
     /// Substitute only the placeholders in the template. A URL, tab name or

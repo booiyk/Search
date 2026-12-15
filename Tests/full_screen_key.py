@@ -28,11 +28,12 @@ if __name__ == "__main__":
         items = found.get("fullScreenItems", [])
         t.ok("one item carries ⌃⌘F", len(items) == 1, items)
         item = items[0] if items else {}
-        t.ok("in View", item.get("menu") == "View", item)
-        t.ok("named Enter Full Screen", item.get("title") == "Enter Full Screen", item)
+        t.ok("in View", item.get("menu") in ("View", "Lihat"), item)
+        t.ok("named Enter Full Screen", item.get("title") in ("Enter Full Screen", "Masuk ke Layar Penuh"), item)
         t.ok("on ⌃⌘F", item.get("key") == "f" and item.get("control") and item.get("command"), item)
         t.ok("shown and on", not item.get("hidden") and item.get("enabled"), item)
-        t.ok("listed in View", "Enter Full Screen" in found["menus"].get("View", []), found["menus"].get("View"))
+        view_items = found["menus"].get("View") or found["menus"].get("Lihat") or []
+        t.ok("listed in View", "Enter Full Screen" in view_items or "Masuk ke Layar Penuh" in view_items, view_items)
     finally:
         sv.finish()
         t.done()

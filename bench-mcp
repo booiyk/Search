@@ -386,7 +386,7 @@ def launch(s):
     if os.path.exists(sock):
         os.remove(sock)
     before = running()
-    subprocess.run(["open", "-n", "-g", "-j", "--env", f"SEARCH_PROBE={s.world}", APP], check=True)
+    subprocess.run(["open", "-n", "-g", "-j", "--env", f"SEARCH_PROBE={s.world}", "--env", "SEARCH_LOCALE=en-US", APP], check=True)
     s.launched = True
     for _ in range(300):
         if listening(s.world):

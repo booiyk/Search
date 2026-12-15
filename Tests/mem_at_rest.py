@@ -192,7 +192,7 @@ def start():
     w = subprocess.Popen([MEAS, "watch", EXE, "30000"], stdout=subprocess.PIPE, text=True)
     time.sleep(0.05)
     extra = [a for e in os.environ.get("MEM_ENV", "").split() for a in ("--env", e)]
-    subprocess.run(["open", "-n", "-g", "-j", "--env", f"SEARCH_PROBE={sv.W}", "--env", "SEARCH_MEASURE=1", *extra, sv.APP])
+    subprocess.run(["open", "-n", "-g", "-j", "--env", f"SEARCH_PROBE={sv.W}", "--env", "SEARCH_LOCALE=en-US", "--env", "SEARCH_MEASURE=1", *extra, sv.APP])
     pid = window = keeper = None
     for line in w.stdout:
         if line.startswith("pid "):
