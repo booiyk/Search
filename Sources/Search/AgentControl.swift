@@ -668,7 +668,7 @@ final class AgentControl: ObservableObject {
             unlinkat(folderFD, name, 0)
             return nil
         }
-        fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
+        _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
         return fd
     }
 
@@ -698,7 +698,7 @@ final class AgentControl: ObservableObject {
         }
         var quietly = Int32(1)
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &quietly, socklen_t(MemoryLayout<Int32>.size))
-        fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
+        _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
         if Date() < quietUntil {
             let refusal = AgentRefusal(code: "not_now", message: "Search was just told no, or stopped",
                                        hint: "Ask again in a few seconds, once.")

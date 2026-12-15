@@ -13117,7 +13117,7 @@ extension Browser: WKDownloadDelegate {
             }
             keepDownloadsFolder(picked.deletingLastPathComponent(), for: refused)
             target = picked
-            defer { for (browser, other) in waiting { browser.moveAfterRefusal(other) } }
+            for (browser, other) in waiting { browser.moveAfterRefusal(other) }
         }
         entry.retryName = target.lastPathComponent
         guard let operation = fetches.beginRetry(entry, destination: { target }),

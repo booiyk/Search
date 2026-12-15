@@ -500,7 +500,7 @@ struct SearchApp: App {
                     .disabled(!browser.canBookmarkAllTabs)
                 if browser.prefs.homeTiles {
                     // Settings › Site tiles on a new tab (HomeTiles.swift).
-                    Button("Add This Page to New Tabs") { browser.active.map { browser.addTile(from: $0) } }
+                    Button("Add This Page to New Tabs") { if let page = browser.active { browser.addTile(from: page) } }
                         .disabled(!(browser.active.map(browser.offersTile) ?? false))
                 }
                 Button("Show Bookmarks…") { browser.bookmarking = true }
