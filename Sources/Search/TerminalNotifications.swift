@@ -12,10 +12,10 @@ struct TerminalNotice: Equatable {
     var body: String {
         switch event {
         // OpenCode returns to idle after both success and failure.
-        case .done where agent == .opencode: return "Agen siap lagi. Lihat hasilnya di Terminal."
-        case .done: return "Tugas selesai."
-        case .error: return "Terjadi kesalahan. Periksa Terminal."
-        case .exited: return "Sesi agen berakhir."
+        case .done where agent == .opencode: return AppLocalization.text("The agent is ready again. See the result in the Terminal.")
+        case .done: return AppLocalization.text("Task finished.")
+        case .error: return AppLocalization.text("Something went wrong. Check the Terminal.")
+        case .exited: return AppLocalization.text("The agent session ended.")
         }
     }
 }

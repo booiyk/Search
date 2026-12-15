@@ -37,7 +37,7 @@ final class TerminalNotificationTests: XCTestCase {
             XCTAssertNil(send("state=clear:id=ses_1"))
             let notice = send("state=idle:app=opencode")
             XCTAssertEqual(notice, TerminalNotice(agent: .opencode, event: .done))
-            XCTAssertEqual(notice?.body, "Agen siap lagi. Lihat hasilnya di Terminal.")
+            XCTAssertEqual(notice?.body, AppLocalization.text("The agent is ready again. See the result in the Terminal."))
             XCTAssertNil(send("state=idle:app=opencode"))
         }
         XCTAssertEqual(send("state=error:app=opencode"), TerminalNotice(agent: .opencode, event: .error))

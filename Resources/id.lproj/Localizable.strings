@@ -4320,6 +4320,10 @@
 "Tasks over 50 ms block the main thread, so the page can't respond to input. " = "Tugas yang berlangsung lebih dari 50 ms menghambat utas utama sehingga halaman tidak dapat merespons masukan. ";
 "Teal" = "Hijau kebiruan";
 "Terminal" = "Terminal";
+"Task finished." = "Tugas selesai.";
+"Something went wrong. Check the Terminal." = "Terjadi kesalahan. Periksa Terminal.";
+"The agent session ended." = "Sesi agen berakhir.";
+"The agent is ready again. See the result in the Terminal." = "Agen siap lagi. Lihat hasilnya di Terminal.";
 "Test protocol" = "Uji protokol";
 "Text below WCAG AA: a ratio of 4.5, or 3 for large text. Text over background images isn’t judged." = "Teks di bawah standar WCAG AA memiliki rasio di bawah 4,5 atau 3 untuk teks besar. Teks di atas gambar latar tidak dinilai.";
 "Text fields, forms, and a page's own shortcuts keep their keys." = "Kolom teks, formulir, dan pintasan halaman tetap berfungsi seperti biasa.";

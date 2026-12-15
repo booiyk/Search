@@ -1,7 +1,10 @@
 import Foundation
 
 enum AppLocalization {
-    static let locale = Locale(identifier: "id_ID")
+    /// The Mac's own language, as upstream had it: dates, numbers and
+    /// language names follow the system, and the id catalog above
+    /// serves an Indonesian Mac.
+    static let locale = Locale.current
 
     static func text(_ key: String) -> String {
         guard !key.isEmpty else { return key }

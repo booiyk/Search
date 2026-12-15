@@ -327,7 +327,7 @@ final class DeveloperWorkflowTests: XCTestCase {
         let notes = SiteNotifications.shared.recorded.filter { $0["tab"] == tab.id.uuidString }
         let place = (project.path as NSString).lastPathComponent
         XCTAssertEqual(notes, ["Codex", "Codex", "Claude Code"].map {
-            ["kind": "terminal", "tab": tab.id.uuidString, "title": "\($0) — \(place)", "body": "Tugas selesai."]
+            ["kind": "terminal", "tab": tab.id.uuidString, "title": "\($0) — \(place)", "body": AppLocalization.text("Task finished.")]
         })
         // Behind another tab, its row blinks until the tab is picked.
         XCTAssertTrue(tab.agentFinishedUnseen)
@@ -382,7 +382,7 @@ final class DeveloperWorkflowTests: XCTestCase {
         let notes = SiteNotifications.shared.recorded.filter { $0["tab"] == tab.id.uuidString }
         let place = (project.path as NSString).lastPathComponent
         XCTAssertEqual(notes, [["kind": "terminal", "tab": tab.id.uuidString, "title": "OpenCode — \(place)",
-                                "body": "Terjadi kesalahan. Periksa Terminal."]])
+                                "body": AppLocalization.text("Something went wrong. Check the Terminal.")]])
     }
 
     func testInterruptingTheAgentEndsItsSessionWithoutReportingAnError() async throws {
@@ -397,7 +397,7 @@ final class DeveloperWorkflowTests: XCTestCase {
         XCTAssertTrue(exited)
         XCTAssertTrue(session.isRunning)
         let notes = SiteNotifications.shared.recorded.filter { $0["tab"] == tab.id.uuidString }
-        XCTAssertEqual(notes.compactMap { $0["body"] }, ["Sesi agen berakhir."])
+        XCTAssertEqual(notes.compactMap { $0["body"] }, [AppLocalization.text("The agent session ended.")])
     }
 
     func testPrivateAgentOnlyAnnouncesInsideItsWindow() async throws {
@@ -419,7 +419,7 @@ final class DeveloperWorkflowTests: XCTestCase {
         let received = await eventually { self.browser.announcedTab == tab.id }
         XCTAssertTrue(received)
         XCTAssertEqual(browser.announcement,
-                       "Claude Code — \((project.path as NSString).lastPathComponent) · Terjadi kesalahan. Periksa Terminal.")
+                       "Claude Code — \((project.path as NSString).lastPathComponent) · \(AppLocalization.text("Something went wrong. Check the Terminal."))")
         XCTAssertEqual(browser.spaceID, other.id)
         XCTAssertFalse(SiteNotifications.shared.recorded.contains { $0["tab"] == tab.id.uuidString })
         let info = ["search.kind": "terminal", SiteNotifications.senderKey: tab.id.uuidString]

@@ -53,7 +53,8 @@ final class TranslateTests: XCTestCase {
     func testCodesAndNames() {
         XCTAssertEqual(PageTranslator.code(Locale.Language(identifier: "fr-FR")), "fr")
         XCTAssertEqual(PageTranslator.code(Locale.Language(identifier: "zh-Hant")), "zh-Hant")
-        XCTAssertEqual(PageTranslator.name("fr"), "Prancis")
+        // The name follows the Mac's language ("French", "Prancis"…).
+        XCTAssertEqual(PageTranslator.name("fr"), Locale.current.localizedString(forLanguageCode: "fr"))
         XCTAssertTrue(PageTranslator.same(Locale.Language(identifier: "en-US"), Locale.Language(identifier: "en")))
         XCTAssertFalse(PageTranslator.same(Locale.Language(identifier: "zh-Hans"), Locale.Language(identifier: "zh-Hant")))
     }
