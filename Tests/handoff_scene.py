@@ -137,7 +137,7 @@ def run(fixed, folder):
     return out, {k: int(v) for k, v in got.items()}
 
 app = (ROOT / "Sources/Search/App.swift").read_text()
-scene = app[app.index('Window("Search", id: Browsers.sceneID)'):app.index(".commands {")]
+scene = app[app.index('Window("x", id: Browsers.sceneID)'):app.index(".commands {")]
 ok("Search's scene keeps SwiftUI out of external events", ".handlesExternalEvents(matching: [])" in scene)
 
 with tempfile.TemporaryDirectory(prefix="handoff-scene-") as tmp:

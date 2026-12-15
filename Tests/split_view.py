@@ -141,7 +141,13 @@ def wipe():
     subprocess.run(["rm", "-rf", SUPPORT]); subprocess.run(["defaults", "delete", SUITE], capture_output=True)
 def probe(pid):
     names = subprocess.run(["lsof", "-a", "-U", "-p", pid, "-Fn"], capture_output=True, text=True).stdout
-    return any(n.startswith("n") and "/Search (" in n and n.endswith("/bench.sock") for n in names.splitlines())
+    if any(n.startswith("n") and "/Search (" in n and n.endswith("/bench.sock") for n in names.splitlines()):
+        return True
+    # A probe still starting has no socket yet, but it has its env from
+    # launch (open --env SEARCH_PROBE=...): another suite's probe mid-launch
+    # is ours, a person's own build running from here is not.
+    env = subprocess.run(["ps", "eww", "-p", str(pid)], capture_output=True, text=True).stdout
+    return "SEARCH_PROBE=" in env
 def main_checkout():
     git = lambda *a: subprocess.run(["git", "-C", str(ROOT), "rev-parse", *a], capture_output=True, text=True).stdout.strip()
     return git("--git-dir") != "" and Path(git("--absolute-git-dir")) == Path(ROOT, git("--git-common-dir")).resolve()
