@@ -6,7 +6,7 @@ Build first (`./build.sh`), then
     python3 Tests/mem_at_rest.py [--rounds 3] [--settle 30] [--welcomed] [--detail DIR] [--out FILE]
     python3 Tests/mem_at_rest.py --page [--typed] [--rounds 3] [--out FILE]
 
-MEM_APP=/path/to/Search.app measures another build (a copy kept for before/after).
+MEM_APP=/path/to/x.app measures another build (a copy kept for before/after).
 MEM_ENV="NAME=value …" adds to the app's environment.
 
 Memory (the default), the method of the browser comparison on the site: a

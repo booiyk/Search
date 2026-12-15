@@ -3,7 +3,7 @@
 
 Build first (`./build.sh`), then `python3 Tests/extension_hls_media.py`
 (needs ffmpeg for the silent fixture). Same harness as extension_ubol.py: a
-copy of build/Search.app under a bundle id of its own, in a world of its own,
+copy of build/x.app under a bundle id of its own, in a world of its own,
 started hidden; the copy, its WebKit folders and the world are removed
 afterwards. Nothing is audible: the fixture is silence and the element muted.
 
@@ -139,8 +139,8 @@ def play(within=12):
 def main():
     t = sv.T()
     fixture()
-    sv.APP = str(work / "Search.app")
-    shutil.copytree(Path(sv.ROOT, "build", "Search.app"), sv.APP, symlinks=True)
+    sv.APP = str(work / "x.app")
+    shutil.copytree(Path(sv.ROOT, "build", "x.app"), sv.APP, symlinks=True)
     subprocess.run(["/usr/libexec/PlistBuddy", "-c", f"Set :CFBundleIdentifier {BUNDLE}", sv.APP + "/Contents/Info.plist"], check=True)
     Path(sv.APP, "Contents/embedded.provisionprofile").unlink(missing_ok=True)
     subprocess.run(["codesign", "-f", "-s", "-", "--entitlements", str(Path(sv.ROOT, "Search.entitlements")), "--deep", sv.APP],

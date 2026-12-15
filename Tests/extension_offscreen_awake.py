@@ -197,5 +197,5 @@ def main():
 
 if __name__ == "__main__":
     if sys.platform != "darwin":
-        sys.exit("Tests/extension_offscreen_awake.py requires macOS and a built Search.app")
+        sys.exit("Tests/extension_offscreen_awake.py requires macOS and a built x.app")
     sys.exit(main())

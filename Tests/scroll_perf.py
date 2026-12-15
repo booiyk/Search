@@ -7,7 +7,7 @@ Build first (`./build.sh`), then
     ... python3 Tests/scroll_perf.py load [--rounds 3] [--out FILE]
     ... python3 Tests/scroll_perf.py census
 
-PERF_APP=/path/to/Search.app measures another build (a copy kept for before/after).
+PERF_APP=/path/to/x.app measures another build (a copy kept for before/after).
 
 A hidden probe (SEARCH_PROBE world "scroll-perf-<checkout>"); its window is
 staged far off every screen by the bench's `scrollframes` (as foldframes

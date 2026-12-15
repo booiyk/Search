@@ -3,7 +3,7 @@
 page it runs in (idea 1199), in a hidden probe.
 
 Build first (`./build.sh`), then `python3 Tests/extension_storage_define.py`.
-A copy of build/Search.app under a bundle id of its own runs hidden in a
+A copy of build/x.app under a bundle id of its own runs hidden in a
 world of its own (split_view.py's harness); all of it is removed afterwards.
 
 WebKit's web process crashes, a null read in JSStorage::defineOwnProperty,
@@ -87,8 +87,8 @@ BASE = f"http://127.0.0.1:{srv.server_port}"
 
 
 def probe_copy():
-    app = work / "Search.app"
-    shutil.copytree(Path(sv.ROOT, "build", "Search.app"), app, symlinks=True)
+    app = work / "x.app"
+    shutil.copytree(Path(sv.ROOT, "build", "x.app"), app, symlinks=True)
     subprocess.run(["/usr/libexec/PlistBuddy", "-c", f"Set :CFBundleIdentifier {BUNDLE}", str(app / "Contents/Info.plist")], check=True)
     (app / "Contents/embedded.provisionprofile").unlink(missing_ok=True)
     subprocess.run(["codesign", "-f", "-s", "-", "--entitlements", str(Path(sv.ROOT, "Search.entitlements")), "--deep", str(app)],

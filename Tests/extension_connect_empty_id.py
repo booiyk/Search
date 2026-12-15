@@ -4,7 +4,7 @@ extension id, runtime.connect("", {name}), hears what the worker posts as
 the worker posted it. In a hidden probe, with a local extension.
 
 Build first (`./build.sh`), then `python3 Tests/extension_connect_empty_id.py`.
-A copy of build/Search.app under a bundle id of its own, hidden, in a world
+A copy of build/x.app under a bundle id of its own, hidden, in a world
 of its own with split_view.py's harness; the copy, its WebKit folders and the
 world are removed afterwards.
 
@@ -65,8 +65,8 @@ open('none', { name: 'none' });
 
 
 def probe_copy():
-    """build/Search.app under a bundle id of its own, signed ad hoc."""
-    app = work / "Search.app"
+    """build/x.app under a bundle id of its own, signed ad hoc."""
+    app = work / "x.app"
     shutil.copytree(sv.APP, app, symlinks=True)
     subprocess.run(["/usr/libexec/PlistBuddy", "-c", f"Set :CFBundleIdentifier {BUNDLE}", str(app / "Contents/Info.plist")], check=True)
     (app / "Contents/embedded.provisionprofile").unlink(missing_ok=True)

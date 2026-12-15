@@ -3,7 +3,7 @@
 something in Search still holds its page view (#1806), in a hidden probe.
 
 Build first (`./build.sh`), then `python3 Tests/closed_process.py` from a
-worktree. It runs build/Search.app hidden in a world of its own with
+worktree. It runs build/x.app hidden in a world of its own with
 split_view.py's harness, against pages it serves itself; the world is
 removed afterwards. No window is made or brought forward. About a minute.
 

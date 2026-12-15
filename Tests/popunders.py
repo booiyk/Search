@@ -151,5 +151,5 @@ def main():
 
 if __name__ == "__main__":
     if sys.platform != "darwin":
-        sys.exit("Tests/popunders.py requires macOS and a built Search.app")
+        sys.exit("Tests/popunders.py requires macOS and a built x.app")
     sys.exit(main())
