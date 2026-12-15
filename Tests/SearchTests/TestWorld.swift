@@ -64,7 +64,11 @@ enum TestWorld {
     /// still here is a leak, never this suite's own.
     private static func sweepLeftovers() {
         MainActor.assumeIsolated {
-            for browser in Browsers.all {
+            for browser in Browsers.all where !browser.inScene {
+                // The scene slot's browser is a fixture, not a leak:
+                // OneWindowRehostTests reads it back across its own
+                // tests, and closing it leaves the slot holding a
+                // retired browser no window will draw again.
                 browser.closeAll()
                 Browsers.discard(browser)
             }
