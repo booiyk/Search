@@ -25,7 +25,6 @@ struct SettingsPanel: View {
 
     @ObservedObject private var shield = Shield.shared
     @ObservedObject private var sync = Sync.shared
-    @ObservedObject private var icloud = ICloudSync.shared
     /// The keys rows name, as Settings › Shortcuts has them now.
     @ObservedObject private var shortcuts = ShortcutStore.shared
     @ObservedObject private var profiles = Profiles.shared
@@ -719,17 +718,6 @@ struct SettingsPanel: View {
         case "downloads.folder":
             return profiles.several ? "Each profile's folder" : shortPath(prefs.downloads)
         case "sync": return sync.on ? sync.summary : item.detail
-        case "icloud":
-            // Which profile goes up, with more than one (idea 1330): only
-            // Personal's tabs, pins and bookmarks reach the iPhone.
-            let summary = icloud.summary(otherwise: item.detail)
-            let front = Browsers.front.flatMap { $0.isPopup ? nil : $0 }
-            let line = icloud.on && icloud.available
-                ? ICloudSync.profileLine(several: Profiles.shared.several,
-                                         name: Profiles.shared.profile(Profile.personalID).name,
-                                         elsewhere: front.map { $0.profileID != Profile.personalID } ?? false)
-                : nil
-            return line.map { summary + "\n" + $0 } ?? summary
         case "search.engine": return searchDetail
         case "search.shift": return shiftDetail
         case "search.suggest": return suggestDetail
@@ -857,23 +845,7 @@ struct SettingsPanel: View {
             Pill("Export Bookmarks…") { browser.exportBookmarks() }
         case "sync":
             // On asks for the folder first; cancelled, it stays off. With
-            // Sync with iCloud too, this Mac bridges the two (ICloudSync).
             Switch(on: Binding(get: { sync.on }, set: { $0 ? sync.choose() : sync.turnOff() }))
-        case "icloud":
-            // Off limits in a build not signed for iCloud.
-            let locked = !icloud.on && !icloud.available
-            Switch(on: Binding(get: { icloud.on }, set: { $0 ? icloud.turnOn() : icloud.turnOff() }))
-                .disabled(locked)
-                .opacity(locked ? 0.4 : 1)
-        case "icloud.erase":
-            Pill("Delete…") {
-                let alert = NSAlert()
-                alert.messageText = AppLocalization.text("Delete x's data from iCloud?")
-                alert.informativeText = AppLocalization.text("Open tabs, pins, spaces, bookmarks and settings leave iCloud for every device. What is on each device stays. Sync with iCloud turns off here and on your other devices.")
-                alert.addButton(withTitle: AppLocalization.text("Delete"))
-                alert.addButton(withTitle: AppLocalization.text("Cancel"))
-                if alert.runModal() == .alertFirstButtonReturn { icloud.erase() }
-            }
         case "quit.confirm": Switch(on: $prefs.confirmsQuit)
         case "markdown.local": Switch(on: $prefs.localMarkdown)
         case "downloads.folder":

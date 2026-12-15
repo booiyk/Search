@@ -1247,7 +1247,7 @@ extension Browser {
     /// the profile can go, its home included, as in Arc: the next one in
     /// the order becomes the home, signed in where it was. A space signed
     /// in with the others has no store of its own, so nothing is erased.
-    /// `bySync`: deleted on another device (Sync, ICloudSync), not by you
+    /// `bySync`: deleted on another device (folder sync), not by you
     /// here; its tabs are kept longer (Backups.Going).
     func deleteSpace(_ id: UUID, bySync: Bool = false) {
         guard canDeleteSpace(id) else { return }

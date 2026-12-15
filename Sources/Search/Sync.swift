@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import CryptoKit
 import SystemConfiguration
 
 // Sync Macs through a folder (once "Sync with your other Macs"): a folder you choose.
@@ -143,6 +144,25 @@ enum SyncSettings {
     }
 }
 
+/// Something that tells this Mac from one set up from it with Migration
+/// Assistant, which copies Search's files and settings: a hash of the
+/// hardware UUID, salted, cut short. Kept only beside the sync ids, on this
+/// Mac; nil where IOKit says nothing.
+enum ThisMac {
+    nonisolated static let fingerprint: String? = {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPlatformExpertDevice"))
+        guard service != 0 else { return nil }
+        defer { IOObjectRelease(service) }
+        guard let uuid = IORegistryEntryCreateCFProperty(service, kIOPlatformUUIDKey as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? String, !uuid.isEmpty else { return nil }
+        return hash(uuid)
+    }()
+
+    nonisolated static func hash(_ uuid: String) -> String {
+        SHA256.hash(data: Data(("search.sync.mac:" + uuid).utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
 @MainActor
 final class Sync: ObservableObject {
     static let shared = Sync()
@@ -170,7 +190,7 @@ final class Sync: ObservableObject {
 
     /// This Mac's id, made once. Settings copied from another Mac
     /// (Migration Assistant) carry that Mac's: both would write the same
-    /// file in the folder, so this one makes its own (ICloudLedger.claimed).
+    /// file in the folder, so this one makes its own.
     nonisolated static func device(in defaults: UserDefaults, mac: String?) -> String {
         let keptMac = defaults.string(forKey: deviceMacKey)
         if let kept = defaults.string(forKey: deviceKey), !kept.isEmpty, keptMac == nil || mac == nil || keptMac == mac {

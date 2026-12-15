@@ -170,13 +170,6 @@ enum SettingsIndex {
               title: "Export bookmarks", detail: "A profile's bookmarks, to a file any browser imports",
               more: "The bookmarks file (.html) every browser brings in, of the window's profile, one profile to a file. Tidied with another tool, it comes back through Bring Things Over › File… with Replace Bookmarks… beside File…, in place of the ones it came from. Also in File › Export Bookmarks….",
               words: ["export", "backup", "bookmarks", "html", "netscape", "save", "leave", "moving"], findOnly: true),
-        .init(id: "icloud", group: "devices", icon: "icloud",
-              title: "Sync with iCloud", detail: "Keeps tabs, pins, spaces and bookmarks the same on your iPhone and other Macs",
-              more: "Through your own iCloud, end to end encrypted: Search on your iPhone and your other Macs see this Mac's open tabs (under History and in the address field, as Tabs on Your Other Devices) and share its pins, spaces, bookmarks, search engine and look. Private tabs never go, nor your history, passwords, cookies or sign-ins. On for a new Search once you leave the welcome, where its switch is, so it can be turned off first; off for a Search you had before until you turn it on. Nothing leaves this Mac while it's off. The way to sync with your iPhone. With Sync Macs through a folder on as well, this Mac passes pins, spaces, bookmarks and settings between the two: your iPhone and a Mac on another iCloud account can share them through it.",
-              keys: ["icloud.sync"], words: ["sync", "icloud", "iphone", "ios", "cloudkit", "other devices", "devices", "icloud tabs", "tabs on other devices", "handoff", "cloudkit sync", "iphone sync"]),
-        .init(id: "icloud.erase", group: "devices", icon: "trash",
-              title: "Delete Search's data from iCloud", detail: "For every device. What is on each one stays, and sync turns off here",
-              words: ["icloud", "delete", "erase", "remove", "sync"], parent: "icloud"),
         .init(id: "sync", group: "devices", icon: "folder.badge.gearshape",
               title: "Sync Macs through a folder", detail: "Keeps other Macs the same through a folder you choose. Macs only",
               more: "Choose the same shared folder on each Mac, for example in Dropbox or iCloud Drive. Syncs pins, spaces, bookmarks and settings for every profile. Open tabs, history, passwords, cookies and sign-ins stay on this Mac.",
@@ -1144,7 +1137,6 @@ enum SettingsIndex {
     /// Omit unavailable features from both the page and the find field.
     private static func offered(_ item: SettingsItem) -> Bool {
         switch item.id {
-        case "icloud", "icloud.erase": return ICloudSync.enabled
         case "privacy.clickIDs": return ClickIDs.possible
         case "privacy.gpc": return PrivacySignal.possible
         case "tabs.tidy": return TidyTitles.available
@@ -1270,7 +1262,6 @@ enum SettingsIndex {
         case "tabs.splitRow": return prefs.sidebar && prefs.splitsOnDrop
         case "launcher.key", "launcher.inSearch": return prefs.launcher
         case "pages.capture.copyOnly": return prefs.capturesPages
-        case "icloud.erase": return ICloudSync.shared.on
         default: return true
         }
     }
@@ -1306,7 +1297,6 @@ enum SettingsIndex {
         case "sidebar.foldIcons", "sidebar.foldStays": return "Only with the column down a side and not hidden until the edge"
         case "layout.cardsFullScreen": return "Only with the tabs down a side and The page as a card on"
         case "sidebar.floating": return "Only with the tabs down a side and Edge to edge"
-        case "icloud.erase": return "Only while Sync with iCloud is on"
         case "tabs.clickKeepsName": return "Only with the address bar always shown, titles in the column or tabs across the top, and Double click to rename off"
         case "tabs.clickRenames": return "Only with titles in the column or tabs across the top"
         case "profiles.oneWindow": return "Only with more than one profile"

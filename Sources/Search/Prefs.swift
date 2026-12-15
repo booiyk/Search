@@ -2057,7 +2057,6 @@ final class Preferences: ObservableObject {
     init() {
         // First of all: whether this is a new install, before anything here
         // writes a line that would make it look like one from before.
-        SyncDefault.settle(store, ranBefore: SidebarDefault.ranBefore(in: Store.folder))
         Preferences.settleLittleLinks(in: store)
         navigationLeft = store.bool(forKey: "toolbar.left")
         compactStrip = store.bool(forKey: "tabs.compact")

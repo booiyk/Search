@@ -272,8 +272,7 @@ enum Store {
 /// clearing history or signing out of everything empties Backups/ whole
 /// (`wipe`), and deleting a profile takes its spaces' copies and every
 /// copy of the files all profiles share (`forget`). Backups/ is in
-/// Search's own folder only: neither sync (Sync.swift writes its own
-/// folder from values, ICloudSync sends records) ever reads it. Time
+/// Search's own folder only: folder sync (Sync.swift) never reads it. Time
 /// Machine keeps it, as it keeps the files themselves.
 ///
 /// A copy, not a hard link: a link shares the file's bytes, and anything

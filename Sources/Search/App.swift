@@ -24,7 +24,6 @@ struct SearchApp: App {
     /// Only for the File menu's Profile list, once there is a second one.
     @ObservedObject private var profiles = Profiles.shared
     /// Only for History's tabs on your other devices (Sync with iCloud).
-    @ObservedObject private var icloud = ICloudSync.shared
     /// Links from other apps, and the Dock icon.
     @NSApplicationDelegateAdaptor(Links.self) private var links
 
@@ -40,18 +39,6 @@ struct SearchApp: App {
         guard markdownTab != nil, let combo = shortcuts.key(for: id),
               combo == KeyCombo("s") || combo == KeyCombo("s", shift: true) else { return id }
         return nil
-    }
-
-    /// A page open on another device, as History's menu lists it.
-    @ViewBuilder
-    private func elsewhere(_ page: DeviceTabs.Page) -> some View {
-        if let url = URL(string: page.url) {
-            Button {
-                browser.open(url, foreground: true)
-            } label: {
-                MenuLine(title: page.title.isEmpty ? Address.withoutWWW(page.url) : page.title, url: url)
-            }
-        }
     }
 
     init() {
@@ -537,36 +524,6 @@ struct SearchApp: App {
                                 browser.reopen(ghost)
                             } label: {
                                 MenuLine(title: browser.closedTitle(for: ghost), url: ghost.url)
-                            }
-                        }
-                    }
-                }
-                // As Safari's iCloud Tabs: what is open on your iPhone and
-                // other Macs, a menu each, opened here only when picked.
-                if icloud.on, !icloud.devices.isEmpty {
-                    Section("Tabs on Your Other Devices") {
-                        ForEach(icloud.devices, id: \.id) { device in
-                            // Its tab groups first, a menu each, as they
-                            // are on that device (idea 1093), then the rest.
-                            Menu(ICloudSync.title(device.tabs)) {
-                                ForEach(Array(device.tabs.sections.enumerated()), id: \.offset) { _, section in
-                                    if let group = section.group {
-                                        Menu(group.name.isEmpty ? AppLocalization.text("Group") : group.name) {
-                                            ForEach(section.pages, id: \.self) { page in elsewhere(page) }
-                                            if browser.prefs.usesTabGroups {
-                                                Divider()
-                                                Button("Open All in Tab Group") {
-                                                    let urls = section.pages.compactMap { URL(string: $0.url) }
-                                                    if let id = browser.openInTabGroup(urls, named: group.name), let colour = group.colour {
-                                                        browser.setTabGroupColour(id, to: colour)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    } else {
-                                        ForEach(section.pages, id: \.self) { page in elsewhere(page) }
-                                    }
-                                }
                             }
                         }
                     }

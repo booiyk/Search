@@ -33,8 +33,8 @@ struct Suggestion: Identifiable, Equatable {
         /// Words you searched a site in the field for before, read from
         /// this window's history (SiteSearch.pastSearches).
         case searched
-        /// A page open on another device, through Sync with iCloud
-        /// (ICloudSync.offers).
+        /// A page open on another device (formerly through Sync with
+        /// iCloud; no longer produced).
         case elsewhere
         /// Not a place either: something the app itself does.
         case command(AddressCommand)

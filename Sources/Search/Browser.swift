@@ -3925,8 +3925,6 @@ final class Browser: NSObject, ObservableObject {
             welcoming = !prefs.welcomed
             // With your other Macs, if that is on (see Sync.swift).
             Sync.shared.start()
-            // With iCloud, if that is on instead (see ICloudSync.swift).
-            ICloudSync.shared.start()
             // An icon that arrives is looked for again by every tab showing
             // that site, in every window, not only the one that asked for it:
             // each puts on its own page's, or its nearest neighbour's.
@@ -10524,12 +10522,6 @@ final class Browser: NSObject, ObservableObject {
         visited.forEach(add)
         // A bookmark found only through a typo: under where you have been.
         kept.slips.forEach(add)
-        // Tabs open on your other devices (Sync with iCloud), as Safari
-        // shows iCloud Tabs: under your own places, a page here already
-        // being the same row.
-        for page in ICloudSync.shared.offers(for: typed) where seen.insert(History.identity(for: page.url)).inserted {
-            list.append(page)
-        }
         // Last in the list, and only when what was typed cannot be a place.
         if !typed.isEmpty, Address.url(from: typed) == nil {
             if let (keyword, rest) = Keyword.match(typed, in: prefs.keywords),
