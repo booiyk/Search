@@ -32,6 +32,7 @@ enum TestWorld {
         // Never a window on the person's screen (Tests/NoWindows). Already
         // in place since the bundle loaded; named here so it stays linked.
         NoWindowsInstall()
+        sweepLeftovers()
         guard !entered else { return }
         entered = true
         // Before anything reads Store: its folder is under this home, never
@@ -50,6 +51,22 @@ enum TestWorld {
         }
         XCTestObservationCenter.shared.addTestObserver(Cleanup.shared)
         sweepEarlierRuns()
+    }
+
+    /// The last suite's browsers and shown windows, swept at this suite's
+    /// door: a suite that forgot to close what it opened left a registered
+    /// browser (later suites' "last window" is not the last) and a visible
+    /// window (later suites' no-window checks) behind. enter() runs in
+    /// every class setUp, after the previous class's tearDowns, so anything
+    /// still here is a leak, never this suite's own.
+    private static func sweepLeftovers() {
+        MainActor.assumeIsolated {
+            for browser in Browsers.all {
+                browser.closeAll()
+                Browsers.discard(browser)
+            }
+            for window in NSApp.windows where window.isVisible { window.orderOut(nil) }
+        }
     }
 
     /// The world removed once the run is over: its folder, and its settings,

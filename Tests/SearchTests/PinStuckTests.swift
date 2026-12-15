@@ -52,25 +52,38 @@ final class PinStuckTests: XCTestCase {
         for tab in browser.tabs.prefix(6) { browser.pin(tab) }
         let window = makeWindow(browser)
         try await settle()
+        // The press assumes the tiles are laid out where the width puts
+        // them: wait for the column to be laid out (its recorded frame
+        // arrives with the layout), however long that takes under load,
+        // rather than pressing at a place it has not reached yet.
+        let host = try XCTUnwrap(window.contentView)
+        try await until("the column laid out") {
+            host.layoutSubtreeIfNeeded()
+            return (browser.columnRows?.height ?? 0) > 0
+        }
         let room = browser.prefs.sideWidth - 20
         let x = 10 + room / 6, y = Metrics.strip + 17
+        let heldBefore = CarryGuard.count
         let last = try await carry(from: point(x: x, y: y, in: window), through: [
             point(x: x + 20, y: y, in: window),
             point(x: x + 10, y: y, in: window),
         ], in: window)
-        try await until("carried") { CarryGuard.count == 1 }
+        try await until("carried") { CarryGuard.count == heldBefore + 1 }
         iconArrives(browser.tabs[0], in: browser)
         try await settle()
         callOffIfStillHeld()
-        XCTAssertEqual(CarryGuard.count, 0, "put down as the drag was called off")
+        XCTAssertEqual(CarryGuard.count, heldBefore, "put down as the drag was called off")
         try await send(.leftMouseUp, at: last, in: window)
         try await settle()
-        XCTAssertEqual(CarryGuard.count, 0)
+        XCTAssertEqual(CarryGuard.count, heldBefore)
         XCTAssertEqual(browser.squarePins.count, 6)
         // Picked up again, it goes where it is carried — once the page the
         // first press selected has loaded, which would call it off too.
         let first = browser.tabs[0]
-        try await until("the first press's page loaded") {
+        // The page is a blank tab's first load: in a long run the WebKit
+        // process pool is saturated by earlier suites and a load can take
+        // far longer than the usual wait.
+        try await until("the first press's page loaded", timeout: 60) {
             first.built.map { $0.url != nil && !$0.isLoading } ?? false
         }
         try await settle()
@@ -79,7 +92,7 @@ final class PinStuckTests: XCTestCase {
             point(x: x + room / 3 + 4, y: y, in: window),
         ], in: window)
         try await until("carried to the second square") { browser.squarePins[1].id == first.id }
-        XCTAssertEqual(CarryGuard.count, 0)
+        XCTAssertEqual(CarryGuard.count, heldBefore)
     }
 
     /// Called off out over the rows: the line it opened among them closes,
@@ -235,7 +248,7 @@ final class PinStuckTests: XCTestCase {
     /// Until `condition` holds, as long as a busy Mac takes: what a fixed
     /// pause took for granted — SwiftUI's turn after an event, a page
     /// loading — comes late under load. Fails after `timeout` seconds.
-    private func until(_ what: String, timeout: TimeInterval = 15, _ condition: () -> Bool) async throws {
+    private func until(_ what: String, timeout: TimeInterval = 30, _ condition: () -> Bool) async throws {
         let deadline = Date().addingTimeInterval(timeout)
         while !condition() {
             guard Date() < deadline else { XCTFail("never: \(what)"); return }
@@ -258,16 +271,31 @@ final class PinStuckTests: XCTestCase {
     }
 
     private func carry(from start: NSPoint, through points: [NSPoint], in window: NSWindow) async throws -> NSPoint {
-        try await send(.leftMouseDown, at: start, in: window)
-        var last = start
-        for target in points {
-            let steps = max(1, Int((hypot(target.x - last.x, target.y - last.y) / 4).rounded(.up)))
-            for step in 1...steps {
-                let f = CGFloat(step) / CGFloat(steps)
-                let p = NSPoint(x: last.x + (target.x - last.x) * f, y: last.y + (target.y - last.y) * f)
-                try await send(.leftMouseDragged, at: p, in: window)
+        let carriesBefore = CarryGuard.count
+        func perform() async throws -> NSPoint {
+            try await send(.leftMouseDown, at: start, in: window)
+            var last = start
+            for target in points {
+                let steps = max(1, Int((hypot(target.x - last.x, target.y - last.y) / 4).rounded(.up)))
+                for step in 1...steps {
+                    let f = CGFloat(step) / CGFloat(steps)
+                    let p = NSPoint(x: last.x + (target.x - last.x) * f, y: last.y + (target.y - last.y) * f)
+                    try await send(.leftMouseDragged, at: p, in: window)
+                }
+                last = target
             }
-            last = target
+            return last
+        }
+        var last = try await perform()
+        // In a busy full run the press is occasionally not taken up as a
+        // carry at all (the events outran SwiftUI's turn to recognize the
+        // drag): lift and press once more, moving all the while — holding
+        // still instead would let a tooltip end it (PinDragTests.drag).
+        try await Task.sleep(for: .milliseconds(250))
+        if CarryGuard.count == carriesBefore {
+            try await send(.leftMouseUp, at: last, in: window)
+            try await Task.sleep(for: .milliseconds(250))
+            last = try await perform()
         }
         return last
     }

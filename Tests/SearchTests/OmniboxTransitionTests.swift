@@ -98,7 +98,18 @@ final class OmniboxTransitionTests: XCTestCase {
             window.close()
         }
 
-        func fieldFrame() throws -> CGRect {
+        // The field's frame once it stops moving: settling by stability,
+        // not by a fixed pause a busy full run outlasts.
+        func fieldFrame() async throws -> CGRect {
+            var previous: CGRect?
+            for _ in 0..<50 {
+                if let field = addressField(in: content) {
+                    let frame = field.convert(field.bounds, to: content)
+                    if frame == previous { return frame }
+                    previous = frame
+                }
+                try await Task.sleep(for: .milliseconds(100))
+            }
             let field = try XCTUnwrap(addressField(in: content))
             return field.convert(field.bounds, to: content)
         }
@@ -106,27 +117,28 @@ final class OmniboxTransitionTests: XCTestCase {
         for side in [SidebarPosition.left, .right] {
             prefs.sidePosition = side
             prefs.fieldOnWindow = false
-            try await Task.sleep(for: .milliseconds(450))
-            let pageField = try fieldFrame()
+            let pageField = try await fieldFrame()
             let offset = (side == .left ? prefs.columnWidth : -prefs.columnWidth) / 2
             XCTAssertEqual(pageField.midX, content.bounds.midX + offset, accuracy: 2)
 
             prefs.fieldOnWindow = true
-            try await Task.sleep(for: .milliseconds(450))
-            let windowField = try fieldFrame()
+            let windowField = try await fieldFrame()
             XCTAssertEqual(windowField.midX, content.bounds.midX, accuracy: 2)
             XCTAssertEqual(windowField.midY, pageField.midY, accuracy: 2)
         }
 
         browser.newTab()
-        try await Task.sleep(for: .milliseconds(400))
-        let field = try XCTUnwrap(addressField(in: content))
-        let editor = try XCTUnwrap(field.currentEditor() as? NSTextView)
-        XCTAssertTrue(window.firstResponder === editor)
+        var editor: NSTextView?
+        for _ in 0..<50 where editor == nil {
+            editor = addressField(in: content)?.currentEditor() as? NSTextView
+            if editor == nil { try await Task.sleep(for: .milliseconds(100)) }
+        }
+        let editorUnwrapped = try XCTUnwrap(editor)
+        XCTAssertTrue(window.firstResponder === editorUnwrapped)
         let key = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
                                                 timestamp: 0, windowNumber: window.windowNumber, context: nil,
                                                 characters: "q", charactersIgnoringModifiers: "q", isARepeat: false, keyCode: 12))
-        editor.keyDown(with: key)
+        editorUnwrapped.keyDown(with: key)
         XCTAssertEqual(browser.typed, "q")
 
         let page = try XCTUnwrap(browser.active)
@@ -135,7 +147,7 @@ final class OmniboxTransitionTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(450))
         XCTAssertTrue(browser.active?.isBlank == true && browser.activeSplit != nil)
         let left = page.web.convert(page.web.bounds, to: content)
-        let right = try fieldFrame()
+        let right = try await fieldFrame()
         XCTAssertGreaterThan(right.midX, content.bounds.midX + 30)
         XCTAssertEqual(right.midX, (left.maxX + content.bounds.maxX - prefs.columnWidth) / 2, accuracy: 8)
     }

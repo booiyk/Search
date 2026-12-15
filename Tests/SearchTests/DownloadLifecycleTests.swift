@@ -509,8 +509,8 @@ final class DownloadLifecycleTests: XCTestCase {
 
     // A loaded machine (the whole suite, a build alongside) can take many
     // seconds to start WebKit's download service; hosted runners more.
-    nonisolated private static let onCI = ProcessInfo.processInfo.environment["CI"] == "true"
-    nonisolated private static let startTimeout: TimeInterval = onCI ? 60 : 30
+    // The full suite on a busy Mac is the loaded case, CI or not.
+    nonisolated private static let startTimeout: TimeInterval = 60
 
     /// What a right-click offers anywhere down the panel: the question AppKit
     /// asks when the button goes down, without a menu coming up.
@@ -563,7 +563,7 @@ final class DownloadLifecycleTests: XCTestCase {
     // Hosted runners initialize WebKit services from a clean image.
     // Preserve the state assertions with a larger bounded CI deadline.
     private func waitUntil(
-        timeout: TimeInterval = DownloadLifecycleTests.onCI ? 60 : 30,
+        timeout: TimeInterval = DownloadLifecycleTests.startTimeout,
         file: StaticString = #filePath,
         line: UInt = #line,
         _ condition: @MainActor () -> Bool

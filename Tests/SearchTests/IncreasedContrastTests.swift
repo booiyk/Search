@@ -295,7 +295,13 @@ final class IncreasedContrastTests: XCTestCase {
         set(true)
         let on = try await picture(side, nil)
         set(false)
-        let offAgain = try await picture(side, nil)
+        // Back off, once the drawing follows the setting back: polling
+        // until it matches the first off picture, not one fixed pause.
+        var offAgain = try await picture(side, nil)
+        for _ in 0..<20 where differs(off, offAgain) > 0 {
+            try await Task.sleep(for: .milliseconds(200))
+            offAgain = try await picture(side, nil)
+        }
         close(side)
         XCTAssertGreaterThan(differs(off, on), 150, "the edge comes as the setting is turned on")
         XCTAssertEqual(differs(off, offAgain), 0, "and goes as it is turned off")
