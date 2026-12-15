@@ -92,7 +92,9 @@ final class FullScreenTransitionTests: XCTestCase {
     func testZoomEndsAtTheFrameSeenThenDone() {
         let window = window()
         window.alphaValue = 0
-        let target = NSRect(x: 0, y: 0, width: 900, height: 700)
+        // Inside the visible frame on any Mac: a target at (0, 0) is moved
+        // below the menu bar by AppKit before the zoom even starts.
+        let target = NSRect(x: 100, y: 100, width: 900, height: 700)
         var frameAtDone: NSRect?
         FullScreenTransition.zoom(window, to: target, within: 0.5) { frameAtDone = window.frame }
         let deadline = Date().addingTimeInterval(2)
