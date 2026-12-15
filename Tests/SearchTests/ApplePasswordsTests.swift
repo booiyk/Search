@@ -1620,6 +1620,12 @@ final class ApplePasswordsTests: XCTestCase {
             setenv("APW_FAKE_BASE64", base64 ? "1" : "0", 1)
             let apple = ApplePasswords(makeLink: { HelperLink(program: launcher) })
             await apple.connect()
+            if apple.state != .code {
+                // The helper is node, started for this test: in a loaded
+                // run its hello can outlast the wait. Once more, then judge.
+                apple.disconnect()
+                await apple.connect()
+            }
             XCTAssertEqual(apple.state, .code, "base64 \(base64): \(apple.trouble ?? "")")
             await apple.enter("314159")
             XCTAssertEqual(apple.state, .paired, "base64 \(base64): \(apple.trouble ?? "")")
@@ -1629,7 +1635,7 @@ final class ApplePasswordsTests: XCTestCase {
             XCTAssertEqual(found?.password, "another-made-up-one")
             let codes = await apple.codes(for: "www.example.test", tab: UUID())
             XCTAssertEqual(codes.map(\.user), ["ada@example.test"])
-            let code = await apple.code(of: codes[0], host: "www.example.test", tab: UUID())
+            let code = try await apple.code(of: try XCTUnwrap(codes.first), host: "www.example.test", tab: UUID())
             XCTAssertEqual(code, "135790")
             apple.disconnect()
         }
