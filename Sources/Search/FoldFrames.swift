@@ -259,7 +259,7 @@ enum FoldFrames {
         func flip(_ r: CGRect) -> [Double] {
             [Double(r.minX), Double(height - r.maxY), Double(r.width), Double(r.height)].map { ($0 * 10).rounded() / 10 }
         }
-        var out: [String: Any] = ["window": flip(top.bounds)]
+        var out: [String: Any] = ["window": flip(top.bounds), "systemRadius": WindowCorners.system]
         if let web = browser.active?.built, var layer = web.layer {
             var seen = layer.convert(layer.bounds, to: top)
             var radius: CGFloat = 0

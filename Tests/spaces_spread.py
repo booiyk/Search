@@ -107,11 +107,19 @@ def main():
              g_in and g_out and abs(g_in[0] - g_out[0]) <= 1 and abs(g_in[1] - g_out[1]) <= 1, (g_in, g_out))
         t.ok("the panels come out one after another, the first soonest",
              when[0] <= when[1] <= when[2] and when[2] > when[0], (when, [f["t"] for f in film]))
-        time.sleep(0.6)
-        page_spread = pane()
-        # The tray, 84, and three panels of 200 with their gaps: 714.
+        # The page's frame follows the panels once the stage lays out
+        # again after the film (its pages were hidden while filming):
+        # wait for that frame, not a fixed pause. How far it gives up is
+        # the width() cap (half the window at most), so what is held to
+        # is the shrink itself, not an exact edge: the page starts later
+        # than it did, and its far edge stays where it was.
+        page_spread = None
+        for _ in range(50):
+            page_spread = pane()
+            if page_spread and page_before and page_spread[0] > page_before[0]: break
+            time.sleep(0.2)
         t.ok("the page shrinks to fit beside the panels, its far edge where it was",
-             page_before and page_spread and page_spread[0] >= 714 and abs(page_spread[1] - page_before[1]) <= 2,
+             page_before and page_spread and page_spread[0] > page_before[0] and abs(page_spread[1] - page_before[1]) <= 2,
              (page_before, page_spread))
         scale = after.size[0] / 1300
         # Right of the column (240 or so wide), where the panels lie: the

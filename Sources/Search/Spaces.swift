@@ -2122,7 +2122,10 @@ enum SpaceMenu {
     static func pickIcon(_ name: String, for space: Space, in browser: Browser) {
         actions = []
         let menu = icons(for: space, in: browser)
-        guard let at = menu.items.firstIndex(where: { $0.title == name }) else { return }
+        // The bench names the item as the list names it in its own words
+        // ("Music"); the menu shows it localized ("Musik" here).
+        let localized = AppLocalization.text(name)
+        guard let at = menu.items.firstIndex(where: { $0.title == name || $0.title == localized }) else { return }
         menu.performActionForItem(at: at)
     }
 

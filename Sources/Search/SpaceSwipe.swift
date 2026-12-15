@@ -46,6 +46,10 @@ final class SpaceSwipe {
     /// Where the fingers had the rows lately, for how fast they were going
     /// as they let go (fingerSpeed).
     private var trail: [(at: CFTimeInterval, x: CGFloat)] = []
+    /// The bench's clock for the trail, while it drives a swipe by hand
+    /// (Bench "swipetime"): the steps' own schedule, not whenever a busy
+    /// run loop got to them, so a flick is a flick however loaded the Mac is.
+    var testClock: (() -> CFTimeInterval)?
     /// That speed, in points a second, for the slide that follows (bring);
     /// nil for a slide the fingers didn't start.
     private var letGoSpeed: CGFloat?
@@ -807,7 +811,7 @@ final class SpaceSwipe {
         }
         browser.spaceSwipe = oneAtATime(base + resisted(gathered.width, in: browser), in: browser)
         arm(browser)
-        let now = CACurrentMediaTime()
+        let now = testClock?() ?? CACurrentMediaTime()
         trail.append((now, browser.spaceSwipe))
         trail.removeAll { now - $0.at > 0.08 }
         return true

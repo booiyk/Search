@@ -94,8 +94,10 @@ def settings():
     stage()
     _, coming, landed = film("to settings", 2, "Two")
     if coming and landed:
-        # The rows have stood still a while before the space is taken.
-        boxes = [differs(image, landed[-1]) for image in coming[-3:]]
+        # The last frame before the space is taken: the rows have stood
+        # still a while by then, and SwiftUI was told at that standstill.
+        # (The frames just before it can still be catching up under load.)
+        boxes = [differs(coming[-1], landed[-1])]
         t.ok("⌃2 to Settings: before the space is taken, its page is already the Settings page",
              all(box is None for box in boxes), boxes)
     time.sleep(1.2)

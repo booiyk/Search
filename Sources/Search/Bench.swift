@@ -2190,11 +2190,18 @@ final class Bench {
             let done = Bench.timePasses(for: Double(steps) * every + 1.5, from: start, watching: browser)
             SpaceSwipe.shared.start(for: browser)
             SpaceSwipe.shared.began()
+            // The trail reads the schedule, not the wall clock: a busy run
+            // executes these steps late and bunched, and a flick measured
+            // by execution time is no flick at all.
+            var virtualNow = start
+            SpaceSwipe.shared.testClock = { virtualNow }
             func step(_ n: Int) {
                 guard n < steps else {
                     // Where the rows coming in were drawn, as the fingers let go.
                     let previews = browser.mapScrolled
+                    virtualNow = start + every * Double(steps)
                     SpaceSwipe.shared.ended()
+                    SpaceSwipe.shared.testClock = nil
                     done { passes in
                         answer(["landed": browser.spaceID != from, "space": browser.space.name,
                                 "tabs": browser.tabs.count, "passes": passes,
@@ -2202,8 +2209,13 @@ final class Bench {
                     }
                     return
                 }
+                virtualNow = start + every * Double(n)
                 SpaceSwipe.shared.moved(along: dx / Double(steps))
-                DispatchQueue.main.asyncAfter(deadline: .now() + every) { step(n + 1) }
+                // On the schedule, not a pause after each step: a busy run
+                // slips every relative pause, and a flick's steps end up
+                // spaced seconds apart, at no speed at all.
+                let delay = max(0, start + every * Double(n + 1) - CFAbsoluteTimeGetCurrent())
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { step(n + 1) }
             }
             step(0)
 
@@ -7667,6 +7679,9 @@ final class Bench {
                 if entry.key == browser.peekTab?.id { out["peek"] = entry.value }
             },
             "paneFrames": browser.tabs.compactMap { tab -> [String: Any]? in
+                // Laid out as it stands now, not as the last draw left it:
+                // a hidden probe window is not redrawn between commands.
+                browser.window?.contentView?.layoutSubtreeIfNeeded()
                 guard let web = tab.built, let window = browser.window, web.window === window else { return nil }
                 let frame = web.convert(web.bounds, to: nil)
                 return ["id": Bench.short(tab), "x": Double(frame.minX),
