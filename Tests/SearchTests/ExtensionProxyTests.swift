@@ -346,13 +346,18 @@ final class ExtensionProxyTests: XCTestCase {
         let port = try await start(relay)
         defer { relay.stop() }
         let sign = signIn(relay)
-        let through = await withTaskGroup(of: Bool.self) { group -> Int in
-            for _ in 0..<150 {
-                group.addTask { (try? await self.ping(through: port, to: "127.0.0.1:\(echo.port)", signIn: sign))?.1 == "ping" }
+        // In waves of fifty: 150 at once outruns the kernel's listen
+        // backlog (kern.ipc.somaxconn is 128), whatever accepts them.
+        var through = 0
+        for _ in 0..<3 {
+            through += await withTaskGroup(of: Bool.self) { group -> Int in
+                for _ in 0..<50 {
+                    group.addTask { (try? await self.ping(through: port, to: "127.0.0.1:\(echo.port)", signIn: sign))?.1 == "ping" }
+                }
+                var count = 0
+                for await ok in group where ok { count += 1 }
+                return count
             }
-            var count = 0
-            for await ok in group where ok { count += 1 }
-            return count
         }
         XCTAssertEqual(through, 150)
     }

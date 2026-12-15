@@ -537,7 +537,7 @@ extension NWConnection {
     /// How many local port clashes one connection gets past.
     private final class Clashes: @unchecked Sendable {
         private let lock = NSLock()
-        private var left = 3
+        private var left = 8
         func another() -> Bool { lock.withLock { left -= 1; return left >= 0 } }
     }
 
@@ -552,6 +552,10 @@ extension NWConnection {
             stateUpdateHandler = { [weak self] state in
                 switch state {
                 case .ready: once.run { done.resume() }
+                // A clash can arrive as .failed as well as .waiting: the
+                // system picked a local port someone else is listening on.
+                // Restarting picks another; only past the budget is it an error.
+                case .failed(.posix(.EADDRINUSE)) where clashes.another(): self?.restart()
                 case .failed(let error): once.run { done.resume(throwing: error) }
                 case .waiting(.posix(.EADDRINUSE)) where clashes.another(): self?.restart()
                 case .waiting(let error): once.run { done.resume(throwing: error) }
