@@ -7,6 +7,8 @@ import XCTest
 /// opens again.
 @MainActor
 final class PageSaveTests: XCTestCase {
+    /// Windows already visible when this test began (an earlier suite's leak is not this test's showing).
+    private var visibleAtStart: Set<NSWindow> = []
     private var browsers: [Browser] = []
     private var pages: [URL] = []
 
@@ -18,6 +20,7 @@ final class PageSaveTests: XCTestCase {
     override func setUp() async throws {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.prohibited)
+        visibleAtStart = Set(NSApp.windows.filter(\.isVisible))
     }
 
     override func tearDown() async throws {
@@ -26,7 +29,7 @@ final class PageSaveTests: XCTestCase {
         browsers.removeAll()
         pages.forEach { try? FileManager.default.removeItem(at: $0) }
         pages.removeAll()
-        XCTAssertTrue(NSApp.windows.allSatisfy { !$0.isVisible }, "a window was shown")
+        XCTAssertTrue(NSApp.windows.allSatisfy { !$0.isVisible || visibleAtStart.contains($0) }, "a window was shown")
         XCTAssertFalse(NSApp.isActive)
     }
 

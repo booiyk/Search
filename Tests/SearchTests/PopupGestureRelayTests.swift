@@ -5,9 +5,16 @@ import XCTest
 
 @MainActor
 final class PopupGestureRelayTests: XCTestCase {
+    /// Windows already visible when this test began (an earlier suite's leak is not this test's showing).
+    private var visibleAtStart: Set<NSWindow> = []
     override class func setUp() {
         TestWorld.enter()
         super.setUp()
+    }
+
+    override func setUp() async throws {
+        _ = NSApplication.shared
+        visibleAtStart = Set(NSApp.windows.filter(\.isVisible))
     }
 
     func testRelayLooksUpTheMessageViewInsteadOfTheLastBuiltTab() throws {
@@ -26,7 +33,7 @@ final class PopupGestureRelayTests: XCTestCase {
         // system's to say, and in a busy run it changes for reasons that
         // have nothing to do with this test (the policy is .prohibited, and
         // nothing here asks to activate).
-        XCTAssertTrue(NSApp.windows.allSatisfy { !$0.isVisible })
+        XCTAssertTrue(NSApp.windows.allSatisfy { !$0.isVisible || visibleAtStart.contains($0) })
     }
 
     func testPeekAndLittleWindowKeepTheirOwnPopupPermission() throws {
@@ -43,7 +50,7 @@ final class PopupGestureRelayTests: XCTestCase {
         let little = try XCTUnwrap(LittleWindow.all.last)
         defer { little.close() }
         XCTAssertTrue(PopupGestureRelay.tab(for: little.tab.web) === little.tab)
-        XCTAssertTrue(NSApp.windows.allSatisfy { !$0.isVisible })
+        XCTAssertTrue(NSApp.windows.allSatisfy { !$0.isVisible || visibleAtStart.contains($0) })
     }
 
     @available(macOS 15.4, *)

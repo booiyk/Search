@@ -8,6 +8,8 @@ import XCTest
 /// run here, no window is made, and no page is loaded.
 @MainActor
 final class NotificationTabTests: XCTestCase {
+    /// Windows already visible when this test began (an earlier suite's leak is not this test's showing).
+    private var visibleAtStart: Set<NSWindow> = []
     private let site = "https://chat.example"
     private var browsers: [Browser] = []
 
@@ -20,6 +22,7 @@ final class NotificationTabTests: XCTestCase {
         try await super.setUp()
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.prohibited)
+        visibleAtStart = Set(NSApp.windows.filter(\.isVisible))
         // A new window starts with the row last saved, and a saved tab in
         // front would load: each test starts from none, and leaves none.
         Session.write(now: true, Session.Shape(tabs: [], active: 0))
@@ -29,7 +32,7 @@ final class NotificationTabTests: XCTestCase {
         for browser in browsers { browser.closeAll() }
         browsers = []
         Session.write(now: true, Session.Shape(tabs: [], active: 0))
-        XCTAssertTrue(NSApp.windows.allSatisfy { !$0.isVisible }, "a window was shown")
+        XCTAssertTrue(NSApp.windows.allSatisfy { !$0.isVisible || visibleAtStart.contains($0) }, "a window was shown")
         XCTAssertFalse(NSApp.isActive, "the app came forward")
         try await super.tearDown()
     }

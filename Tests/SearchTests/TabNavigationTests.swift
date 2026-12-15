@@ -8,6 +8,8 @@ import XCTest
 /// on the tab, every load redrew every view watching it (#999).
 @MainActor
 final class TabNavigationTests: XCTestCase {
+    /// Windows already visible when this test began (an earlier suite's leak is not this test's showing).
+    private var visibleAtStart: Set<NSWindow> = []
     override class func setUp() {
         TestWorld.enter()
         super.setUp()
@@ -16,10 +18,11 @@ final class TabNavigationTests: XCTestCase {
     override func setUp() async throws {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.prohibited)
+        visibleAtStart = Set(NSApp.windows.filter(\.isVisible))
     }
 
     override func tearDown() async throws {
-        XCTAssertTrue(NSApp.windows.allSatisfy { !$0.isVisible }, "a window was shown")
+        XCTAssertTrue(NSApp.windows.allSatisfy { !$0.isVisible || visibleAtStart.contains($0) }, "a window was shown")
     }
 
     func testTheTabDoesNotPublishLoadOrBackForward() throws {

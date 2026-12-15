@@ -132,12 +132,10 @@ final class FoldIconsEdgeTests: XCTestCase {
         window.contentView = NSHostingView(rootView: SideBar(browser: browser, prefs: prefs))
         window.orderFrontRegardless()
         defer { window.close() }
-        try await Task.sleep(for: .milliseconds(500))
-        let icons = IconTiles.frames
+        let icons = await settledTiles(in: window)
         XCTAssertFalse(icons.isEmpty, "the tiles are drawn")
         prefs.iconsOpened = true
-        try await Task.sleep(for: .milliseconds(500))
-        let titled = IconTiles.frames
+        let titled = await settledTiles(in: window)
         for (id, frame) in icons {
             let now = try XCTUnwrap(titled[id], "the tile is still the tile")
             XCTAssertEqual(now.minX, frame.minX, accuracy: 0.5, "in the same place across")
@@ -185,18 +183,32 @@ final class FoldIconsEdgeTests: XCTestCase {
         })
         window.orderFrontRegardless()
         defer { window.close() }
-        try await Task.sleep(for: .milliseconds(600))
-        let tiles = IconTiles.frames
+        let tiles = await settledTiles(in: window)
         XCTAssertFalse(tiles.isEmpty, "the tiles are drawn")
         try dumpIfAsked(window, "icons")
         prefs.iconsOpened = true
-        try await Task.sleep(for: .milliseconds(600))
+        _ = await settledTiles(in: window)
         try dumpIfAsked(window, "opened")
         for (id, frame) in tiles {
             let now = try XCTUnwrap(IconTiles.frames[id], "the tile is still the tile")
             XCTAssertEqual(now.minY, frame.minY, accuracy: 0.5, "the tile keeps its place down the column")
         }
         prefs.iconsOpened = false
+    }
+
+    /// The tiles' frames once they stop moving: settling by stability, not
+    /// by a fixed sleep a busy full run outlasts (the tiles were still
+    /// travelling, and their places compared mid-flight).
+    private func settledTiles(in window: NSWindow) async -> [Search.Tab.ID: CGRect] {
+        var previous: [Search.Tab.ID: CGRect]?
+        for _ in 0..<50 {
+            window.contentView?.layoutSubtreeIfNeeded()
+            let now = IconTiles.frames
+            if now == previous, !now.isEmpty { return now }
+            previous = now
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        return IconTiles.frames
     }
 
     /// The column as it is drawn, for the eye: `SEARCH_ICONS_OPEN_PNG`.

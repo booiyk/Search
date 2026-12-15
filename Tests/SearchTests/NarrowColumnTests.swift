@@ -108,12 +108,11 @@ final class NarrowColumnTests: XCTestCase {
                     NotificationCenter.default.post(name: Bench.edgeHeld, object: width)
                 }
                 window.setFrame(NSRect(x: -20_000, y: -20_000, width: width, height: Self.height), display: false)
-                try await Task.sleep(for: .milliseconds(500))
-                let shot = try picture(host, width: width)
                 let label = "space buttons \(buttons), fold door \(fold), width \(Int(width))\(letGo ? " let go" : "")"
                 // Under about 176, back, forward and reload go down to a row
                 // of their own under the lights, and the rows with them.
                 let below = SideBar.helmBelow(width, lightsAway: false, prefs: prefs)
+                let shot = try await settledShot(host, width: width, y: 56 + (below ? SideBar.helmRow : 0))
                 if let folder = ProcessInfo.processInfo.environment["NARROW_SHOTS"] {
                     let name = "\(folder)/b\(buttons ? 1 : 0)f\(fold ? 1 : 0)-\(Int(width))\(letGo ? "-letgo" : "").png"
                     try shot.rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: name))
@@ -240,11 +239,10 @@ final class NarrowColumnTests: XCTestCase {
         for width in stride(from: Metrics.side, through: Metrics.sideMin, by: -12) {
             prefs.sideWidth = width
             window.setFrame(NSRect(x: -20_000, y: -20_000, width: width, height: Self.height), display: false)
-            try await Task.sleep(for: .milliseconds(400))
-            let shot = try picture(host, width: width)
             // Back, forward and reload gone down under the lights, the row
             // with them.
             let down = SideBar.helmBelow(width, lightsAway: false, prefs: prefs) ? SideBar.helmRow : 0
+            let shot = try await settledShot(host, width: width, y: 56 + down)
             let pill = try XCTUnwrap(shot.span(56 + down), "width \(Int(width)): the tab's row is drawn")
             // The title's ink: what is far darker than the row's grey.
             let ground = shot.colour(Int((pill.lowerBound + 3) * shot.scale), 66 + down)
@@ -300,6 +298,21 @@ final class NarrowColumnTests: XCTestCase {
             guard let first = xs.first, let last = xs.last else { return nil }
             return CGFloat(first) / scale...CGFloat(last + 1) / scale
         }
+    }
+
+    /// The picture once the row's span stops moving: settling by stability,
+    /// not by a fixed sleep a busy full run outlasts (the span was still
+    /// travelling, and its insets were measured mid-flight).
+    private func settledShot(_ host: NSView, width: CGFloat, y: CGFloat) async throws -> Shot {
+        var previous: ClosedRange<CGFloat>?
+        for _ in 0..<50 {
+            let shot = try picture(host, width: width)
+            let span = shot.span(y)
+            if span == previous, span != nil { return shot }
+            previous = span
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        return try picture(host, width: width)
     }
 
     private func picture(_ host: NSView, width: CGFloat) throws -> Shot {

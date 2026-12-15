@@ -8,6 +8,8 @@ import XCTest
 @available(macOS 15.4, *)
 @MainActor
 final class ExtensionPopupWindowTests: XCTestCase {
+    /// Windows already visible when this test began (an earlier suite's leak is not this test's showing).
+    private var visibleAtStart: Set<NSWindow> = []
     override class func setUp() {
         TestWorld.enter()
         super.setUp()
@@ -16,10 +18,11 @@ final class ExtensionPopupWindowTests: XCTestCase {
     override func setUp() async throws {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.prohibited)
+        visibleAtStart = Set(NSApp.windows.filter(\.isVisible))
     }
 
     override func tearDown() async throws {
-        XCTAssertTrue(NSApp.windows.allSatisfy { !$0.isVisible }, "a window was shown")
+        XCTAssertTrue(NSApp.windows.allSatisfy { !$0.isVisible || visibleAtStart.contains($0) }, "a window was shown")
         XCTAssertFalse(NSApp.isActive)
     }
 

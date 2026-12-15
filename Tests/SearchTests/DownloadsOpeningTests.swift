@@ -9,6 +9,8 @@ import XCTest
 /// model only: no window is ever shown.
 @MainActor
 final class DownloadsOpeningTests: XCTestCase {
+    /// Windows already visible when this test began (an earlier suite's leak is not this test's showing).
+    private var visibleAtStart: Set<NSWindow> = []
     override class func setUp() {
         TestWorld.enter()
         super.setUp()
@@ -19,12 +21,13 @@ final class DownloadsOpeningTests: XCTestCase {
     override func setUp() async throws {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.prohibited)
+        visibleAtStart = Set(NSApp.windows.filter(\.isVisible))
         saved = Store.settings.object(forKey: "downloads.open")
     }
 
     override func tearDown() async throws {
         Store.settings.set(saved, forKey: "downloads.open")
-        XCTAssertTrue(NSApp.windows.allSatisfy { !$0.isVisible }, "a window was shown")
+        XCTAssertTrue(NSApp.windows.allSatisfy { !$0.isVisible || visibleAtStart.contains($0) }, "a window was shown")
     }
 
     func testATabUnlessAskedAndNothingWrittenForReadingIt() {

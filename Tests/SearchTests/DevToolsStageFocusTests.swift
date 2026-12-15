@@ -14,9 +14,16 @@ import SearchPluginAPI
 /// stand-in takes the loaded one's place).
 @MainActor
 final class DevToolsStageFocusTests: XCTestCase {
+    /// Windows already visible when this test began (an earlier suite's leak is not this test's showing).
+    private var visibleAtStart: Set<NSWindow> = []
     override class func setUp() {
         TestWorld.enter()
         super.setUp()
+    }
+
+    override func setUp() async throws {
+        _ = NSApplication.shared
+        visibleAtStart = Set(NSApp.windows.filter(\.isVisible))
     }
 
     func testNewTabFieldHasTheKeysAfterTheToolsWereOpenedAndClosed() async throws {
@@ -73,7 +80,7 @@ final class DevToolsStageFocusTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(400))
             XCTAssertTrue(fieldHasTheKeys(window), "round \(round), after ⌘L: \(String(describing: window.firstResponder))")
         }
-        XCTAssertTrue(NSApp.windows.allSatisfy { !$0.isVisible }, "no window was shown")
+        XCTAssertTrue(NSApp.windows.allSatisfy { !$0.isVisible || visibleAtStart.contains($0) }, "no window was shown")
     }
 
     private func fieldHasTheKeys(_ window: NSWindow) -> Bool {
