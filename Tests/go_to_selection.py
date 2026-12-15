@@ -47,7 +47,8 @@ try:
 
     items = menu(a, f"{HOST}/two").get("menu", [])
     t.ok("an address: Go to it", f"Go to {HOST}/two" in items, items)
-    search = next((i for i, x in enumerate(items) if x.startswith("Search")), None)
+    # WebKit's own items follow the Mac's language, as AppKit's do.
+    search = next((i for i, x in enumerate(items) if x.startswith(("Search", "Cari dengan"))), None)
     t.ok("…above Search with", search is not None and items.index(f"Go to {HOST}/two") == search - 1, items)
 
     items = menu(a, f"The page is at {HOST}/two, have a look.").get("menu", [])

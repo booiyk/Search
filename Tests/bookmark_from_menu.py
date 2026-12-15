@@ -37,8 +37,9 @@ try:
     b = sv.page("two"); time.sleep(1.0)
     sv.sp("select", id=a); time.sleep(0.6)
     items = menu(a)
-    t.ok("on: Bookmark This Page, after Reload", "Bookmark This Page" in items and "Reload" in items
-         and items.index("Bookmark This Page") > items.index("Reload"), items)
+    reload = next(i for i in items if i in ("Reload", "Muat Ulang"))  # AppKit's, in the Mac's language
+    t.ok("on: Bookmark This Page, after Reload", "Bookmark This Page" in items
+         and items.index("Bookmark This Page") > items.index(reload), items)
     menu(a, "Bookmark This Page"); time.sleep(0.8)
     p = sv.cmd({"do": "probe"})
     t.ok("chosen: the page is kept", p.get("bookmarkCount") == 1, p.get("bookmarkCount"))

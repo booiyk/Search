@@ -53,7 +53,7 @@ import split_view as sv  # noqa: E402
 sv.use("mem-at-rest")
 if os.environ.get("MEM_APP"):
     sv.APP = os.environ["MEM_APP"]
-EXE = os.path.join(sv.APP, "Contents/MacOS/Search")
+EXE = sv.executable()
 
 MEAS_C = r"""
 #include <libproc.h>

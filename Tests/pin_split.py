@@ -28,11 +28,18 @@ def pairs(st): m = name_of(st); return [[m.get(i, "?") for i in p["tabs"]] for p
 def menu(x, y, **f): return sv.cmd({"do": "columnmenu", "x": x, "y": y, **f})
 
 
-def row_offering(title):
+PIN = ("Pin Split View", "Sematkan Tampilan Terbagi")
+UNPIN = ("Unpin", "Lepas Sematan")
+SQUARE = ("Show as Square", "Tampilkan sebagai Petak")
+
+
+def row_offering(titles):
+    """The row's y and the title as the menu shows it: SwiftUI localizes it."""
     for y in range(30, 600, 3):
-        if title in menu(60, y)["items"]:
-            return y
-    return None
+        found = next((i for i in menu(60, y)["items"] if i in titles), None)
+        if found:
+            return y, found
+    return None, None
 
 
 try:
@@ -41,15 +48,15 @@ try:
     sv.sp("pair", id=b, **{"with": a}, side="right")
     sv.sp("select", id=c); time.sleep(0.8)
 
-    y = row_offering("Pin Split View")
+    y, pin = row_offering(PIN)
     t.ok("a page in Split View offers Pin Split View", y is not None)
     if y is not None:
-        menu(60, y, pick="Pin Split View"); time.sleep(0.8)
+        menu(60, y, pick=pin); time.sleep(0.8)
     st = state()
     t.ok("both pages pinned, in their order, as one square", pins(st) == ["a", "b"] and rows(st) == [], (pins(st), rows(st)))
-    pinned = row_offering("Unpin")
+    pinned, unpin = row_offering(UNPIN)
     items = menu(60, pinned)["items"] if pinned is not None else []
-    t.ok("the pinned split offers no Show as Square", pinned is not None and "Show as Square" not in items, items)
+    t.ok("the pinned split offers no Show as Square", pinned is not None and not any(i in SQUARE for i in items), items)
     t.ok("and still one split", pairs(st) == [["a", "b"]], pairs(st))
 
     sv.sp("select", id=a); time.sleep(0.5)

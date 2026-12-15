@@ -60,7 +60,12 @@ ROOT = Path(__file__).resolve().parent
 APP = str(ROOT / "build" / "x.app")
 HOME = os.path.expanduser("~")
 SUPPORT = f"{HOME}/Library/Application Support"
-WEBKIT = f"{HOME}/Library/WebKit/com.officecommun.search"
+def bundle_id():
+    """The build's own, which WebKit names its folder by."""
+    out = subprocess.run(["defaults", "read", f"{APP}/Contents/Info", "CFBundleIdentifier"],
+                         capture_output=True, text=True).stdout.strip()
+    return out or "com.officecommun.search"
+WEBKIT = f"{HOME}/Library/WebKit/{bundle_id()}"
 LEASES = f"{HOME}/Library/Caches/com.officecommun.search.bench-mcp"
 REAL = f"{SUPPORT}/Search"
 FIRST_SPACE = "00000000-0000-0000-0000-000000000001"

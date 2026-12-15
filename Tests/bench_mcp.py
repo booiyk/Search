@@ -30,6 +30,17 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def bundle_id():
+    """The build's own, which WebKit names its folder by; the server's world
+    preference domain stays com.officecommun.search.test (bench-mcp)."""
+    out = subprocess.run(["defaults", "read", str(ROOT / "build/x.app/Contents/Info"), "CFBundleIdentifier"],
+                         capture_output=True, text=True).stdout.strip()
+    return out or "com.officecommun.search"
+
+
+WEBKIT = os.path.expanduser(f"~/Library/WebKit/{bundle_id()}")
 VERBOSE = "-v" in sys.argv
 
 FORM = """<!doctype html><title>form</title>
@@ -376,7 +387,7 @@ def stop(world, wipe=True):
         for byte in world.encode():
             h = ((h ^ byte) * 16777619) & 0xFFFFFFFF
         store = f"5E4C{h >> 16:04X}-{h & 0xFFFF:04X}-4000-8000-"
-        webkit = os.path.expanduser("~/Library/WebKit/com.officecommun.search")
+        webkit = WEBKIT
         shutil.rmtree(f"{webkit}/WebsiteDataStore/{store.lower()}000000000001", ignore_errors=True)
         shutil.rmtree(f"{webkit}/WebExtensions/{store}000000000002", ignore_errors=True)
         shutil.rmtree(support(world), ignore_errors=True)

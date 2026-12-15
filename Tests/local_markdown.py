@@ -60,7 +60,7 @@ def check(name, condition, **details):
 
 def binary_sha256():
     digest = hashlib.sha256()
-    with (Path(sv.APP) / "Contents/MacOS/Search").open("rb") as binary:
+    with Path(sv.executable()).open("rb") as binary:
         for chunk in iter(lambda: binary.read(1048576), b""):
             digest.update(chunk)
     return digest.hexdigest()

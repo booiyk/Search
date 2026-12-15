@@ -85,8 +85,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = str(ROOT / "build" / "x.app")
+
+
+def bundle_id():
+    """The build's own, which WebKit names its folder by."""
+    out = subprocess.run(["defaults", "read", f"{APP}/Contents/Info", "CFBundleIdentifier"],
+                         capture_output=True, text=True).stdout.strip()
+    return out or "com.officecommun.search"
+
+
 W = "blocker-bench"
 HOME = os.path.expanduser("~")
+WEBKIT = f"{HOME}/Library/WebKit/{bundle_id()}"
 SUPPORT = f"{HOME}/Library/Application Support/Search ({W})"
 SUITE = f"com.officecommun.search.test.{W}"
 SOCK = f"{SUPPORT}/bench.sock"

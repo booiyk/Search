@@ -79,7 +79,21 @@ started = set()
 def running(): return set(subprocess.run(["pgrep", "-f", APP + "/Contents/MacOS"], capture_output=True, text=True).stdout.split())
 def holding(): return set(subprocess.run(["lsof", "-t", "--", SOCK], capture_output=True, text=True).stdout.split()) if os.path.exists(SOCK) else set()
 def pids(): return sorted((started & running()) | (holding() & running()))
-WEBKIT = f"{HOME}/Library/WebKit/com.officecommun.search"
+def executable(app=None):
+    """The app's binary, as its Info.plist names it (x in this fork)."""
+    app = app or APP
+    out = subprocess.run(["plutil", "-extract", "CFBundleExecutable", "raw", f"{app}/Contents/Info.plist"],
+                         capture_output=True, text=True).stdout.strip()
+    return f"{app}/Contents/MacOS/{out or 'Search'}"
+
+
+def bundle_id():
+    """The build's own, which WebKit names its folder by; the test suite's
+    preference domain stays com.officecommun.search.test (Store.swift)."""
+    out = subprocess.run(["defaults", "read", f"{APP}/Contents/Info", "CFBundleIdentifier"],
+                         capture_output=True, text=True).stdout.strip()
+    return out or "com.officecommun.search"
+WEBKIT = f"{HOME}/Library/WebKit/{bundle_id()}"
 def stores():
     """The WebKit stores this world's runs made, where WebKit keeps them and
     named as the app names them (Store.probeStore, Spaces.store): its

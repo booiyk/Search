@@ -23,7 +23,8 @@ def group(**f): return sv.cmd({"do": "group", **f})
 def folded(g): return [x["collapsed"] for x in g["groups"]]
 
 
-def items(g, where): return {x["title"]: x for x in g[where]}
+EN = {"Ciutkan Semua Grup": "Fold All Groups", "Buka Semua Grup": "Unfold All Groups"}
+def items(g, where): return {EN.get(x["title"], x["title"]): x for x in g[where]}
 
 
 def main():

@@ -4482,9 +4482,11 @@ final class Bench {
                 // Fold All Groups / Unfold All Groups, from the View menu's
                 // item or the space's menu ("via": "view" or "space"), or
                 // straight; nothing is shown.
-                let title = AppLocalization.text(all == "fold" ? "Fold All Groups" : "Unfold All Groups")
+                let key = all == "fold" ? "Fold All Groups" : "Unfold All Groups"
                 switch request["via"] as? String {
                 case "view":
+                    // The View menu is SwiftUI's, in the Mac's language.
+                    let title = AppLocalization.systemText(key)
                     guard let view = Bench.menuBar("View") else {
                         answer(["error": "no View menu"]); return
                     }
@@ -4493,6 +4495,8 @@ final class Bench {
                     guard let at = view.items.firstIndex(where: { $0.title == title }) else { answer(["error": "no “\(title)” in View"]); return }
                     view.performActionForItem(at: at)
                 case "space":
+                    // The space's is Search's own, AppLocalization.text's.
+                    let title = AppLocalization.text(key)
                     let menu = SpaceMenu.menu(for: browser)
                     guard let at = menu.items.firstIndex(where: { $0.title == title }) else { answer(["error": "no “\(title)” in the space's menu"]); return }
                     menu.performActionForItem(at: at)
@@ -4501,7 +4505,7 @@ final class Bench {
                 }
             }
             func items(_ menu: NSMenu?) -> [[String: Any]] {
-                (menu?.items ?? []).filter { $0.title.hasSuffix("All Groups") }.map {
+                (menu?.items ?? []).filter { $0.title.hasSuffix("All Groups") || $0.title.hasSuffix("Semua Grup") }.map {
                     ["title": $0.title, "enabled": $0.isEnabled, "key": $0.keyEquivalent,
                      "option": $0.keyEquivalentModifierMask.contains(.option),
                      "command": $0.keyEquivalentModifierMask.contains(.command)] as [String: Any]
@@ -4512,7 +4516,7 @@ final class Bench {
             view?.update()
             // ⌘[ and ⌘] as this keyboard types them, beside which the two sit.
             let tabsMenu = Bench.menuBar("Tabs")
-            let brackets = ["Back", "Forward"].map(AppLocalization.text).map { title in tabsMenu?.items.first { $0.title == title }?.keyEquivalent ?? "" }
+            let brackets = ["Back", "Forward"].map(AppLocalization.systemText).map { title in tabsMenu?.items.first { $0.title == title }?.keyEquivalent ?? "" }
             answer(["viewItems": items(view), "spaceItems": items(SpaceMenu.menu(for: browser)), "brackets": brackets,
                     "launching": browser.launching, "active": browser.active.map(Bench.short) ?? "",
                     "on": browser.prefs.usesTabGroups, "groups": browser.tabGroups.map { group in
