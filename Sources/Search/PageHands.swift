@@ -654,7 +654,13 @@ final class PageRoom {
 
     /// The room, made the first time it is needed.
     func made() -> NSWindow {
-        if let window { return window }
+        if let window {
+            // Ordered out from under it since (a later suite tidying the
+            // windows it found): WebKit takes a page in a window off the
+            // list for hidden, so the room goes back as it was made.
+            if !window.isVisible { window.orderBack(nil) }
+            return window
+        }
         // Off every screen, and never key or main: it exists so that a web
         // view has a window, and for nothing else.
         let window = NSWindow(
