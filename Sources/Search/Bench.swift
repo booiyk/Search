@@ -3491,8 +3491,7 @@ final class Bench {
             if request["turn"] as? String == "on" { icloud.turnOn() }
             let starts = SyncDefault.startsNow()
             if request["leave"] as? Bool == true, browser.welcoming {
-                SyncDefault.welcomeLeft(sync: request["sync"] as? Bool ?? starts.sync,
-                                        handoff: request["handoff"] as? Bool ?? starts.handoff,
+                SyncDefault.welcomeLeft(sync: request["sync"] as? Bool ?? starts,
                                         prefs: browser.prefs, icloud: icloud)
                 browser.prefs.welcomed = true
                 browser.welcoming = false
@@ -3514,9 +3513,7 @@ final class Bench {
                     "file": FileManager.default.fileExists(atPath: Store.file("icloud.json").path),
                     "summary": icloud.summary(otherwise: "off"),
                     "new": SyncDefault.isNew(Store.settings), "welcoming": browser.welcoming,
-                    "starts": { let now = SyncDefault.startsNow(); return ["sync": now.sync, "handoff": now.handoff] }(),
-                    "handoff": browser.prefs.handoff,
-                    "handoffStored": Store.settings.object(forKey: "handoff") != nil,
+                    "starts": ["sync": starts],
                     "offered": browser.window?.userActivity != nil])
 
         case "icloudpair":

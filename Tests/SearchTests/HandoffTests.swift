@@ -6,8 +6,8 @@ import XCTest
 
 private typealias BrowserTab = Search.Tab
 
-/// Handoff (Handoff.swift): the page on screen is offered from its window,
-/// and a private tab's never is.
+/// Handoff (Handoff.swift): which pages may be handed off, and which
+/// pages handed off from another device may be opened here.
 @MainActor
 final class HandoffTests: XCTestCase {
     private var browser: Browser!
@@ -50,50 +50,30 @@ final class HandoffTests: XCTestCase {
         try await super.tearDown()
     }
 
-    func testThePageOnScreenIsOfferedAndWithdrawn() async throws {
+    func testThePageOnScreenHasAnAddress() async throws {
         let tab = try await loaded(from: nil)
         XCTAssertEqual(Handoff.address(of: tab), fixture.url("/page"))
-
-        Handoff.offer(tab, in: window)
-        if Handoff.enabled {
-            XCTAssertEqual(window.userActivity?.activityType, NSUserActivityTypeBrowsingWeb)
-            XCTAssertEqual(window.userActivity?.webpageURL, fixture.url("/page"))
-        } else {
-            XCTAssertNil(window.userActivity, "x: Handoff is off in this build, so nothing is offered")
-            return
-        }
-
-        Handoff.offer(nil, in: window)
-        XCTAssertNil(window.userActivity)
     }
 
-    func testAPrivateTabIsNeverOffered() async throws {
+    func testAPrivateTabHasNoAddress() async throws {
         let tab = try await loaded(from: BrowserTab(shy: true))
         XCTAssertNil(Handoff.address(of: tab))
-
-        Handoff.offer(tab, in: window)
-        XCTAssertNil(window.userActivity)
     }
 
-    func testATabWithNoPageIsNeverOffered() {
+    func testATabWithNoPageHasNoAddress() {
         let tab = BrowserTab()
         XCTAssertNil(Handoff.address(of: tab))
     }
 
     /// A space signed out of the others keeps its pages to itself: none is
     /// offered, though its store is kept on disk.
-    func testASignedOutSpaceIsNeverOffered() async {
+    func testASignedOutSpaceHasNoAddress() async {
         let space = UUID()
         let tab = BrowserTab(configuration: Web.configuration(space: space))
         XCTAssertTrue(tab.store.isPersistent)
         XCTAssertEqual(Spaces.owner(of: tab.store), space)
         XCTAssertNil(Handoff.address(of: tab))
         try? await WKWebsiteDataStore.remove(forIdentifier: space)
-    }
-
-    /// Off unless turned on.
-    func testOffByDefault() {
-        XCTAssertFalse(browser.prefs.handoff)
     }
 
     /// Picked up from another device: only a web page opens, never a file,

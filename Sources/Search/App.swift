@@ -1295,16 +1295,10 @@ struct ContentView: View {
             WindowSetup(ready: setUp)
             if let tab = browser.active {
                 // Not the window a view leaving it (Browsers.rehost)
-                // was in: its name and its Handoff are the next browser's.
+                // was in: its name is the next browser's.
                 let window = browser.window === window ? window : nil
                 WindowTitle(tab: tab, window: window).id(tab.id)
-                Handoff(tab: tab, prefs: browser.prefs, window: window).id(tab.id)
             }
-        }
-        // With no tab in front, nothing stays offered from the last one.
-        .onChange(of: browser.activeID) { _, id in
-            // Not from a window this view is leaving (Browsers.rehost).
-            if id == nil, let window, browser.window === window { Handoff.offer(nil, in: window) }
         }
     }
 

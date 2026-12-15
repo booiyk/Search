@@ -38,16 +38,16 @@ final class SyncDefaultTests: XCTestCase {
     }
 
     /// Where the welcome's switches start at this launch.
-    private func starts(ranBefore: Bool = false) -> (sync: Bool, handoff: Bool) {
+    private func starts(ranBefore: Bool = false) -> Bool {
         SyncDefault.settle(store, ranBefore: ranBefore)
         return SyncDefault.starts(new: SyncDefault.isNew(store), welcomed: store.bool(forKey: "welcomed"),
-                                  syncOn: store.bool(forKey: ICloudSync.onKey), handoffOn: store.bool(forKey: "handoff"))
+                                  syncOn: store.bool(forKey: ICloudSync.onKey))
     }
 
     // MARK: - new or not
 
-    func testAFreshInstallStartsWithBothOn() {
-        XCTAssertTrue(starts() == (true, true))
+    func testAFreshInstallStartsWithSyncOn() {
+        XCTAssertTrue(starts())
         XCTAssertEqual(store.string(forKey: SyncDefault.key), SyncDefault.new)
         // Nothing is on yet: only the welcome's switches are.
         XCTAssertNil(store.object(forKey: ICloudSync.onKey))
@@ -59,14 +59,13 @@ final class SyncDefaultTests: XCTestCase {
         // What the first launch leaves behind before the welcome is left.
         store.set(true, forKey: "passkeys.for")
         store.set("{{0, 0}, {1200, 800}}", forKey: "NSWindow Frame search")
-        XCTAssertTrue(starts(ranBefore: true) == (true, true))
+        XCTAssertTrue(starts(ranBefore: true))
     }
 
     func testOnceWelcomedTheSwitchesStartAsTheyAre() {
         _ = starts()
         store.set(true, forKey: "welcomed")
-        store.set(false, forKey: "handoff")
-        XCTAssertTrue(starts(ranBefore: true) == (false, false))
+        XCTAssertFalse(starts(ranBefore: true))
     }
 
     func testAnInstallFromBeforeIsExistingByAnyTrace() {
@@ -96,26 +95,21 @@ final class SyncDefaultTests: XCTestCase {
     func testExistingWithSyncOffStaysOff() {
         store.set(true, forKey: "welcomed")
         store.set(true, forKey: "passkeys.for")
-        XCTAssertTrue(starts(ranBefore: true) == (false, false))
+        XCTAssertFalse(starts(ranBefore: true))
         let icloud = sync()
         XCTAssertFalse(icloud.on)
         XCTAssertFalse(icloud.isScheduled)
         XCTAssertNil(store.object(forKey: ICloudSync.onKey))
         // The welcome opened again from the menu and left as it started.
         let prefs = Shared.prefs
-        let handoff = prefs.handoff
-        defer { prefs.handoff = handoff }
-        prefs.handoff = false
-        SyncDefault.welcomeLeft(sync: false, handoff: false, prefs: prefs, icloud: icloud)
+        SyncDefault.welcomeLeft(sync: false, prefs: prefs, icloud: icloud)
         XCTAssertFalse(icloud.on)
-        XCTAssertFalse(prefs.handoff)
     }
 
     func testExistingWithSyncOnStaysOn() {
         store.set(true, forKey: "welcomed")
         store.set(true, forKey: ICloudSync.onKey)
-        store.set(true, forKey: "handoff")
-        XCTAssertTrue(starts(ranBefore: true) == (true, true))
+        XCTAssertTrue(starts(ranBefore: true))
         XCTAssertFalse(SyncDefault.isNew(store))
         let icloud = sync()
         XCTAssertTrue(icloud.on)
@@ -134,28 +128,21 @@ final class SyncDefaultTests: XCTestCase {
         XCTAssertTrue(engine.saved.isEmpty && engine.fetches == 0)
 
         let prefs = Shared.prefs
-        let handoff = prefs.handoff
-        defer { prefs.handoff = handoff; icloud.turnOff() }
-        prefs.handoff = false
-        SyncDefault.welcomeLeft(sync: true, handoff: true, prefs: prefs, icloud: icloud)
+        defer { icloud.turnOff() }
+        SyncDefault.welcomeLeft(sync: true, prefs: prefs, icloud: icloud)
         XCTAssertEqual(icloud.on, ICloudSync.enabled)
         XCTAssertEqual(icloud.isScheduled, ICloudSync.enabled)
         XCTAssertEqual(store.object(forKey: ICloudSync.onKey) as? Bool, ICloudSync.enabled ? true : nil)
-        XCTAssertEqual(prefs.handoff, Handoff.enabled)
     }
 
     func testBothTurnedOffInTheWelcomeStayOff() {
         _ = starts()
         let icloud = sync()
         let prefs = Shared.prefs
-        let handoff = prefs.handoff
-        defer { prefs.handoff = handoff }
-        prefs.handoff = false
-        SyncDefault.welcomeLeft(sync: false, handoff: false, prefs: prefs, icloud: icloud)
+        SyncDefault.welcomeLeft(sync: false, prefs: prefs, icloud: icloud)
         XCTAssertFalse(icloud.on)
         XCTAssertFalse(icloud.isScheduled)
         XCTAssertNil(store.object(forKey: ICloudSync.onKey))
-        XCTAssertFalse(prefs.handoff)
     }
 
     // MARK: - without iCloud: waits, quietly

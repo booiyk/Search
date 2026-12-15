@@ -5,7 +5,7 @@ import SwiftUI
 /// links from other apps should come here.
 /// Nothing is asked twice, and every page can be skipped.
 ///
-/// The first page also holds Sync with iCloud and Handoff, on for a new
+/// The first page also holds Sync with iCloud, on for a new
 /// install (SyncDefault.swift): there, before Skip or Continue, so nobody
 /// leaves without having seen them. They take effect when the welcome is
 /// left, however it is; nothing goes anywhere while it is up.
@@ -14,10 +14,9 @@ struct WelcomePanel: View {
     @ObservedObject var prefs: Preferences
 
     @State private var page = 0
-    // Sync with iCloud and Handoff, as they will be once the welcome is
-    // left (SyncDefault.starts).
-    @State private var syncs = SyncDefault.startsNow().sync
-    @State private var handsOff = SyncDefault.startsNow().handoff
+    // Sync with iCloud, as it will be once the welcome is left
+    // (SyncDefault.starts).
+    @State private var syncs = SyncDefault.startsNow()
     @State private var forward = true
 
     // Bringing things over. Nil until one is picked, which means the first:
@@ -98,22 +97,18 @@ struct WelcomePanel: View {
                     .lineSpacing(3)
                     .frame(maxWidth: 400)
             }
-            if ICloudSync.enabled || Handoff.enabled {
+            if ICloudSync.enabled {
                 devices.padding(.top, 10)
             }
         }
     }
 
-    /// Sync with iCloud and Handoff, in sight before anything starts.
+    /// Sync with iCloud, in sight before anything starts.
     private var devices: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 14) {
                 if ICloudSync.enabled {
                     Choice(AppLocalization.text("Sync with iCloud"), AppLocalization.text("Open tabs, pins, spaces, bookmarks and a few settings, on your iPhone and other Macs. End-to-end encrypted, in your own iCloud."), on: $syncs, plain: true)
-                }
-                if ICloudSync.enabled && Handoff.enabled { Rule(inset: 0) }
-                if Handoff.enabled {
-                    Choice("Handoff", AppLocalization.text("The page in front shows up on your iPhone and iPad."), on: $handsOff, plain: true)
                 }
             }
             .padding(.horizontal, 16)
@@ -390,7 +385,7 @@ struct WelcomePanel: View {
     }
 
     private func finish() {
-        SyncDefault.welcomeLeft(sync: syncs, handoff: handsOff, prefs: prefs, icloud: ICloudSync.shared)
+        SyncDefault.welcomeLeft(sync: syncs, prefs: prefs, icloud: ICloudSync.shared)
         prefs.welcomed = true
         withAnimation(Motion.settle) { browser.welcoming = false }
     }

@@ -1998,14 +1998,6 @@ final class Preferences: ObservableObject {
     /// adds a command, so there is no switch. Still a property, for the
     /// code that asks and the tests that turn it off; never written.
     @Published var switcherKeys = true
-    /// The page in front offered to your iPhone, iPad and other Macs
-    /// through Handoff (see Handoff.swift). On for a new install once the
-    /// welcome is left, where its switch is in sight; off for an install
-    /// from before until asked for (SyncDefault.swift): its address leaves
-    /// this Mac, if only for your own devices.
-    @Published var handoff: Bool {
-        didSet { store.set(handoff, forKey: "handoff") }
-    }
     /// "settings", "new tab" and the like, typed alone in the address field,
     /// reach that part of the app instead of asking a search engine for the
     /// word; part of one is offered (see AddressCommands.swift). On unless
@@ -2354,7 +2346,6 @@ final class Preferences: ObservableObject {
         aiModels = store.dictionary(forKey: "ai.models") as? [String: String] ?? [:]
         // Built in, with no switch since 27 Nov 2026; a choice made before stands (see Retired).
         commandBar = Retired.on("commandbar", store)
-        handoff = store.bool(forKey: "handoff")
         floatingNewTab = store.bool(forKey: "newtab.floating")
         fieldOnWindow = store.bool(forKey: "field.window")
         newTabFieldHigh = store.bool(forKey: "newtab.high")

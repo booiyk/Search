@@ -177,10 +177,6 @@ enum SettingsIndex {
         .init(id: "icloud.erase", group: "devices", icon: "trash",
               title: "Delete Search's data from iCloud", detail: "For every device. What is on each one stays, and sync turns off here",
               words: ["icloud", "delete", "erase", "remove", "sync"], parent: "icloud"),
-        .init(id: "handoff", group: "devices", icon: "iphone.and.arrow.forward",
-              title: "Handoff to your iPhone and iPad", detail: "The page in front comes up in their app switcher, as Safari's does",
-              more: "And at the end of the Dock on your other Macs. macOS carries the address to devices signed in to your Apple Account with Handoff on, in System Settings › General › AirDrop & Handoff on a Mac. Never a private tab or a space signed out of the others. Pages handed off from your iPhone open here when Search is your default browser.",
-              keys: ["handoff"], words: ["handoff", "continuity", "iphone", "ipad", "devices", "app switcher", "multitasking"]),
         .init(id: "sync", group: "devices", icon: "folder.badge.gearshape",
               title: "Sync Macs through a folder", detail: "Keeps other Macs the same through a folder you choose. Macs only",
               more: "Choose the same shared folder on each Mac, for example in Dropbox or iCloud Drive. Syncs pins, spaces, bookmarks and settings for every profile. Open tabs, history, passwords, cookies and sign-ins stay on this Mac.",
@@ -1158,7 +1154,6 @@ enum SettingsIndex {
     private static func offered(_ item: SettingsItem) -> Bool {
         switch item.id {
         case "icloud", "icloud.erase": return ICloudSync.enabled
-        case "handoff": return Handoff.enabled
         case "updates.version", "updates.auto", "updates.notice": return Updater.enabled
         case "privacy.clickIDs": return ClickIDs.possible
         case "privacy.gpc": return PrivacySignal.possible

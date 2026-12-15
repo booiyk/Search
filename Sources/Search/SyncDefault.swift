@@ -1,6 +1,6 @@
 import Foundation
 
-/// Sync with iCloud and Handoff, on for a new install (Drice, 22 Nov 2026),
+/// Sync with iCloud, on for a new install (Drice, 22 Nov 2026),
 /// as on the iPhone, so people find their tabs there without looking for a
 /// switch. Nobody already using Search finds either turned on by an update:
 /// they keep what they had, and the What's New card offers both first.
@@ -36,24 +36,23 @@ enum SyncDefault {
 
     static func isNew(_ store: UserDefaults) -> Bool { store.string(forKey: key) == new }
 
-    /// Where the welcome's two switches start: on for a new install that
-    /// hasn't been through the welcome yet; otherwise as they are, so the
+    /// Where the welcome's switch starts: on for a new install that
+    /// hasn't been through the welcome yet; otherwise as it is, so the
     /// welcome opened again from the menu changes nothing unless asked.
-    static func starts(new: Bool, welcomed: Bool, syncOn: Bool, handoffOn: Bool) -> (sync: Bool, handoff: Bool) {
-        new && !welcomed ? (true, true) : (syncOn, handoffOn)
+    static func starts(new: Bool, welcomed: Bool, syncOn: Bool) -> Bool {
+        new && !welcomed ? true : syncOn
     }
 
     /// The same, for this Mac as it stands.
-    @MainActor static func startsNow() -> (sync: Bool, handoff: Bool) {
+    @MainActor static func startsNow() -> Bool {
         starts(new: isNew(Store.settings), welcomed: Shared.prefs.welcomed,
-               syncOn: ICloudSync.shared.on, handoffOn: Shared.prefs.handoff)
+               syncOn: ICloudSync.shared.on)
     }
 
-    /// The welcome left: the two switches as they stand there take effect,
+    /// The welcome left: the switch as it stands there takes effect,
     /// and only now. Sync where this build can't reach iCloud keeps the
     /// choice and waits (ICloudSync.turnOnOrWait).
-    @MainActor static func welcomeLeft(sync: Bool, handoff: Bool, prefs: Preferences, icloud: ICloudSync) {
-        if Handoff.enabled, prefs.handoff != handoff { prefs.handoff = handoff }
+    @MainActor static func welcomeLeft(sync: Bool, prefs: Preferences, icloud: ICloudSync) {
         guard ICloudSync.enabled else { return }
         if sync, !icloud.on { icloud.turnOnOrWait() }
         if !sync, icloud.on { icloud.turnOff() }

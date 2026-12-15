@@ -748,9 +748,6 @@ enum Browsers {
             // Now, not a turn later as WindowSetup would: bring and
             // becameKey look for each browser in its new window at once.
             browser.window = window
-            // Nothing offered from the other profile's page: the moved view's
-            // Handoff offers again only if this browser has a tab in front.
-            Handoff.offer(nil, in: window)
             // SwiftUI's window is SwiftUI's to keep, never one of `frames`.
             frames[ObjectIdentifier(browser)] = window === scene ? nil : window
         }

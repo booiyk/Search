@@ -862,7 +862,6 @@ struct SettingsPanel: View {
             // On asks for the folder first; cancelled, it stays off. With
             // Sync with iCloud too, this Mac bridges the two (ICloudSync).
             Switch(on: Binding(get: { sync.on }, set: { $0 ? sync.choose() : sync.turnOff() }))
-        case "handoff": Switch(on: $prefs.handoff)
         case "icloud":
             // Off limits in a build not signed for iCloud.
             let locked = !icloud.on && !icloud.available
