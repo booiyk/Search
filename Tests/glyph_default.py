@@ -21,7 +21,7 @@ def glyph(): return sv.cmd({"do": "settings", "find": "favicon"})["values"].get(
 def stored():
     r = subprocess.run(["defaults", "read", sv.SUITE, "glyph"], capture_output=True, text=True)
     return r.stdout.strip() if r.returncode == 0 else None
-def welcoming(): return sv.cmd({"do": "icloud"}).get("welcoming")
+def welcoming(): return sv.cmd({"do": "probe"}).get("welcome")
 
 try:
     sv.setup()
