@@ -74,6 +74,9 @@ enum Web {
     /// starting, the window stuck meanwhile. Sharing one lets WebKit have
     /// the next process ready: 9 to 10 ms, for the same memory and the same
     /// number of processes (measured with ./bench bookmark URL new, 24 Sep 2026).
+    /// The measurements are from before the deprecation, and the pool is
+    /// kept assigned for them until a re-measure on a current OS says
+    /// otherwise; the assignments' warnings are accepted for now.
     /// It also carries Search's geolocation provider (see SiteLocation),
     /// which asks macOS nothing until a page you allowed wants a position.
     static let pool: WKProcessPool = {

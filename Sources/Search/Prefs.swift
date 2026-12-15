@@ -1818,7 +1818,7 @@ final class Preferences: ObservableObject {
     @Published var spacesOnCommand: Bool {
         didSet { store.set(spacesOnCommand, forKey: Preferences.spacesOnCommandKey) }
     }
-    static let spacesOnCommandKey = "spaces.commandNumbers"
+    nonisolated static let spacesOnCommandKey = "spaces.commandNumbers"
     /// Profiles in one window (see OneWindow.swift): a space of another
     /// profile, chosen, brings that profile's window into this one's place.
     /// Off unless asked for; turned off, the windows tucked away come out.

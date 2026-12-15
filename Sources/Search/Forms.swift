@@ -122,7 +122,10 @@ final class FormRelay: NSObject, WKScriptMessageHandler {
     /// Whether a frame's origin is the page's own: scheme, host and port,
     /// a port left out standing for the scheme's own.
     nonisolated static func sameOrigin(_ origin: WKSecurityOrigin, as page: URL?) -> Bool {
-        sameOrigin(scheme: origin.protocol, host: origin.host, port: origin.port, as: page)
+        // WKSecurityOrigin's reads are main-actor isolated in the SDK, and
+        // script-message handlers (the callers) run on the main thread.
+        let parts = MainActor.assumeIsolated { (origin.protocol, origin.host, origin.port) }
+        return sameOrigin(scheme: parts.0, host: parts.1, port: parts.2, as: page)
     }
 
     nonisolated static func sameOrigin(scheme: String, host: String, port: Int, as page: URL?) -> Bool {

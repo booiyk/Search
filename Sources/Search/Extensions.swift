@@ -182,8 +182,8 @@ final class Extensions: NSObject, ObservableObject {
     /// and sites look for an extension at it. WebKit's own
     /// webkit-extension:// is what Search used before; addresses kept from
     /// then are read as the new ones.
-    static let scheme = "chrome-extension"
-    static let formerScheme = "webkit-extension"
+    nonisolated static let scheme = "chrome-extension"
+    nonisolated static let formerScheme = "webkit-extension"
 
     static func current(_ url: URL) -> URL {
         guard url.scheme == formerScheme, var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
@@ -1693,7 +1693,7 @@ final class Extensions: NSObject, ObservableObject {
     static let checkedKey = "extensions.checked"
     static let retryKey = "extensions.retry"
     static let failuresKey = "extensions.failures"
-    static let checkEvery: TimeInterval = 60 * 60 * 20
+    nonisolated static let checkEvery: TimeInterval = 60 * 60 * 20
 
     /// After a failed check, the next one: an hour, then two, four… never
     /// more than the usual day. The clock ticks hourly, a few minutes late at

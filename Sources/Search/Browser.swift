@@ -8815,7 +8815,8 @@ final class Browser: NSObject, ObservableObject {
     /// A new tab's site tile whose page is pinned in this space: that pin,
     /// rather than the page a second time in a tab of its own (#1854). Its
     /// home address, or the page it is on now. ⌘-click still opens a tab.
-    func openTile(_ url: URL, behind: Bool = NSApp.currentEvent?.modifierFlags.contains(.command) ?? false) {
+    func openTile(_ url: URL, behind: Bool? = nil) {
+        let behind = behind ?? (NSApp.currentEvent?.modifierFlags.contains(.command) ?? false)
         if !behind, let pin = pinned(at: url) {
             editing = false
             typed = ""
@@ -11526,7 +11527,7 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
                 Browser.handedOff.append("\(scheme): asked")
             } else {
                 let name = Mail.webmail.title
-                ask(from: webView, show: {
+                ask(from: webView, show: { [weak self, weak source] in
                     let alert = NSAlert()
                     alert.messageText = AppLocalization.format("Write an email in “%@”?", name)
                     alert.informativeText = AppLocalization.format("%@ wants to start an email.", webView.url?.host() ?? AppLocalization.text("This page"))
