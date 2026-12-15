@@ -33,7 +33,9 @@ final class DataPagesTests: XCTestCase {
         let delegate = Done { loaded.fulfill() }
         web.navigationDelegate = delegate
         web.loadFileURL(file, allowingReadAccessTo: dir)
-        await fulfillment(of: [loaded], timeout: 20)
+        // The 200,000-node pages take longer than 20s to lay out on a
+        // loaded machine; the small ones finish at once either way.
+        await fulfillment(of: [loaded], timeout: 60)
         withExtendedLifetime(delegate) {}
         return try await web.evaluateJavaScript(js, contentWorld: Web.world)
     }
