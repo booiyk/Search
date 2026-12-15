@@ -1787,6 +1787,11 @@ final class ICloudSyncTests: XCTestCase {
             return engine
         }
         sync.start()
+        if !ICloudSync.enabled {
+            XCTAssertFalse(sync.joined, "x: iCloud sync is off in this build, so start() loads nothing")
+            sync.turnOff()
+            return
+        }
         await until { sync.ledger.folders == true }
         XCTAssertTrue(sync.joined, "an old ledger still reads")
         XCTAssertEqual(names(mac), ["From A", "Mine"])
@@ -1858,6 +1863,11 @@ final class ICloudSyncTests: XCTestCase {
             return engine
         }
         sync.start()
+        if !ICloudSync.enabled {
+            XCTAssertFalse(sync.joined, "x: iCloud sync is off in this build, so start() claims nothing")
+            sync.turnOff()
+            return
+        }
         XCTAssertNotEqual(sync.ledger.device, old.device)
         XCTAssertEqual(sync.ledger.mac, "mac-b")
         XCTAssertNotNil(sync.others[old.device], "A's tabs are another Mac's, not B's own")
@@ -2001,8 +2011,12 @@ final class ICloudSyncTests: XCTestCase {
         defaults.set(true, forKey: ICloudSync.onKey)
         let sync = make(FakeMac(), FakeEngine())
         sync.start()
-        XCTAssertNotNil(sync.engine, "started")
-        XCTAssertEqual(sync.summary(otherwise: "off"), "Checking iCloud…")
+        if ICloudSync.enabled {
+            XCTAssertNotNil(sync.engine, "started")
+            XCTAssertEqual(sync.summary(otherwise: "off"), "Checking iCloud…")
+        } else {
+            XCTAssertNil(sync.engine, "x: iCloud sync is off in this build")
+        }
         let fresh = make(FakeMac(), FakeEngine(), defaults: UserDefaults(suiteName: "bridge-\(UUID().uuidString)")!)
         fresh.turnOn()
         XCTAssertTrue(fresh.on)

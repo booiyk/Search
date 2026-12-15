@@ -55,8 +55,13 @@ final class HandoffTests: XCTestCase {
         XCTAssertEqual(Handoff.address(of: tab), fixture.url("/page"))
 
         Handoff.offer(tab, in: window)
-        XCTAssertEqual(window.userActivity?.activityType, NSUserActivityTypeBrowsingWeb)
-        XCTAssertEqual(window.userActivity?.webpageURL, fixture.url("/page"))
+        if Handoff.enabled {
+            XCTAssertEqual(window.userActivity?.activityType, NSUserActivityTypeBrowsingWeb)
+            XCTAssertEqual(window.userActivity?.webpageURL, fixture.url("/page"))
+        } else {
+            XCTAssertNil(window.userActivity, "x: Handoff is off in this build, so nothing is offered")
+            return
+        }
 
         Handoff.offer(nil, in: window)
         XCTAssertNil(window.userActivity)
