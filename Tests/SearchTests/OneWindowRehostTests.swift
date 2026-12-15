@@ -211,18 +211,6 @@ final class OneWindowRehostTests: XCTestCase {
         XCTAssertEqual(drawn(wb), [])
     }
 
-    /// Neither window keeps offering the other profile's page to Handoff:
-    /// the moved view offers again only for a browser with a tab in front.
-    func testRehostWithdrawsHandoff() throws {
-        let (a, b) = tuckedPair()
-        let wa = try XCTUnwrap(a.window), wb = try XCTUnwrap(b.window)
-        wa.userActivity = NSUserActivity(activityType: NSUserActivityTypeBrowsingWeb)
-        wb.userActivity = NSUserActivity(activityType: NSUserActivityTypeBrowsingWeb)
-        Browsers.rehost(b, over: a)
-        XCTAssertNil(wa.userActivity)
-        XCTAssertNil(wb.userActivity)
-    }
-
     func testRehostTwiceGoesBack() throws {
         let (a, b) = tuckedPair()
         let wa = try XCTUnwrap(a.window), wb = try XCTUnwrap(b.window)

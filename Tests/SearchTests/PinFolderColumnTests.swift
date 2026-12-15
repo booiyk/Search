@@ -106,8 +106,12 @@ final class PinFolderColumnTests: XCTestCase {
         window.isReleasedWhenClosed = false
         window.contentView = host
         windows.append(window)
-        host.layoutSubtreeIfNeeded()
-        try await Task.sleep(for: .milliseconds(300))
+        // Until the pins are drawn: a fixed pause was not always enough
+        // in a busy full run for the column to lay out its rows.
+        for _ in 0..<100 where SideBar.drawnPinLines.count < 6 {
+            host.layoutSubtreeIfNeeded()
+            try await Task.sleep(for: .milliseconds(100))
+        }
         host.layoutSubtreeIfNeeded()
         let drawn = SideBar.drawnPinLines.map { "\($0[0]) \($0[1]) \($0[2])" }
         XCTAssertEqual(drawn, ["folder 0 Work", "folder 1 Inner", "pin 1 two", "pin 0 one", "pin 0 three", "pin 0 four"])

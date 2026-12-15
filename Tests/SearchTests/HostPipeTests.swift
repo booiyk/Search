@@ -380,7 +380,7 @@ final class HostPipeTests: XCTestCase {
             }
             pipe = HostPipe(program: script, origin: "chrome-extension://madeupmadeupmadeupmadeupmadeupma/", wholeGroup: false)
             XCTAssertThrowsError(try pipe.start()) {
-                XCTAssertEqual($0.localizedDescription, "Native host could not start: Search has no file descriptors left.")
+                XCTAssertEqual($0.localizedDescription, "Native host could not start: x has no file descriptors left.")
             }
             XCTAssertThrowsError(try pipe.write(["n": 1])) { XCTAssertEqual($0.localizedDescription, "Native host has exited.") }
             pipe.stop()

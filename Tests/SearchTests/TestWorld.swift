@@ -32,25 +32,28 @@ enum TestWorld {
         // Never a window on the person's screen (Tests/NoWindows). Already
         // in place since the bundle loaded; named here so it stays linked.
         NoWindowsInstall()
-        sweepLeftovers()
-        guard !entered else { return }
-        entered = true
-        // Before anything reads Store: its folder is under this home, never
-        // the person's own Library.
-        try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
-        setenv("CFFIXED_USER_HOME", home.path, 1)
-        setenv("SEARCH_PROBE", "unit-\(getpid())", 1)
-        precondition(Store.testing && Store.folder.resolvingSymlinksInPath().path
-                        .hasPrefix(home.resolvingSymlinksInPath().path + "/"),
-                     "the unit tests' world must be in \(home.path), not \(Store.folder.path)")
-        MainActor.assumeIsolated {
-            // A clean windows.json, and last launch's windows brought back —
-            // none — so saving writes the windows open and nothing more.
-            try? FileManager.default.removeItem(at: Store.file("windows.json"))
-            Browsers.restoreOnce()
+        if !entered {
+            entered = true
+            // Before anything reads Store: its folder is under this home, never
+            // the person's own Library.
+            try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+            setenv("CFFIXED_USER_HOME", home.path, 1)
+            setenv("SEARCH_PROBE", "unit-\(getpid())", 1)
+            precondition(Store.testing && Store.folder.resolvingSymlinksInPath().path
+                            .hasPrefix(home.resolvingSymlinksInPath().path + "/"),
+                         "the unit tests' world must be in \(home.path), not \(Store.folder.path)")
+            MainActor.assumeIsolated {
+                // A clean windows.json, and last launch's windows brought back —
+                // none — so saving writes the windows open and nothing more.
+                try? FileManager.default.removeItem(at: Store.file("windows.json"))
+                Browsers.restoreOnce()
+            }
+            XCTestObservationCenter.shared.addTestObserver(Cleanup.shared)
+            sweepEarlierRuns()
         }
-        XCTestObservationCenter.shared.addTestObserver(Cleanup.shared)
-        sweepEarlierRuns()
+        // After the world is entered: sweeping first would read Store
+        // before its folder is the test world's.
+        sweepLeftovers()
     }
 
     /// The last suite's browsers and shown windows, swept at this suite's
@@ -66,6 +69,10 @@ enum TestWorld {
                 Browsers.discard(browser)
             }
             for window in NSApp.windows where window.isVisible { window.orderOut(nil) }
+            // Closing them wrote their tabs to the session file, where the
+            // next suite's first window would restore them as extra tabs:
+            // the swept world starts blank, as the first enter() left it.
+            try? FileManager.default.removeItem(at: Store.file("windows.json"))
         }
     }
 
