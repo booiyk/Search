@@ -1620,7 +1620,7 @@ final class Extensions: NSObject, ObservableObject {
     }
 
     /// Settings › General › Home page: one extension's page in new tabs, or
-    /// nil for Search's own. Every other one that asks is answered no, so
+    /// nil for x's own. Every other one that asks is answered no, so
     /// none of them puts its page back in by asking again.
     func setNewTabPage(_ id: String?) {
         for item in newTabAskers {
@@ -1887,7 +1887,7 @@ final class Extensions: NSObject, ObservableObject {
 
     /// Files on this Mac aren't an extension's to reach either, whatever its
     /// manifest names: Chrome keeps them from every extension until "Allow
-    /// access to file URLs" is turned on for it, and Search has no such
+    /// access to file URLs" is turned on for it, and x has no such
     /// switch. WebKit's <all_urls> leaves file: out; a pattern naming it
     /// (file:///*) would be granted with the rest.
     nonisolated static func reachesFiles(_ pattern: WKWebExtension.MatchPattern) -> Bool {
@@ -2382,7 +2382,7 @@ final class Extensions: NSObject, ObservableObject {
         }
         // A popup is opened here, straight away. Left to WebKit, it builds
         // a popup of its own first, and closing that one in favour of
-        // Search's lost the new popup's first messages to its worker.
+        // x's lost the new popup's first messages to its worker.
         if context.action(for: tab)?.presentsPopup == true, let url = popupURL(for: context, in: activeBrowser) {
             ExtensionPopup.shared.show(url, for: context, from: anchor(for: id, in: activeBrowser), in: activeBrowser)
             return

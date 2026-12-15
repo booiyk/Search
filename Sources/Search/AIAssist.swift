@@ -510,7 +510,7 @@ struct AISettings: View {
                 }
             }
         } else if !AIKeys.available {
-            Line(AppLocalization.text("Key"), AppLocalization.text("This copy of Search can't keep keys safely — it isn't the signed release. An app on this Mac still works")) { EmptyView() }
+            Line(AppLocalization.text("Key"), AppLocalization.text("This copy of x can't keep keys safely — it isn't the signed release. An app on this Mac still works")) { EmptyView() }
         } else {
             Line(AppLocalization.text("Key"), provider == .openRouter ? AppLocalization.text("Paste one, or sign in and OpenRouter makes one for you") : AppLocalization.text("Paste your API key")) {
                 HStack(spacing: 6) {
@@ -594,7 +594,7 @@ struct AISettings: View {
         pasted = ""
         switch AIKeys.save(key, for: provider) {
         case .kept: browser.announce(AppLocalization.text("Key kept in the keychain"))
-        case .unavailable: browser.announce(AppLocalization.text("This copy of Search can't keep keys"))
+        case .unavailable: browser.announce(AppLocalization.text("This copy of x can't keep keys"))
         case .failed: browser.announce(AppLocalization.text("The key wasn't kept"))
         }
         refresh()

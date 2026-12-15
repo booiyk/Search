@@ -13,17 +13,17 @@ import WebKit
 // keeps what it takes to come back exactly where it was.
 
 enum Web {
-    /// Where Search's own page scripts run, and where their messages come
+    /// Where x's own page scripts run, and where their messages come
     /// from: a world of their own beside the page's. They see the same page,
     /// and the page sees none of them — no variable of theirs, and no
     /// `window.webkit`, which Safari never shows a page and which sites read
     /// as an app's embedded web view rather than a browser. Google answered
     /// that with a CAPTCHA every few searches, and refused sign-ins as "not
-    /// secure" (24 Sep 2026). Only Search's passkey patch has to stand in
+    /// secure" (24 Sep 2026). Only x's passkey patch has to stand in
     /// the page's own world, and nothing there leads back to it.
     @MainActor static let world = WKContentWorld.world(name: "Search")
 
-    /// Every handler of Search's taken off a controller: in its own world,
+    /// Every handler of x's taken off a controller: in its own world,
     /// and in the page's, where they all were before 24 Sep 2026 — a tab
     /// opened by a link inherits its opener's configuration, handlers
     /// included, and registering a name twice is a hard crash.
@@ -77,7 +77,7 @@ enum Web {
     /// The measurements are from before the deprecation, and the pool is
     /// kept assigned for them until a re-measure on a current OS says
     /// otherwise; the assignments' warnings are accepted for now.
-    /// It also carries Search's geolocation provider (see SiteLocation),
+    /// It also carries x's geolocation provider (see SiteLocation),
     /// which asks macOS nothing until a page you allowed wants a position.
     static let pool: WKProcessPool = {
         let pool = WKProcessPool()
@@ -128,7 +128,7 @@ enum Web {
         config.preferences.isElementFullscreenEnabled = true
         // WebKit's synchronous popup check rejects async POST sign-ins.
         // The UI delegate instead consumes a recent trusted interaction
-        // recorded in Search's isolated world (see PopupGesture.swift).
+        // recorded in x's isolated world (see PopupGesture.swift).
         config.preferences.javaScriptCanOpenWindowsAutomatically = true
         // Sound waits for a click, as everywhere; video too when Settings
         // says videos wait (Never Auto-Play, in Safari's words).
@@ -982,7 +982,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     /// it goes with a password, and whether it is a first step's name box,
     /// which takes the name alone.
     /// Then whether it is a box for a verification code.
-    /// Last, what else the box takes that Search can fill (Fill), if not a
+    /// Last, what else the box takes that x can fill (Fill), if not a
     /// sign-in.
     var onField: ((Tab, CGRect?, Bool, Bool, Bool, Bool, Fill?) -> Void)?
     /// A box that takes something other than a sign-in.
@@ -1062,7 +1062,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     private let meetPiP = MeetPiPRelay()
     /// Google Meet's own little window (MeetPiP.swift): the page gave
     /// mediaSession the handler Chrome calls on a tab switch; it asked for
-    /// its window just now; and when Search's tab switch asked for one.
+    /// its window just now; and when x's tab switch asked for one.
     var meetPiPArmed = false
     var meetPiPAsk: (at: TimeInterval, width: Double, height: Double)?
     var meetPiPAuto: TimeInterval?
@@ -1106,7 +1106,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     let shy: Bool
 
     /// The account last filled here from Apple's Passwords app, so sending
-    /// it isn't offered a second place in Search's keychain. A keyed hash of
+    /// it isn't offered a second place in x's keychain. A keyed hash of
     /// the password, never the password.
     var appleFill: AppleFill?
 
@@ -1365,20 +1365,20 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     /// page. It still owns a web view — built now, warm by the time it's needed.
     var isBlank: Bool { address == nil && page == nil && terminal == nil && canvas == nil }
     /// A tab with a web page — loaded, on its way or asleep — as opposed to
-    /// an empty one or one of Search's own pages.
+    /// an empty one or one of x's own pages.
     var isWeb: Bool { address != nil && !showsMarkdown }
 
     @Published private(set) var markdown: MarkdownDocument?
     private(set) var showsMarkdown = false
 
-    /// agebrowser: sesi terminal yang hidup di tab ini (lihat TerminalSession.swift).
+    /// x: sesi terminal yang hidup di tab ini (lihat TerminalSession.swift).
     @Published private(set) var terminal: TerminalSession?
     private var terminalWatch: AnyCancellable?
     /// An agent in this tab finished while the tab wasn't being looked at:
     /// its row blinks until the tab is picked (AgentFinishedBlink, Design.swift).
     @Published var agentFinishedUnseen = false
 
-    /// agebrowser: kanvas yang hidup di tab ini (lihat CanvasSession.swift).
+    /// x: kanvas yang hidup di tab ini (lihat CanvasSession.swift).
     @Published private(set) var canvas: CanvasSession?
 
     /// Mengubah tab kosong ini menjadi kanvas. `id` yang sama membuka kanvas yang sama.
@@ -1505,12 +1505,12 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
         return true
     }
 
-    // MARK: - Search's own pages (see InternalPages.swift)
+    // MARK: - x's own pages (see InternalPages.swift)
 
     /// Settings, History and the rest, shown in this tab in place of a web
     /// page. Never with a web view behind it.
     @Published private(set) var page: InternalPage?
-    /// The pages Back and Forward go to, between Search's own pages.
+    /// The pages Back and Forward go to, between x's own pages.
     private var trail: [InternalPage] = []
     private var ahead: [InternalPage] = []
     /// The page this tab left for the web: Back from the first web page
@@ -1520,7 +1520,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     /// What the field shows for this tab, and what is copied.
     var shownURL: URL? { page?.url ?? address }
 
-    /// Go to one of Search's own pages. `stepping`: whether the page it
+    /// Go to one of x's own pages. `stepping`: whether the page it
     /// leaves is one Back comes back to — not for another section of the
     /// same page, which only moves the address.
     func show(_ next: InternalPage, stepping: Bool = true) {
@@ -1965,13 +1965,13 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
         // Every frame: Go to a selected address needs the selection as the
         // menu opens, not as its item is chosen (GoToSelection.swift).
         add(SelectionRelay.watch, .atDocumentStart, mainFrameOnly: false, in: Web.world)
-        // Every frame, in Search's world: a paused video gives the media keys
+        // Every frame, in x's world: a paused video gives the media keys
         // back (see MediaKeys.swift).
         add(MediaKeys.watch, .atDocumentStart, mainFrameOnly: false, in: Web.world)
         // The main frame, where the float looks: a video WebKit paused as
         // the page went out of sight still floats (see Isolate.watch).
         add(Isolate.watch, .atDocumentStart, mainFrameOnly: true, in: Web.world)
-        // The store's "Add to Search" only where Search can add extensions.
+        // The store's "Add to Search" only where x can add extensions.
         // Before macOS 15.4 it was drawn all the same, and pressing it did
         // nothing at all; Settings › Extensions says what they need instead.
         if #available(macOS 15.4, *) {
@@ -2006,11 +2006,11 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
             add(unmask, .atDocumentStart, mainFrameOnly: false, in: .page)
         }
         // Passkeys stand in the page's own world — they replace the page's
-        // functions — and reach Search through a bridge in Search's, off or on:
+        // functions — and reach Search through a bridge in x's, off or on:
         // an extension's page script can carry the patch either way (see
         // Passkeys.swift and ExtensionShims.passkeys).
         if !FormRelay.passkeysOffered {
-            // A security key still works with passkeys off: Search's handling
+            // A security key still works with passkeys off: x's handling
             // goes first, and the off patch hands it only what a key answers.
             if Passkeys.securityKeysPossible {
                 add(PasskeyRelay.keysOnly, .atDocumentStart, mainFrameOnly: false, in: .page)
@@ -2185,7 +2185,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
 
     /// A form went out. `card`: what the page's own boxes held, or nil, and
     /// then the payment frames that had a card box are asked (in their own
-    /// frame, Search's world) for theirs. Each answer is the frame's alone:
+    /// frame, x's world) for theirs. Each answer is the frame's alone:
     /// a number from one frame of one origin goes with an expiry from
     /// another frame of that same origin only.
     func cardSent(_ card: [String: Any]?) {
@@ -2496,7 +2496,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
             show(own)
             return
         }
-        // Out of one of Search's own pages, onto the web: Back comes back.
+        // Out of one of x's own pages, onto the web: Back comes back.
         if let page {
             behind = page
             self.page = nil
@@ -2554,7 +2554,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
                 view.inTurn { [weak tab, weak view] in
                     guard let tab, let view, tab.loadGeneration == token, tab.built === view else { return false }
                     view.open(url)
-                    // Back, from a page that came out of one of Search's own, goes there.
+                    // Back, from a page that came out of one of x's own, goes there.
                     tab.steps()
                     return true
                 }
@@ -3099,7 +3099,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
         // Developer Mode's cache turned off for the site (DevMode.swift).
         let fromOrigin = fromOrigin || DevMode.shared.skipsCache(pageAddress)
         (delegate as? Browser)?.certificateDeclined.remove(id)
-        // Search's own pages are drawn from what is there now, always.
+        // x's own pages are drawn from what is there now, always.
         guard page == nil else { return }
         // A pin put down with ⌘W has no view left to reload; waking it is
         // the reload.
@@ -3201,7 +3201,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
             return
         }
         if built?.canGoBack != true, stepMarkdownHistory(back: true) { return }
-        // At the first web page after one of Search's own: back to it.
+        // At the first web page after one of x's own: back to it.
         if let behind, built?.canGoBack != true {
             show(behind, stepping: false)
             return
@@ -3227,7 +3227,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     }
     /// Every page that way, nearest first, for the list a held Back or
     /// Forward shows: the web pages WebKit keeps. Nothing for a tab whose
-    /// page was never built, or one showing a page of Search's own, whose
+    /// page was never built, or one showing a page of x's own, whose
     /// steps are kept apart (`trail`, `ahead`).
     func pages(back: Bool) -> [WKBackForwardListItem] {
         guard let built, page == nil else { return [] }
@@ -3414,7 +3414,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
         } else {
             (built?.superview as? StageView)?.updateHeld()
             // Paused in picture in picture, its timer was dropped on the way
-            // in: without another, the media keys stayed Search's for good.
+            // in: without another, the media keys stayed x's for good.
             rearmQuiet()
         }
     }
@@ -3722,7 +3722,7 @@ final class MiddleRelay: NSObject, WKScriptMessageHandler {
       }, true);
       // A page on this Mac linking to another file. WebKit lets a file page
       // read only its own folder, and drops a click on a link out of it
-      // before Search is asked: the page stayed where it was, and only the
+      // before x is asked: the page stayed where it was, and only the
       // address typed in opened it. Search opens it the way it opens a typed
       // one. A plain click the page hasn't claimed, to a file, not a jump
       // within the page and not a download.
@@ -5419,7 +5419,7 @@ final class ScrollRelay: NSObject, WKScriptMessageHandler {
 extension WKWebView {
     /// An address, or a file on this Mac. WebKit reads a file only when told
     /// which folder the page may read from, and loads nothing at all
-    /// otherwise: an .html double-clicked in the Finder, once Search is the
+    /// otherwise: an .html double-clicked in the Finder, once x is the
     /// Mac's browser, opened a tab that stayed empty.
     func open(_ url: URL) {
         if url.isFileURL {
@@ -5497,7 +5497,7 @@ extension WKWebView {
         (try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isVolumeKey]))?.isVolume == true
     }
 
-    /// JavaScript run in Search's own world (see Web.world), where its page
+    /// JavaScript run in x's own world (see Web.world), where its page
     /// scripts are, answered the way `evaluateJavaScript` answers: the value,
     /// or nil for none or an error.
     func evaluateInSearch(_ js: String, then: ((Any?) -> Void)? = nil) {

@@ -287,7 +287,7 @@ final class Sync: ObservableObject {
 
     nonisolated static func scope(_ profile: UUID) -> String { "profile-" + profile.uuidString }
 
-    /// What this Mac last agreed with the folder, per scope: in Search's own
+    /// What this Mac last agreed with the folder, per scope: in x's own
     /// folder, never in the shared one.
     nonisolated static func stateFile(_ scope: String) -> URL { Store.file("sync-\(scope).json") }
 
@@ -409,7 +409,7 @@ final class Sync: ObservableObject {
         }.value
         guard live() else { return [] }
         guard got.made else {
-            problem = AppLocalization.text("Search can\u{2019}t write in that folder")
+            problem = AppLocalization.text("x can\u{2019}t write in that folder")
             return []
         }
         problem = nil

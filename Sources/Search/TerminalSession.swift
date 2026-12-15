@@ -2,10 +2,12 @@ import AppKit
 import SwiftTerm
 import SwiftUI
 
-/// agebrowser: satu sesi terminal yang hidup di dalam sebuah Tab.
-/// Shell berjalan di dalam sesi tmux bernama (server tmux "agebrowser"), jadi
-/// ia tetap hidup walau aplikasi ditutup; membuka sesi dengan nama yang sama
-/// menyambung ke shell yang sama. Tanpa tmux, jatuh ke zsh biasa.
+/// x: satu sesi terminal yang hidup di dalam sebuah Tab.
+/// Shell berjalan di dalam sesi tmux bernama (server tmux "agebrowser", nama
+/// lama yang dipertahankan: sesi yang masih hidup tinggal di server itu, dan
+/// mengganti namanya akan meninggalkan mereka), jadi ia tetap hidup walau
+/// aplikasi ditutup; membuka sesi dengan nama yang sama menyambung ke shell
+/// yang sama. Tanpa tmux, jatuh ke zsh biasa.
 @MainActor
 final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalViewDelegate {
     let view: LocalProcessTerminalView

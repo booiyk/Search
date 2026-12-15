@@ -36,7 +36,7 @@ enum ExtensionShims {
     /// and a content script never runs a line of that part (see contentShim).
     nonisolated static let contentFile = "search-shim-content.js"
     nonisolated static let contentEnd = "/* Search: a content script's shim ends here */"
-    /// Search's passkey patch, put first in every script an extension runs in
+    /// x's passkey patch, put first in every script an extension runs in
     /// a page's own world (see Passkeys.swift, and `first` in the script).
     nonisolated static let passkeys = "search-passkeys.js"
     /// Put before a file an extension injects with scripting.executeScript
@@ -108,7 +108,7 @@ enum ExtensionShims {
 
     /// `fresh`: a package just unpacked or copied in. What only Search writes
     /// beside an extension — which permissions it added, which shim it
-    /// carries — is Search's to say, never the package's: anything by those
+    /// carries — is x's to say, never the package's: anything by those
     /// names that came inside it goes before a word of it is read.
     nonisolated static func prepare(_ folder: URL, fresh: Bool = false, workerGeneration: Int = 0) throws {
         let files = FileManager.default
@@ -188,10 +188,10 @@ enum ExtensionShims {
 
         // Content scripts too — there only Chrome's behaviour is mended, so
         // they carry only the part of the shim a content script runs
-        // (contentShim). One that runs in the page's own world has Search's
+        // (contentShim). One that runs in the page's own world has x's
         // passkey patch before it instead: a password manager's there keeps
         // a reference to navigator.credentials as it finds it, and that has
-        // to be Search's, not WebKit's (see Passkeys.swift). It used to carry
+        // to be x's, not WebKit's (see Passkeys.swift). It used to carry
         // the shim as well, which a page's world has no extension APIs for:
         // the shim returned at its first check, after every frame of every
         // page had parsed all of it.
@@ -503,7 +503,7 @@ enum ExtensionShims {
     /// they exist ("Cannot access 'd' before initialization"). Vimium C's
     /// options page lists five, the second awaiting its translations, and
     /// stayed blank. Inside one module's imports WebKit does wait, so the
-    /// tags become one, in a file of Search's beside the page (named with
+    /// tags become one, in a file of x's beside the page (named with
     /// `search-` like the shim). The modules themselves are not touched. Only
     /// plain tags: one marked async, or a src that isn't the package's own
     /// file, leaves the page as it is.
@@ -729,7 +729,7 @@ enum ExtensionShims {
       // A page's own world, where an extension's MAIN-world script runs with
       // this before it, has no extension APIs. Nothing to mend there, and
       // nothing may be left there for a page to see: Safari leaves nothing.
-      // (There, Search's passkey patch holds navigator.credentials.)
+      // (There, x's passkey patch holds navigator.credentials.)
       const ours = (() => { try { return !!(chrome && chrome.runtime && chrome.runtime.id); } catch (e) { return false; } })();
       if (!ours || root.__searchShim) return;
       // Bitwarden's bundled TypeScript uses these as computed class keys
@@ -895,7 +895,7 @@ enum ExtensionShims {
         // document.currentScript.src included, where Chrome gives it: a
         // webpack bundle put in the page finds its other files from that
         // address, and FrankerFaceZ's styles, font and chunks pointed at
-        // webkit-masked-url://hidden/ (#1727). Search's script in the page's
+        // webkit-masked-url://hidden/ (#1727). x's script in the page's
         // world (ExtensionPageScript.unmask) asks for a masked script
         // element's address by an event on it, and this world answers: only
         // for a script element this world gave its own extension's address,
@@ -1036,7 +1036,7 @@ enum ExtensionShims {
         if (!callback) return promise;
         promise.then((value) => callback(value), (error) => withLastError(error, callback));
       };
-      // Where a tab is, as Search can find it: its place in its window's row
+      // Where a tab is, as x can find it: its place in its window's row
       // and that window's frame. WebKit's window numbers mean nothing to
       // Search, and windows.getAll gives the frames they go with.
       const frames = async () => {
@@ -1735,7 +1735,7 @@ enum ExtensionShims {
         }
       }
       // WebKit gives a worker the user agent of the last web page that set
-      // one — Safari's, as Search's tabs send — not the Chrome one the
+      // one — Safari's, as x's tabs send — not the Chrome one the
       // extension's pages have. Code that picks its path by it then takes
       // the Safari one: Bitwarden's asks a Safari app for a reply thousands
       // of times a second and floods the browser.
@@ -2263,7 +2263,7 @@ enum ExtensionShims {
             sendResponse(answering.has(message.__searchAnswers));
             return;
           }
-          // Search's own envelopes come from this extension only: another
+          // x's own envelopes come from this extension only: another
           // extension (onMessageExternal) could otherwise speak as one of its
           // user scripts, or as a frame of its own.
           const fromHere = !!(sender && sender.id === runtime.id);
@@ -3135,7 +3135,7 @@ enum ExtensionShims {
         ["onCreated", "onChanged", "onErased", "onDeterminingFilename"]);
       // A blob URL made in an extension worker belongs to that worker. The
       // page WebKit uses to perform downloads cannot read it. Hand WebKit a
-      // data URL instead, then tell the extension when Search has saved it.
+      // data URL instead, then tell the extension when x has saved it.
       // SingleFile waits for downloads.onChanged before ending its save task.
       if (chrome.downloads?.onChanged?.listeners) {
         const downloads = chrome.downloads;
@@ -3180,8 +3180,8 @@ enum ExtensionShims {
       }
       const ownPanel = !chrome.sidePanel;
       define("sidePanel", ["open", "close", "setOptions", "getOptions", "setPanelBehavior", "getPanelBehavior"]);
-      // A tab's own panel options, and which of Search's tabs that is: the
-      // button asks the tab in front, which has no number on Search's side.
+      // A tab's own panel options, and which of x's tabs that is: the
+      // button asks the tab in front, which has no number on x's side.
       // Told after the options themselves, so a sidePanel.open right after
       // setOptions still finds them.
       if (ownPanel && chrome.sidePanel && chrome.tabs && typeof chrome.tabs.get === "function") {
@@ -3258,7 +3258,7 @@ enum ExtensionShims {
         const update = () => { if (port) try { port.postMessage(hello()); } catch (e) {} };
         return { start, stop, update, isOpen: () => !!port };
       };
-      // Groups change in Search's hands, where no event reaches the
+      // Groups change in x's hands, where no event reaches the
       // extension: while it listens, the browser says when they have changed
       // and what changed is told as Chrome tells it — and at once after the
       // extension changes one itself.
@@ -3427,7 +3427,7 @@ enum ExtensionShims {
       put2("omnibox", { setDefaultSuggestion: () => {}, onInputStarted: event(), onInputChanged: event(),
         onInputEntered: event(), onInputCancelled: event(), onDeleteSuggestion: event() });
       // Screen recording (see ExtensionCapture.swift). Chrome's picker is
-      // Search's question, then the Mac's own; the stream id it hands back is
+      // x's question, then the Mac's own; the stream id it hands back is
       // an id Search gives once, which getUserMedia in the extension's page
       // turns into the stream. Defined only for an extension that asks for
       // it, as in Chrome: Awesome Screenshot records with getDisplayMedia
@@ -3521,7 +3521,7 @@ enum ExtensionShims {
           // The sound of a screen or a tab alone: WebKit records none.
           if (desktopId(c.video) === null) {
             stream.getTracks().forEach((t) => t.stop());
-            throw new DOMException("Search can't record the sound of a screen or a tab", "NotFoundError");
+            throw new DOMException("x can't record the sound of a screen or a tab", "NotFoundError");
           }
           const [track] = stream.getVideoTracks();
           const want = displayVideo(c.video);
@@ -3829,8 +3829,8 @@ enum ExtensionShims {
         AccessLevel: { TRUSTED_CONTEXTS: "TRUSTED_CONTEXTS", TRUSTED_AND_UNTRUSTED_CONTEXTS: "TRUSTED_AND_UNTRUSTED_CONTEXTS" },
       });
       // A page at the address of the extension's popup hears no events
-      // from WebKit: WebKit takes it for its own popup, and Search's popup
-      // is a view of Search's. The one that matters, storage.onChanged —
+      // from WebKit: WebKit takes it for its own popup, and x's popup
+      // is a view of x's. The one that matters, storage.onChanged —
       // Bitwarden learns a self-hosted server's address from it — is passed
       // on by the background, which does hear it, to such pages: the popup,
       // and the same page opened in a tab ("pop out"). They keep their
@@ -4052,7 +4052,7 @@ enum ExtensionShims {
 
       // Rules WebKit can't carry out — a header it doesn't know how to set,
       // say — are refused one by one, where Chrome would take them all. The
-      // rest still go in: one rule Search can't honour shouldn't cost an
+      // rest still go in: one rule x can't honour shouldn't cost an
       // extension every other rule, or its startup.
       const dnr = chrome.declarativeNetRequest;
       // Before WebKit sees them, rules are put the way it takes them: a
@@ -4639,7 +4639,7 @@ enum ExtensionShims {
       // again within `keptGrace` seconds of loading are taken away, by the
       // background's timer, or by the background Search starts for it a few
       // seconds later if that timer never ran. Whether this launch's set has
-      // been given is Search's to remember for as long as it runs, and
+      // been given is x's to remember for as long as it runs, and
       // whether any are kept from one launch to the next (dnr.session). Only
       // an extension with a background keeps any, since only one can take
       // them away. WebKit holds 29,999 dynamic rules and 29,999 session ones,
@@ -4801,7 +4801,7 @@ enum ExtensionShims {
         });
       }
 
-      // Context menu entries for places Search has no menu for — the old
+      // Context menu entries for places x has no menu for — the old
       // toolbar button contexts are the button's menu now, and there is no
       // app launcher at all.
       for (const name of ["contextMenus", "menus"]) {
@@ -5327,7 +5327,7 @@ enum ExtensionShims {
 
       // Permissions. WebKit knows its own and throws on any other name,
       // where Chrome answers false. The ones Search answers itself are
-      // Search's to grant: those a manifest names are granted, optional
+      // x's to grant: those a manifest names are granted, optional
       // ones are asked for.
       if (chrome.permissions) {
         const webkit = new Set(["activeTab", "alarms", "clipboardWrite", "contextMenus", "cookies", "declarativeNetRequest",
@@ -5446,7 +5446,7 @@ enum ExtensionShims {
       // reads it unfiltered.
       const rawRegistered = scripting && typeof scripting.getRegisteredContentScripts === "function"
         ? scripting.getRegisteredContentScripts.bind(scripting) : null;
-      // What an extension registers for a page's own world has Search's
+      // What an extension registers for a page's own world has x's
       // passkey patch before it, as its manifest's do (see prepare): a
       // password manager keeps a reference to navigator.credentials as it
       // finds it, and falls back to that. Isolated registrations need the
@@ -5459,7 +5459,7 @@ enum ExtensionShims {
           const world = String(s.world || "").toUpperCase();
           const before = world === "MAIN" ? ["search-passkeys.js"]
             : updating && !world ? ["search-passkeys.js", "search-shim-content.js"] : ["search-shim-content.js"];
-          // An older Search's whole shim, named by a registration it kept,
+          // An older x's whole shim, named by a registration it kept,
           // gives way to the content script's part of it.
           const js = s.js.filter((file) => file !== "search-shim.js");
           return { ...s, js: [...before.filter((file) => !js.includes(file)), ...js] };
@@ -5471,7 +5471,7 @@ enum ExtensionShims {
           }
         }
         // Read back as the extension registered it: without the files put
-        // before its own, and without Search's own registrations for
+        // before its own, and without x's own registrations for
         // chrome.userScripts, which Chrome doesn't list here, and with the
         // world named as Chrome names it. Trellus compares what it reads
         // with what it asked for, js list and world included, and took the
@@ -6466,7 +6466,7 @@ enum ExtensionShims {
     static var panelOff: Set<String> = []
     /// What setOptions said for one tab, by the extension's tab id.
     static var panelTabs: [String: [Int: (path: String?, enabled: Bool?)]] = [:]
-    /// Which of Search's tabs each of those tab ids is, as the extension's
+    /// Which of x's tabs each of those tab ids is, as the extension's
     /// shim found it (sidePanel.placed).
     static var panelTabIDs: [String: [Int: Tab.ID]] = [:]
     /// One voice for every extension that reads aloud.
@@ -6506,7 +6506,7 @@ enum ExtensionShims {
         return group
     }
 
-    /// A group as Chrome describes it. Search's groups have no colour; grey
+    /// A group as Chrome describes it. x's groups have no colour; grey
     /// is Chrome's first.
     private static func chromeGroup(_ group: TabGroup) -> [String: Any] {
         ["id": TabGroup.number(group.id), "title": group.name, "collapsed": group.collapsed,
@@ -7470,7 +7470,7 @@ enum ExtensionShims {
         case "readingList.query":
             return []
         case "readingList.addEntry", "readingList.removeEntry", "readingList.updateEntry":
-            throw Unsupported(what: "Search has no reading list")
+            throw Unsupported(what: "x has no reading list")
 
         // MARK: system
         case "system.cpu.getInfo":
@@ -7527,7 +7527,7 @@ enum ExtensionShims {
             if let collapsed = props["collapsed"] as? Bool, collapsed != group.collapsed { browser.toggleTabGroup(group.id) }
             return chromeGroup(browser.tabGroups.first { $0.id == group.id } ?? group)
         case "tabGroups.move":
-            throw Unsupported(what: "Search can't move a tab group for an extension")
+            throw Unsupported(what: "x can't move a tab group for an extension")
         case "tabs.group":
             let places: [Any] = first as? [Any] ?? []
             let tabs = places.compactMap { located($0, context: context, owner: owner) }
@@ -7691,7 +7691,7 @@ enum ExtensionShims {
         var mine = Extensions.settings(for: id)
         switch parts[0] {
         case "setting.set":
-            // A proxy Search can't follow is refused now, as Chrome refuses
+            // A proxy x can't follow is refused now, as Chrome refuses
             // a malformed one, rather than taken and never used; until the
             // routing lands that includes fixed_servers.
             if name == "proxy.settings" { try ExtensionProxyRules.checkWhenSet(details["value"]) }

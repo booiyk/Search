@@ -46,7 +46,7 @@ enum ExtensionNative {
         log.notice("An extension's process ended (\(why, privacy: .public)) with \(held, privacy: .public) port(s) to apps open: they go with it")
     }
 
-    /// Why an extension let go of a port, as far as Search can tell.
+    /// Why an extension let go of a port, as far as x can tell.
     @MainActor
     static func letGoReason(of extensionID: String, _ now: Date = Date()) -> String {
         if let end = processEnds[extensionID], abs(now.timeIntervalSince(end.at)) < 3 {
@@ -238,7 +238,7 @@ enum ExtensionNative {
         }
     }
 
-    /// Search is quitting: every host it started, connected or answering a
+    /// x is quitting: every host it started, connected or answering a
     /// single message, is stopped now rather than left running with no
     /// browser, as Chrome stops its hosts when it quits (idea 1549).
     static func stopAll() {
@@ -381,7 +381,7 @@ final class HostPipe: @unchecked Sendable {
 
     func start() throws {
         guard input.made, output.made else {
-            throw ExtensionNative.Refused(why: "Native host could not start: Search has no file descriptors left.")
+            throw ExtensionNative.Refused(why: "Native host could not start: x has no file descriptors left.")
         }
         // Read with a source of our own rather than a FileHandle's
         // readabilityHandler: cancelling it closes our end once no read is
@@ -490,7 +490,7 @@ final class HostPipe: @unchecked Sendable {
     /// some ignoring the end of their input, ran on after every connection,
     /// one more each time 1Password's extension connected again. Only a
     /// process of this user, started no earlier than the host, and holding an end of a pipe Search made for
-    /// this host while Search's end is still open: nothing else can hold it
+    /// this host while x's end is still open: nothing else can hold it
     /// but what the host started (or handed it to). Never for a one-shot
     /// message, whose host is stopped by its pid only.
     private func strays() -> [(pid: pid_t, began: UInt64)] {
@@ -595,7 +595,7 @@ final class HostPipe: @unchecked Sendable {
         }
     }
 
-    /// Search is quitting: each host's input closed and SIGTERM to its
+    /// x is quitting: each host's input closed and SIGTERM to its
     /// group, a moment for them to go, then SIGKILL to what is left. Not
     /// the usual two seconds: the app is on its way out.
     static func stopAll(within grace: TimeInterval = 0.3) {

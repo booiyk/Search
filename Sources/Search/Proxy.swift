@@ -17,7 +17,7 @@ import WebKit
 // (192.168.…) goes through the proxy like any other address.
 //
 // The password is the one secret here. It lives in the data-protection
-// keychain under Search's own item, as AIKeys does, is read only when a proxy
+// keychain under x's own item, as AIKeys does, is read only when a proxy
 // with a username is set, and is deleted when the proxy is turned off.
 
 struct ProxySettingsValue: Codable, Equatable {
@@ -93,7 +93,7 @@ struct ProxySettingsValue: Codable, Equatable {
     }
 }
 
-/// The proxy password, in the data-protection keychain under Search's own
+/// The proxy password, in the data-protection keychain under x's own
 /// item, as `AIKeys.query` does: never in the settings file, a published
 /// value, a log line or an error. A test run keeps it in memory and leaves
 /// the real keychain alone.
@@ -136,7 +136,7 @@ enum ProxySecret {
         guard status == errSecSuccess else {
             throw NSError(domain: NSOSStatusErrorDomain, code: Int(status), userInfo: [
                 NSLocalizedDescriptionKey: status == errSecMissingEntitlement
-                    ? AppLocalization.text("This copy of Search can't keep a password in the keychain.")
+                    ? AppLocalization.text("This copy of x can't keep a password in the keychain.")
                     : AppLocalization.format("The proxy password couldn't be kept in the keychain (%@).", status),
             ])
         }

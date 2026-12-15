@@ -229,6 +229,9 @@ swift Icon/icon.swift "$ICONSET" > /dev/null
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 rm -rf "$ICONSET"
 
+# The bundle identifier stays com.booiyk.agebrowser even though the app
+# is named x: it is the identity macOS knows this install by (preferences,
+# containers, keychain groups), so renaming it would orphan all of them.
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

@@ -2,7 +2,7 @@ import Foundation
 import Darwin
 
 // What another browser exported to a file, brought in: the way in from a
-// browser Search can't read directly, from another Mac, or from Safari,
+// browser x can't read directly, from another Mac, or from Safari,
 // whose own files macOS keeps from other apps.
 //
 // One chooser takes all of it. A bookmarks page (.html), a passwords file

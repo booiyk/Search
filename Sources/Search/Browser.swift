@@ -1378,7 +1378,7 @@ final class Browser: NSObject, ObservableObject {
             ? ApplePasswords.offers(on: tab.pageAddress, privateTab: tab.shy) : nil
         let apple = applePasswords
         let connect = appleHost != nil && apple.state == .idle && applePairing?.tab != tab.id
-        // Off, and nothing of Search's own for this site: the offer, once.
+        // Off, and nothing of x's own for this site: the offer, once.
         // The row already up under this box stays up while it is there.
         let offer: String? = {
             if let up = suggesting, up.tab == tab.id, let site = up.appleOffer, site == Vault.registrable(host) { return site }
@@ -1440,7 +1440,7 @@ final class Browser: NSObject, ObservableObject {
 
     /// The caret in a box for a verification code: the accounts the Mac's
     /// Passwords app keeps a code for hang from it, when it is turned on.
-    /// Nothing of Search's own goes in such a box, and the offer to turn it
+    /// Nothing of x's own goes in such a box, and the offer to turn it
     /// on stays with sign-in boxes. `wide`: the box says it takes a code, so
     /// codes kept for a domain above this host may come (udg.edu's on
     /// adas.udg.edu, ApplePasswords.codeBelongs), and not paired yet a row offers
@@ -1658,7 +1658,7 @@ final class Browser: NSObject, ObservableObject {
     }
 
     /// The row that connects Apple Passwords: the pairing starts, and the
-    /// code is typed into a small card of Search's own where the list was,
+    /// code is typed into a small card of x's own where the list was,
     /// not in Settings. Once paired, the caret goes back to the box and the
     /// accounts come up under it.
     func connectApplePasswords() {
@@ -2071,7 +2071,7 @@ final class Browser: NSObject, ObservableObject {
             panel.message = AppLocalization.text("A file another browser exported: bookmarks (.html), passwords (.csv), Safari's File › Export Browsing Data (.zip), or a Search spaces file (.json).")
         }
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        // Search's own spaces file (File › Export Spaces…): its spaces.
+        // x's own spaces file (File › Export Spaces…): its spaces.
         if !replacing, let said = takeSpacesFile(url) { announce(said); return }
         Task { announce((await takeFile(url, replacing: replacing ? { [weak self] in self?.confirmReplacing($0, $1, dropped: $2) ?? false } : nil)).said) }
     }
@@ -2688,7 +2688,7 @@ final class Browser: NSObject, ObservableObject {
         // private tab can't be one, or its page would outlive it there.
         // An already-pinned tab stays as it is: pinned with its pair, it
         // stays in the pair.
-        // One of Search's own pages (Settings…) only with the split it is
+        // One of x's own pages (Settings…) only with the split it is
         // in, pinned whole: its address, search://settings, brings it back.
         guard !tab.shy, tab.page == nil || keepingSplit, tab.pin == nil else { return }
         if !keepingSplit { leaveSplit(tab) }
@@ -2729,7 +2729,7 @@ final class Browser: NSObject, ObservableObject {
     }
 
     /// The pages of the tab's Split View, when every one of them could be a
-    /// pin: web pages or Search's own (Settings beside a page is pinned with
+    /// pin: web pages or x's own (Settings beside a page is pinned with
     /// it), none private, none pinned yet.
     func pinnableSplit(_ tab: Tab) -> [Tab]? {
         guard let pair = split(for: tab) else { return nil }
@@ -3745,7 +3745,7 @@ final class Browser: NSObject, ObservableObject {
     /// then lifted off, before spacesSpread itself is let go.
     @Published var spreadClosing = false
     /// What the room beside the tray shows while the spaces are out
-    /// (SpacesSpread.swift): every space's panel, or one of Search's own
+    /// (SpacesSpread.swift): every space's panel, or one of x's own
     /// pages in a single panel in their place, from the tray's buttons.
     @Published var spreadShows: SpreadPlace = .spaces
     /// A tab being sent into the Space being made from its context menu.
@@ -3807,9 +3807,9 @@ final class Browser: NSObject, ObservableObject {
     /// screen, unless Settings keeps the buttons beside the tabs there, drawn
     /// by Search itself (FullScreenLights, idea 1679).
     var lightsAway: Bool { fullScreen && !prefs.lightsInFullScreen }
-    /// The window's buttons are Search's own, in the room macOS's leave.
+    /// The window's buttons are x's own, in the room macOS's leave.
     var ownLights: Bool { fullScreen && prefs.lightsInFullScreen }
-    /// Search's buttons on screen: not while macOS has brought its own down
+    /// x's buttons on screen: not while macOS has brought its own down
     /// with the menu bar, two rows of the same three otherwise (#2135).
     var ownLightsShown: Bool { ownLights && revealInset == 0 }
     /// Native macOS always-on-top mode for this window (#1974): raises
@@ -4548,7 +4548,7 @@ final class Browser: NSObject, ObservableObject {
 
     private func relook() {
         Favicons.shared.relook(tabs.filter { !$0.asleep })
-        // Dark pages are only ever put into a page while Search is dark: a
+        // Dark pages are only ever put into a page while x is dark: a
         // change of look takes them in, or lets them go.
         redusk()
     }
@@ -4777,7 +4777,7 @@ final class Browser: NSObject, ObservableObject {
         // Every address this brings in, for its icon below.
         var brought: [URL] = []
         var targets: [(id: UUID, space: ArcSidebar.Space?, profile: UUID)] = []
-        // Arc's profiles become Search's (see Profiles.swift): its first,
+        // Arc's profiles become x's (see Profiles.swift): its first,
         // "Default", is this window's; each other one a profile of the same
         // name, made if there is none, with its spaces in it, signed in
         // with that profile's own cookies.
@@ -6785,7 +6785,7 @@ final class Browser: NSObject, ObservableObject {
             // a tab, so one that was never built yet actually wakes up
             // instead of sitting there blank until a manual reload. Asked
             // for, the tab viewed before this one comes first, as ⌃Tab
-            // would take you there. Search's own pages go back whatever the
+            // would take you there. x's own pages go back whatever the
             // switch says: History or Settings is called up over what you
             // were doing, as their cards were before 1.0.7. Closing one
             // shouldn't leave you on its neighbour, or on the last tab when
@@ -7010,7 +7010,7 @@ final class Browser: NSObject, ObservableObject {
     /// Where text dropped on the tabs goes, as in Safari and Chrome: an
     /// address that looks like one opens, and any other words are searched
     /// for with the default engine. Never script or an extension's page,
-    /// never a file on disk, and never what Search's own rows carry when
+    /// never a file on disk, and never what x's own rows carry when
     /// they are dragged (a bookmark's, a space's or a tab's id), which can
     /// be let go over the tabs on their way somewhere else.
     func dropped(_ text: String) -> URL? {
@@ -7022,7 +7022,7 @@ final class Browser: NSObject, ObservableObject {
         return searchURL(for: words)
     }
 
-    /// An id Search's own rows put on the pasteboard as they are dragged:
+    /// An id x's own rows put on the pasteboard as they are dragged:
     /// a bare UUID, or one after a word and a colon ("tab:", "group:").
     nonisolated static func ownDrag(_ text: String) -> Bool {
         let id = text.split(separator: ":", maxSplits: 1).last.map(String.init) ?? text
@@ -7079,7 +7079,7 @@ final class Browser: NSObject, ObservableObject {
         var front: Tab?
         var regrouped = false
         for ghost in members.reversed() {
-            // One of Search's own pages opened again since: it stays the one.
+            // One of x's own pages opened again since: it stays the one.
             if let own = InternalPage(url: ghost.url), pageTab(own.kind) != nil { continue }
             let tab = Tab(configuration: Web.configuration(space: spaceID))
             prepare(tab)
@@ -7211,7 +7211,7 @@ final class Browser: NSObject, ObservableObject {
     }
 
     private func remember(_ tab: Tab, at index: Int, partner: Tab.ID? = nil, onLeft: Bool = false) {
-        // Search's own pages have no address, only their search:// one: kept
+        // x's own pages have no address, only their search:// one: kept
         // by that, so ⇧⌘T after closing History brings History back rather
         // than the tab closed before it.
         guard !tab.shy,
@@ -8575,7 +8575,7 @@ final class Browser: NSObject, ObservableObject {
             select(entry(tab), taking: true)
         } else {
             // A moon: its small window comes forward, and the row stays as
-            // it was. Open in Search is still what moves it in.
+            // it was. Open in x is still what moves it in.
             LittleWindow.holding(target)?.front()
         }
     }
@@ -8618,7 +8618,7 @@ final class Browser: NSObject, ObservableObject {
             return tabDestination.open(url, foreground: foreground, atEnd: atEnd, from: source ?? active, mayWait: mayWait, link: link,
                                        loose: loose, keepingHistory: keepingHistory)
         }
-        // One of Search's own pages, from a link, a script or another app:
+        // One of x's own pages, from a link, a script or another app:
         // its own tab, one of each (see InternalPages.swift).
         if let own = InternalPage(url: url) { return show(own) }
         // An extension's own page is served only to a view built from that
@@ -8948,7 +8948,7 @@ final class Browser: NSObject, ObservableObject {
         prefs.newTabsArePrivate ? newShyTab() : newTab()
     }
 
-    /// agebrowser: tab terminal baru, di baris sidebar seperti tab lain.
+    /// x: tab terminal baru, di baris sidebar seperti tab lain.
     @discardableResult
     func newTerminalTab() -> Tab {
         let tab = newTab()
@@ -8957,7 +8957,7 @@ final class Browser: NSObject, ObservableObject {
         return tab
     }
 
-    /// agebrowser: tab terminal di sebuah folder yang langsung menjalankan agen
+    /// x: tab terminal di sebuah folder yang langsung menjalankan agen
     /// (dipakai node folder di kanvas).
     @discardableResult
     func startAgent(in path: String, command: String, label: String, shy: Bool = false) -> Tab {
@@ -9282,7 +9282,7 @@ final class Browser: NSObject, ObservableObject {
             // An empty page is never written; the first builds of Split View
             // on main wrote one for an empty half.
             guard let saved = URL(string: entry.url), entry.url != "about:blank" else { continue }
-            // agebrowser: a terminal tab is written as x-terminal://<tmux session>.
+            // x: a terminal tab is written as x-terminal://<tmux session>.
             if saved.scheme == "x-terminal", let name = saved.host {
                 let tab = Tab(space: space)
                 prepare(tab)
@@ -9599,7 +9599,7 @@ final class Browser: NSObject, ObservableObject {
     }
 
     /// This window came back onto the active desktop, became key, or left the
-    /// Dock while Search is active: return an auto-lifted video that `appBack()`
+    /// Dock while x is active: return an auto-lifted video that `appBack()`
     /// kept out while the window was away (#1886).
     func windowReturned(appActive: Bool? = nil) {
         let active = appActive ?? NSApp.isActive
@@ -9629,7 +9629,7 @@ final class Browser: NSObject, ObservableObject {
 
     /// The tab whose video Search last sent to macOS's picture in picture
     /// (Settings › General › The floating video), to bring back when you
-    /// return to it, as Search's own window lands.
+    /// return to it, as x's own window lands.
     private(set) var pictured: Tab.ID?
 
     /// The video playing in `tab` into picture in picture (NativePiP).
@@ -9715,7 +9715,7 @@ final class Browser: NSObject, ObservableObject {
             ?? (peekTab?.built === webView ? peekTab : nil)
             ?? littleTab(for: webView) else { return }
         tab.setPictureInPicture(hasVideo)
-        // `pictured` stays Search's own: set only when its script answers
+        // `pictured` stays x's own: set only when its script answers
         // "in", so a PiP from the page's own button is never taken back.
         if !hasVideo, pictured == tab.id {
             pictured = nil
@@ -9766,7 +9766,7 @@ final class Browser: NSObject, ObservableObject {
     /// `otherwise`: the other page of a pair, tried when this one has
     /// nothing playing.
     private func lift(_ tab: Tab?, quietly: Bool, otherwise: Tab? = nil, spaceRequest: UUID? = nil) {
-        // One floating video at a time: one still in Search's window from
+        // One floating video at a time: one still in x's window from
         // before picture in picture was chosen stays the only one out.
         if prefs.floatStyle == .system {
             guard !floater.showing else { return }
@@ -10735,7 +10735,7 @@ final class Browser: NSObject, ObservableObject {
         }
     }
 
-    /// agebrowser: "Open Canvas" di daftar saran New tab. Kanvas yang sudah
+    /// x: "Open Canvas" di daftar saran New tab. Kanvas yang sudah
     /// terbuka di sebuah tab tidak dibuka dua kali, tab itu yang dipilih.
     func openCanvasFromMenu() {
         let shy = privateWindow || active?.shy == true
@@ -10749,7 +10749,7 @@ final class Browser: NSObject, ObservableObject {
         editing = false
     }
 
-    /// agebrowser: "Open Terminal" di daftar saran New tab.
+    /// x: "Open Terminal" di daftar saran New tab.
     func openTerminalFromMenu() {
         if let group = launchGroup {
             newTab(inGroup: group, allowFloating: false)
@@ -11226,7 +11226,7 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
         decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
     ) {
         // A coding agent's tab stays on the web: no file to download, none of
-        // Search's own pages, no file:// and no link handed to another app,
+        // x's own pages, no file:// and no link handed to another app,
         // whoever asked — the agent, the page, or a link it clicked.
         if tab(for: webView)?.agent == true,
            action.shouldPerformDownload || !(action.request.url.map(AgentRules.mayLoad) ?? true) {
@@ -11611,7 +11611,7 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
     ) -> WKWebView? {
         guard let opener = popupTab(for: webView) else { return nil }
         // Google Meet's own little window, which its page asked for just
-        // now, on a click or Search's tab switch: a floating panel, not a
+        // now, on a click or x's tab switch: a floating panel, not a
         // tab (see MeetPiP.swift).
         if let pip = MeetPiP.take(for: opener, from: webView, action: action, features: windowFeatures,
                                   configuration: configuration, browser: self) {
@@ -12838,7 +12838,7 @@ extension Browser: WKDownloadDelegate {
         let name = Browser.fileName(asked ?? suggestedFilename)
         let folders = asked.map(Browser.downloadFolders) ?? []
         var file = chosen ?? (folders.isEmpty || prefs.asksWhereToSave ? whereToSave(name) : saveInside(folders, name))
-        // A downloads folder Search can't write to — gone, read-only, or one
+        // A downloads folder x can't write to — gone, read-only, or one
         // macOS keeps it out of (Privacy & Security › Files and Folders) —
         // failed as "Cannot create file" at zero KB. Asked where instead, as
         // with Ask where to save on: a folder picked there is one it may use.
@@ -12963,7 +12963,7 @@ extension Browser: WKDownloadDelegate {
     }
 
     /// Tests stand in for macOS's Files and Folders privacy, under which
-    /// Search's own check passes while WebKit's write fails (idea 1324), and
+    /// x's own check passes while WebKit's write fails (idea 1324), and
     /// for the save panel's answer: no panel comes up in a test.
     static var checksFolderForTest: ((URL) -> Bool)?
     /// Downloads refused while the question after a refusal is up.
@@ -13037,7 +13037,7 @@ extension Browser: WKDownloadDelegate {
     /// A download's too, with `source`: WebKit marks it, but with no app's
     /// name and as a sandboxed app's file, so macOS said "created by the app
     /// (null)" on opening it, and Get Info had no Where from (#1731). Its
-    /// mark is kept, given Search's name and a web download's kind, and the
+    /// mark is kept, given x's name and a web download's kind, and the
     /// address goes in Where from. Not in the mark itself: macOS keeps no
     /// address handed to it there.
     nonisolated static func markDownloaded(_ file: URL, from source: URL? = nil) {
@@ -13234,7 +13234,7 @@ final class PrintSheet: NSObject {
     }
 }
 
-// MARK: - Search's own pages, in tabs (see InternalPages.swift)
+// MARK: - x's own pages, in tabs (see InternalPages.swift)
 
 extension Browser {
     /// The tab in this window's row showing that kind of page, if any.
@@ -13250,8 +13250,8 @@ extension Browser {
     /// ⇧⌘T returns to its old place instead of taking an empty tab's.
     @discardableResult
     func show(_ page: InternalPage, restoring ghost: Ghost? = nil) -> Tab {
-        // A pop-up window holds its one page: Search's own open beside it.
-        // Nor does the private window: Search's pages are in a regular one.
+        // A pop-up window holds its one page: x's own open beside it.
+        // Nor does the private window: x's pages are in a regular one.
         if privateWindow { return Browsers.regularWindow(profile: profileID, foreground: true).show(page) }
         if websitePopup { return tabDestination.show(page) }
         if page.kind == .settings, let detail = page.detail, let section = SettingsPanel.Page.named( detail) {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-// "Update ready" in the window, not only in the Search menu: while a newer
+// "Update ready" in the window, not only in the x menu: while a newer
 // build is in place and runs at the next launch (Updater.Stage.ready), a
 // quiet card at the foot of the column, just above its doors, with Restart;
 // with the tabs across the top, a small pill at the far end of the strip.
@@ -8,7 +8,7 @@ import SwiftUI
 // with Install. Nothing while the feed is read or the build fetched, and
 // nothing for a disk image offered instead: that stays in the menu.
 //
-// On by default, unlike Search's other additions, because it is only ever
+// On by default, unlike x's other additions, because it is only ever
 // there when an update really is (Settings › About › Show when an update is
 // ready). Its × or Hide puts it away until a newer build is ready: the build
 // put away is kept in the settings. Chrome only: never over a page, a sheet

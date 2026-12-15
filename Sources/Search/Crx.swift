@@ -34,9 +34,9 @@ enum Crx {
     }
 
     /// A Chrome theme: a manifest with "theme", which only Chrome's own
-    /// window draws from. Search has nothing to paint with it, so it would
+    /// window draws from. x has nothing to paint with it, so it would
     /// install and change nothing (idea 1326): refused, saying where
-    /// Search's own colours are.
+    /// x's own colours are.
     static func isTheme(_ folder: URL) -> Bool {
         guard let data = try? Data(contentsOf: folder.appendingPathComponent("manifest.json")),
               let manifest = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return false }
@@ -117,7 +117,7 @@ enum Crx {
     /// check, without it, the store answered `noupdate` for Bitwarden from
     /// 19 Nov 2026, whatever version was named and from Chrome's own update
     /// protocol too, while handing 2026.11.0 to every new install (most
-    /// likely a rollout in stages, idea 992). Search has no Update button,
+    /// likely a rollout in stages, idea 992). x has no Update button,
     /// so it asks as one: an update gets what a new install gets. No ping,
     /// brand or language: nothing about the person or their use.
     static func updateCheckRequest(id: String, version: String, base: String = updateBase) -> URLRequest? {

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-// Search › About Search: the icon, the name and the version, as the
+// x › About x: the icon, the name and the version, as the
 // standard panel shows them. A window of our own, because the standard
 // panel takes no button.
 

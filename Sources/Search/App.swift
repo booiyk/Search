@@ -136,7 +136,7 @@ struct SearchApp: App {
                 Button("Bring Things Over…") { browser.bringingIn = "" }
                     .shortcut("file.import")
                 // Every space, its pins and its tabs, to a file any browser
-                // imports, or Search's own (SpacesExport.swift).
+                // imports, or x's own (SpacesExport.swift).
                 Button("Export Spaces…") { browser.exportSpaces() }
                     .shortcut("file.exportSpaces")
                 // The profile's bookmarks, to the file every browser
@@ -587,7 +587,7 @@ struct SearchApp: App {
                 Button("Clear History…") { browser.clearBrowsingData() }
                     .shortcut("history.clear")
             }
-            // Search › About Search, our own window (About.swift); then
+            // x › About x, our own window (About.swift); then
             // Check for Updates…, as in any Mac app.
             CommandGroup(replacing: .appInfo) {
                 Button("About x") { AboutWindow.show() }
@@ -1535,7 +1535,7 @@ struct ContentView: View {
         guard !browser.fieldShowing, browser.editingTab == nil else { return }
         DispatchQueue.main.async {
             guard !browser.fieldShowing, browser.editingTab == nil else { return }
-            // Search's own pages have no web view to hand the keys to, and
+            // x's own pages have no web view to hand the keys to, and
             // nor has a tab whose page is in another window
             // (Twins.takeLivePage): asking for one would build it empty.
             guard browser.active?.page == nil, let web = browser.active?.built, let window = web.window else { return }
@@ -1749,7 +1749,7 @@ struct ContentView: View {
             window.isExcludedFromWindowsMenu = false
         }
         window.tabbingMode = .disallowed
-        // Search's own zoom into and out of full screen, in place of macOS's
+        // x's own zoom into and out of full screen, in place of macOS's
         // crossfade. Again on each setup: should SwiftUI have put its own
         // delegate back, that one goes behind the transition anew.
         FullScreenTransition.adopt(window)
@@ -1918,7 +1918,7 @@ struct ContentView: View {
             // (the green button, ⌃⌘F). Nothing in Search wanting it, it went
             // on through the page to AppKit, which takes the window out of
             // full screen on it: one press, whatever it was meant for. With
-            // Esc twice asked for, Search's own Escape jobs still go first and
+            // Esc twice asked for, x's own Escape jobs still go first and
             // at one press — the find bar, the address field, a peek, a panel,
             // a rename, a new tab never sent anywhere, the ⌃Tab switcher —
             // and a press none of them wants is kept from the page and from
@@ -2035,24 +2035,24 @@ struct ContentView: View {
     static var keyHooks: [ObjectIdentifier: (NSEvent) -> NSEvent?] = [:]
 
     /// The last key handed to the page before Search acted on it (see
-    /// `pageFirst`): if WebKit sends it back unused, it is Search's.
+    /// `pageFirst`): if WebKit sends it back unused, it is x's.
     private static var passed: NSEvent?
 
     /// A key a page may want for itself — ⌘K in Slack, ⌘F in a Google Doc,
     /// ⌘S in an editor — goes to the page first, as it does in Chrome, and is
-    /// Search's only if the page leaves it unused: WebKit then sends the same
+    /// x's only if the page leaves it unused: WebKit then sends the same
     /// event back through the app, and it comes here a second time. Only
     /// while the page has the keyboard; in the address field or a panel,
-    /// Search's keys are Search's. The keys that make and close tabs and move
-    /// between them stay Search's first, as Chrome keeps them its own.
-    /// ⌘R also stays Search's first so a sheet can't edit cells in place of
+    /// x's keys are x's. The keys that make and close tabs and move
+    /// between them stay x's first, as Chrome keeps them its own.
+    /// ⌘R also stays x's first so a sheet can't edit cells in place of
     /// reloading (#1667).
     ///
-    /// ⌘K is always Search's, on every page: the way to any open page is
+    /// ⌘K is always x's, on every page: the way to any open page is
     /// the one key that must never be taken (Drice; #238). Slack, X, GitHub
     /// and ChatGPT use it themselves, and given it first they kept it.
     ///
-    /// ⌘← and ⌘→ are Search's too while nothing is being typed: WebKit takes
+    /// ⌘← and ⌘→ are x's too while nothing is being typed: WebKit takes
     /// them to scroll the page sideways and never hands them back, so
     /// passing them on left them dead for going back and forward (#324).
     private func pageFirst(_ event: NSEvent, key: String, shifted: Bool) -> Bool {

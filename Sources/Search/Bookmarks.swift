@@ -733,7 +733,7 @@ final class Bookmarks {
     /// line on why, and Cancel keeps the address the bookmark had.
     func askAddress(_ node: Bookmark, typed: String? = nil) {
         guard let current = node.url else { return }
-        let detail = typed.map { AppLocalization.format("Search can’t open “%@” as a page. Cancel keeps the address the bookmark has.", $0) }
+        let detail = typed.map { AppLocalization.format("x can’t open “%@” as a page. Cancel keeps the address the bookmark has.", $0) }
         Ask.name(AppLocalization.text("Edit Address"), detail: detail, placeholder: "https://example.com", initial: typed ?? current, confirm: AppLocalization.text("Save")) { typed in
             guard let url = Address.url(from: typed) else {
                 DispatchQueue.main.async { self.askAddress(node, typed: typed) }
