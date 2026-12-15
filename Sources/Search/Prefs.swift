@@ -2567,10 +2567,13 @@ final class Preferences: ObservableObject {
              or: .left)
         take(\.sideHides, store.bool(forKey: "sidebar.hides"))
         take(\.slidesColumn, store.bool(forKey: Motion.slidesKey))
+        // The old roomy line, written from outside, wins over the density
+        // line it predates (and is taken away once read, as at launch).
         take(\.tabDensity, "sidebar.density",
-             store.string(forKey: "sidebar.density").flatMap(TabDensity.init)
-                 ?? (store.object(forKey: "sidebar.roomy") as? Bool).map { $0 ? TabDensity.roomy : .regular },
+             (store.object(forKey: "sidebar.roomy") as? Bool).map { $0 ? TabDensity.roomy : .regular }
+                 ?? store.string(forKey: "sidebar.density").flatMap(TabDensity.init),
              or: .regular)
+        store.removeObject(forKey: "sidebar.roomy")
         take(\.roomySquares, "sidebar.roomy.squares", store.object(forKey: "sidebar.roomy.squares") as? Bool, or: true)
         take(\.pinTiles, "sidebar.pinTiles", store.object(forKey: "sidebar.pinTiles") as? Bool, or: true)
         take(\.doorsUp, store.bool(forKey: "sidebar.doorsUp"))

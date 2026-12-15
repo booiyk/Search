@@ -47,6 +47,8 @@ final class NoWindowsTests: XCTestCase {
             XCTAssertTrue(shown.isVisible)
             XCTAssertEqual(serverAlpha(shown), 0, "\(shown) is drawn on the screen")
         }
-        XCTAssertEqual(window.contentRect(forFrameRect: window.frame), frame)
+        // The size round-trips; the origin does not — on screen, the window
+        // server keeps the frame below the menu bar (42 here, not 40).
+        XCTAssertEqual(window.contentRect(forFrameRect: window.frame).size, frame.size)
     }
 }
