@@ -69,9 +69,7 @@ struct Page: View {
             }
             if let terminal = tab.terminal, let browser {
                 PanePageView(tab: tab.id) {
-                    TerminalTabView(session: terminal, browser: browser, tab: tab.id)
-                        .padding(EdgeInsets(top: 10, leading: 12, bottom: 6, trailing: 8))
-                        .background(Color.black)
+                    TerminalPane(session: terminal, browser: browser, prefs: browser.prefs, tab: tab.id)
                 }
                     .id(ObjectIdentifier(terminal))
                     .clipShape(Metrics.cardOutline(corner, squareTop: squareTop))

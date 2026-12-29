@@ -637,14 +637,14 @@ struct SpotifyRow: View {
 
     private var transport: some View {
         HStack(spacing: 1) {
-            SpotifyControlButton(symbol: "backward.fill", help: "Previous") { player.previousFromRow() }
+            SpotifyControlButton(symbol: "backward.fill", help: AppLocalization.text("Previous")) { player.previousFromRow() }
                 .playerPart(.back)
             SpotifyControlButton(symbol: player.pausedFromHere ? "play.fill" : "pause.fill",
-                                 help: player.pausedFromHere ? "Play" : "Pause") {
+                                 help: player.pausedFromHere ? AppLocalization.text("Play") : AppLocalization.text("Pause")) {
                 if player.pausedFromHere { player.playFromRow() } else { player.pauseFromRow() }
             }
             .playerPart(.play)
-            SpotifyControlButton(symbol: "forward.fill", help: "Next") { player.nextFromRow() }
+            SpotifyControlButton(symbol: "forward.fill", help: AppLocalization.text("Next")) { player.nextFromRow() }
                 .playerPart(.forward)
         }
     }

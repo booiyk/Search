@@ -353,8 +353,8 @@ extension Browser {
     func renameTabFromSpread(_ id: UUID, in space: UUID) {
         guard let tab = spreadTab(id, in: space) else { return }
         let shown = tab.label
-        Ask.name("Rename Tab", detail: "Without a name, the tab shows its page's title.",
-                 placeholder: tab.title, initial: shown, confirm: "Rename", empty: true) { [weak self, weak tab] typed in
+        Ask.name(AppLocalization.text("Rename Tab"), detail: AppLocalization.text("Without a name, the tab shows its page's title."),
+                 placeholder: tab.title, initial: shown, confirm: AppLocalization.text("Rename"), empty: true) { [weak self, weak tab] typed in
             guard let self else { return }
             // Rename pressed on the title as it came: still no name.
             if tab?.name == nil, typed == shown.trimmingCharacters(in: .whitespacesAndNewlines) { return }
@@ -1512,7 +1512,7 @@ private struct SpreadTabMenu: View {
         }
         .disabled(!tab.isWeb)
         if browser.prefs.bookmarksFromMenu {
-            Button(tab.address.map(browser.bookmarks.contains) == true ? "Edit Bookmark\u{2026}" : "Bookmark This Tab") {
+            Button(tab.address.map(browser.bookmarks.contains) == true ? AppLocalization.text("Edit Bookmark\u{2026}") : AppLocalization.text("Bookmark This Tab")) {
                 // Its card hangs in the column: the panels put away for it.
                 browser.closeSpacesSpread()
                 browser.bookmark(tab)
@@ -1538,7 +1538,7 @@ private struct SpreadTabMenu: View {
             }
             .disabled(!tab.isWeb || tab.shy)
         }
-        Button(tab.muted ? "Unmute Tab" : "Mute Tab") { tab.toggleMute() }
+        Button(tab.muted ? AppLocalization.text("Unmute Tab") : AppLocalization.text("Mute Tab")) { tab.toggleMute() }
         Button("Put to Sleep") { browser.sleepByHand(tab) }
             .disabled(browser.awake(because: tab, byHand: true) != nil)
     }

@@ -23,6 +23,8 @@ final class FollowFileTests: XCTestCase {
         let read = Set(source[start.upperBound..<end.lowerBound].components(separatedBy: "take(\\.").dropFirst()
             .map { String($0.prefix { $0.isLetter || $0.isNumber }) })
         XCTAssertEqual(read, [
+            // Terminal: its font, size and colours.
+            "terminalFont", "terminalSize", "terminalTheme",
             "look", "navigationLeft", "sidebar", "sidePosition", "sideHides", "tabDensity", "sideIcons", "sideWidth",
             "sidePanelWidth", "cards", "glyph", "tabsGive", "showsTabShortcuts", "copiesSelectedTabAddresses", "showsGroupColourBelowTabs", "showsPullRequestStatus", "bookmarksBar", "alwaysShowsDownloads",
             "foldsToIcons", "instantMotion", "compactStrip",

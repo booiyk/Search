@@ -54,5 +54,5 @@ enum EmptyAnswer {
     }
 
     /// Said in the page's place when asking again brought nothing either.
-    static let nothing = "The site sent an empty page."
+    static let nothing = AppLocalization.text("The site sent an empty page.")
 }

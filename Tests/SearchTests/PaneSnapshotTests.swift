@@ -27,7 +27,7 @@ final class PaneSnapshotTests: XCTestCase {
         stage.show([first, second], split: TabSplit(left: first.id, right: second.id), focused: first.id)
         try await Task.sleep(for: .milliseconds(20))
         XCTAssertEqual(stage.motionNow.count, 1, "the native overlay must move through its own picture")
-        let image = try XCTUnwrap(stage.subviews.compactMap { $0 as? NSImageView }.first?.image)
+        let image = try XCTUnwrap(stage.subviews.compactMap { $0 as? MovingPicture }.first?.image)
         let bitmap = try XCTUnwrap(NSBitmapImageRep(data: XCTUnwrap(image.tiffRepresentation)))
         let color = try XCTUnwrap(bitmap.colorAt(x: bitmap.pixelsWide / 2, y: bitmap.pixelsHigh / 2)?.usingColorSpace(.sRGB))
         XCTAssertGreaterThan(color.redComponent, 0.8, "capture the native content, not a stand-in")
@@ -58,7 +58,7 @@ final class PaneSnapshotTests: XCTestCase {
         stage.show([web, next], split: TabSplit(left: web.id, right: next.id), focused: web.id)
         try await Task.sleep(for: .milliseconds(80))
         XCTAssertEqual(stage.motionNow.count, 1)
-        XCTAssertEqual(stage.subviews.compactMap { $0 as? NSImageView }.count, 1,
+        XCTAssertEqual(stage.subviews.compactMap { $0 as? MovingPicture }.count, 1,
                        "a web-only transition keeps its existing layer below Find and sign-in cards")
         XCTAssertTrue(layer.subviews.isEmpty)
         try await Task.sleep(for: .milliseconds(600))
@@ -113,7 +113,7 @@ final class PaneSnapshotTests: XCTestCase {
         host.layoutSubtreeIfNeeded()
         try await Task.sleep(for: .milliseconds(20))
         XCTAssertEqual(stage.motionNow.count, 2)
-        let pictures = layer.subviews.compactMap { $0 as? NSImageView }
+        let pictures = layer.subviews.compactMap { $0 as? MovingPicture }
         XCTAssertEqual(pictures.count, 2, "both native pages are drawn in the layer over PaneLayers")
         for picture in pictures {
             XCTAssertGreaterThan(try XCTUnwrap(picture.image).size.width, 400)
@@ -151,7 +151,7 @@ final class PaneSnapshotTests: XCTestCase {
         host.layoutSubtreeIfNeeded()
         try await Task.sleep(for: .milliseconds(20))
         XCTAssertEqual(stage.motionNow.count, 2, "Reduce Motion keeps the native dissolve")
-        for picture in layer.subviews.compactMap({ $0 as? NSImageView }) {
+        for picture in layer.subviews.compactMap({ $0 as? MovingPicture }) {
             XCTAssertNil(picture.layer?.animation(forKey: "position"), "Reduce Motion does not move the picture")
         }
         try await Task.sleep(for: .milliseconds(250))

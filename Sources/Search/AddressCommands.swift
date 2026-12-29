@@ -57,7 +57,7 @@ enum AddressCommand: Equatable {
         case .toggleSidebar: return ["toggle sidebar", "sidebar"]
         case .menu(let id): return [Command.named(id)?.title ?? id]
         case .page(let page): return ["\(page.title) Settings"]
-        case .extensionButton(_, let name): return ["Open \(name)"]
+        case .extensionButton(_, let name): return [AppLocalization.format("Open %@", name)]
         }
     }
 

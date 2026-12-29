@@ -79,7 +79,7 @@ enum IconTiles {
         var lines = [tab.label.isEmpty ? AppLocalization.text("New Tab") : tab.label]
         if let address { lines.append(address.text) }
         var marks: [String] = []
-        if let name = AgentControl.shared.ownerName(of: tab) { marks.append("Agent: \(name)") }
+        if let name = AgentControl.shared.ownerName(of: tab) { marks.append(AppLocalization.format("Agent: %@", name)) }
         if tab.shy { marks.append(AppLocalization.text("Private")) }
         if tab.recording { marks.append(AppLocalization.text("Recording")) }
         marks += CaptureSign.words(tab)

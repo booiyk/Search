@@ -335,8 +335,7 @@ enum Browsers {
 
     static func discardTerminals(_ names: Set<String>, including source: Browser? = nil) {
         guard !names.isEmpty else { return }
-        // A closed window waiting in History still has its terminals.
-        var kept = closedTerminalSessions.union(ClosedWindows.terminalSessions)
+        var kept = closedTerminalSessions
         var windows = saved
         if let source, !windows.contains(where: { $0 === source }) { windows.append(source) }
         for browser in windows { kept.formUnion(browser.recoverableTerminalSessions) }
@@ -1069,7 +1068,8 @@ enum Browsers {
             let record = record(of: browser, rows: true, keeping: true)
             // Past this run too, so History can bring it back later (see
             // ClosedWindows): not a popup, since `remembered` is false there.
-            // First, so the terminals it keeps are known before any are let go.
+            // Its terminals aren't kept that long: let go with `closed`, one
+            // brought back from History starts a new shell.
             ClosedWindows.remember(record, profileID: browser.profileID)
             closed.append(ClosedWindow(record: record,
                                        ghosts: browser.closedTerminalSessions, ghostsFile: browser.terminalGhostsFile))

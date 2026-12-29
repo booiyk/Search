@@ -16,7 +16,7 @@ struct SharedSignInsSite: Identifiable, Equatable {
 
     var detail: String {
         guard cookies > 0 else {
-            return shared ? "Shared · no cookies yet" : "No cookies"
+            return shared ? AppLocalization.text("Shared · no cookies yet") : AppLocalization.text("No cookies")
         }
         let count = cookies == 1 ? "1 cookie" : "\(cookies) cookies"
         let shown = places.sorted().prefix(2).joined(separator: ", ")
@@ -126,7 +126,7 @@ struct SharedSignInsSettings: View {
 
             if prefs.usesSpaces {
                 VStack(alignment: .leading, spacing: 10) {
-                    Hunt(text: $query, prompt: "Find a site", focus: $finding)
+                    Hunt(text: $query, prompt: AppLocalization.text("Find a site"), focus: $finding)
                         .accessibilityLabel("Find a site")
                         .onExitCommand { query = "" }
                     HStack(alignment: .top, spacing: 7) {
@@ -143,7 +143,7 @@ struct SharedSignInsSettings: View {
 
             if !prefs.usesSpaces {
                 Card {
-                    Nothing("Spaces are off. Turn them on in Settings › Tabs to choose which sites share their sign-ins.")
+                    Nothing(AppLocalization.text("Spaces are off. Turn them on in Settings › Tabs to choose which sites share their sign-ins."))
                 }
             } else if reading && sites.isEmpty {
                 Card {
@@ -158,25 +158,25 @@ struct SharedSignInsSettings: View {
                 }
             } else {
                 if sites.isEmpty {
-                    Card { Nothing("No cookies yet. Open a site and sign in, then Refresh.") }
+                    Card { Nothing(AppLocalization.text("No cookies yet. Open a site and sign in, then Refresh.")) }
                 } else if searching && sharedRows.isEmpty && unsharedRows.isEmpty {
                     Card { Nothing("No site called “\(query.trimmingCharacters(in: .whitespaces))”.") }
                 }
                 if !sharedRows.isEmpty {
-                    GroupBlock(title: "Shared with every space", icon: "person.2") {
+                    GroupBlock(title: AppLocalization.text("Shared with every space"), icon: "person.2") {
                         listCard { rows(sharedRows) }
                     }
                     .zIndex(movingTo == true ? 1 : 0)
                 }
                 if !unsharedRows.isEmpty {
-                    GroupBlock(title: "Not shared", icon: "square.stack.3d.up") {
+                    GroupBlock(title: AppLocalization.text("Not shared"), icon: "square.stack.3d.up") {
                         listCard { rows(unsharedRows) }
                     }
                     .zIndex(movingTo == false ? 1 : 0)
                 }
                 if ownSpaces.isEmpty {
                     Card {
-                        Nothing("Every space here already shares all its sign-ins. Make a space signed out with its own cookies to share only some sites.")
+                        Nothing(AppLocalization.text("Every space here already shares all its sign-ins. Make a space signed out with its own cookies to share only some sites."))
                     }
                 }
             }
@@ -388,12 +388,12 @@ struct SharedSignInsSettings: View {
         Task { @MainActor in
             guard let keeper = await SharedSignIns.keeperName(for: site.name, of: browser.profileID,
                                                               preferring: browser.spaceID) else {
-                Ask.tell("No Sign-In to Keep", detail: "No space has cookies for \(site.name). Stop sharing it instead.")
+                Ask.tell(AppLocalization.text("No Sign-In to Keep"), detail: AppLocalization.format("No space has cookies for %@. Stop sharing it instead.", site.name))
                 return
             }
-            Ask.sure("Separate \(site.name)?",
-                     detail: "Keep this sign-in in \(keeper) and sign out the other spaces. They'll need to sign in again to have their own sessions.",
-                     confirm: "Separate", returnCancels: true) {
+            Ask.sure(AppLocalization.format("Separate %@?", site.name),
+                     detail: AppLocalization.format("Keep this sign-in in %@ and sign out the other spaces. They'll need to sign in again to have their own sessions.", keeper),
+                     confirm: AppLocalization.text("Separate"), returnCancels: true) {
                 separate(site)
             }
         }

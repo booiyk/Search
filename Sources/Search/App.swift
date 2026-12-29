@@ -174,13 +174,14 @@ struct SearchApp: App {
                 Button("Find on Page…") { browser.openFind() }
                     .shortcut("edit.find")
                     // On the Settings tab, ⌘F finds a setting.
-                    .disabled(!(browser.tabInFront?.isWeb ?? false) && browser.tabInFront?.page?.kind != .settings)
+                    .disabled(!(browser.tabInFront?.isWeb ?? false) && browser.tabInFront?.page?.kind != .settings
+                              && browser.tabInFront?.terminal == nil)
                 Button("Find Next") { browser.look(forward: true) }
                     .shortcut("edit.findNext")
-                    .disabled(!browser.finding)
+                    .disabled(!browser.finding && browser.tabInFront?.terminal == nil)
                 Button("Find Previous") { browser.look(forward: false) }
                     .shortcut("edit.findPrevious")
-                    .disabled(!browser.finding)
+                    .disabled(!browser.finding && browser.tabInFront?.terminal == nil)
                 Divider()
                 // As in Safari: each follows the Mac until switched here
                 // (see Substitutions.swift).
@@ -635,6 +636,9 @@ private struct QuitAndHelp: Commands {
             .disabled(browser.fullScreen)
             Divider()
             Button("New Terminal") { browser.newTerminalTab() }
+                .shortcut("file.newTerminal")
+            Button("Open Canvas") { browser.openCanvasFromMenu() }
+                .shortcut("file.openCanvas")
             // This window's alone: the pins stay in the others.
             if offersPinless {
                 Button(Browser.pinlessTitle(pinless)) { browser.togglePinless() }
@@ -1694,8 +1698,8 @@ struct ContentView: View {
                     .truncationMode(.middle)
                 // A file just saved: the line shows it in the Finder.
                 if let file = browser.announcedFile, symbol != nil {
-                    Quick("Open") { NSWorkspace.shared.open(file) }
-                    Quick("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
+                    Quick(AppLocalization.text("Open")) { NSWorkspace.shared.open(file) }
+                    Quick(AppLocalization.text("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([file]) }
                 } else if browser.announcedFile != nil {
                     Text("Show in Finder")
                         .foregroundStyle(Palette.muted)
@@ -2854,6 +2858,10 @@ struct ContentView: View {
             browser.toggleHiding()
         case "u" where shifted:
             browser.reviewing.toggle()
+        case "z" where shifted:
+            guard let canvas = browser.active?.canvas, let window, event.window === window,
+                  !(window.firstResponder is NSText) else { return false }
+            return canvas.redo()
         case "z" where !shifted:
             // While pointing, the last thing hidden comes back.
             if browser.veiling {
@@ -2871,6 +2879,9 @@ struct ContentView: View {
             // The same for a move of tabs into a folder or a group, or out
             // of one, and for a split made from two tabs (Browser.lastMove):
             // all of them back in one step.
+            // On a canvas, the board's last change.
+            if let canvas = browser.active?.canvas, let window, event.window === window,
+               !(window.firstResponder is NSText), canvas.undo() { return true }
             guard browser.prefs.undoReopensTab, let window, event.window === window else { return false }
             if browser.canUndoMove {
                 browser.undoMove()

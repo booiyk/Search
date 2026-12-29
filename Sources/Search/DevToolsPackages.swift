@@ -974,7 +974,7 @@ struct DevToolsPackageList: View {
         }
         if let package = packages.inspectingPrimary {
             Rule()
-            Line("Inspect with", "⌥⌘I, ⌥⌘J, ⌥⌘C and Inspect Element") {
+            Line(AppLocalization.text("Inspect with"), "⌥⌘I, ⌥⌘J, ⌥⌘C and Inspect Element") {
                 Picker("", selection: Binding(
                     get: { packages.prefersWebInspector ? "web" : package.offer.id },
                     set: { packages.prefersWebInspector = ($0 == "web") }

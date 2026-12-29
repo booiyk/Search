@@ -9,7 +9,6 @@ import Foundation
 /// Before this, a closed window's tabs lived only in `Windows.closed`, an
 /// in-memory list for ⇧⌘T: gone for good once the app quit or crashed,
 /// with nothing in History to bring it back.
-@MainActor
 enum ClosedWindows {
     struct Entry: Codable, Identifiable {
         var id: UUID
@@ -17,24 +16,6 @@ enum ClosedWindows {
         var closedAt: Date
         var tabCount: Int
         var record: WindowRecord
-
-        var terminalSessions: Set<String> {
-            record.rows.values.reduce(into: []) { $0.formUnion($1.terminalSessions) }
-        }
-    }
-
-    /// The tmux sessions a window in History would come back to.
-    static var terminalSessions: Set<String> {
-        all().reduce(into: []) { $0.formUnion($1.terminalSessions) }
-    }
-
-    /// Entries gone for good, not brought back: their terminals go too,
-    /// unless a tab or another record still has them.
-    private static func drop(to kept: [Entry]) {
-        let ids = Set(kept.map(\.id))
-        let gone = all().filter { !ids.contains($0.id) }
-        write(kept)
-        Browsers.discardTerminals(gone.reduce(into: []) { $0.formUnion($1.terminalSessions) })
     }
 
     private static var file: URL { Store.file("closed-windows.json") }
@@ -47,8 +28,8 @@ enum ClosedWindows {
         guard tabCount > 0 else { return }
         var entries = all()
         entries.append(Entry(id: record.id, profileID: profileID, closedAt: Date(), tabCount: tabCount, record: record))
+        if entries.count > cap { entries.removeFirst(entries.count - cap) }
         write(entries)
-        if entries.count > cap { drop(to: Array(entries.suffix(cap))) }
     }
 
     /// Newest first, a profile's own only.
@@ -80,14 +61,14 @@ enum ClosedWindows {
 
     /// A profile deleted: its closed windows go with it.
     static func forget(profileID: UUID) {
-        drop(to: all().filter { $0.profileID != profileID })
+        write(all().filter { $0.profileID != profileID })
     }
 
     /// Closed windows of `spaces` closed since `cutoff` (nil: all of them),
     /// gone with the history: History no longer offers a window whose pages
     /// were cleared (see Browsers.forgetClosed, the same reasoning).
     static func forgetClosed(spaces: Set<UUID>, since cutoff: Date?) {
-        drop(to: all().filter { entry in
+        write(all().filter { entry in
             !(spaces.contains(entry.record.space) && (cutoff.map { entry.closedAt >= $0 } ?? true))
         })
     }

@@ -36,7 +36,6 @@ final class AddressChoiceTests: XCTestCase {
         set(\.shiftCustom, "http://127.0.0.1:9/shift?q=%s")
         browser = Browser(record: WindowRecord())
         browser.welcoming = false
-        browser.newsShowing = false
         home = tab(page)
         browser.showRow([home], active: home.id)
     }

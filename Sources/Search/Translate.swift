@@ -1161,7 +1161,7 @@ struct AutomaticTranslationControl: View {
                         ))
                     }
                 } label: {
-                    Text(prefs.translateAlways.isEmpty ? "Choose Languages…" : "Languages (\(prefs.translateAlways.count))")
+                    Text(prefs.translateAlways.isEmpty ? AppLocalization.text("Choose Languages…") : AppLocalization.format("Languages (%@)", prefs.translateAlways.count))
                 }
                 .fixedSize()
                 .disabled(languages.isEmpty)

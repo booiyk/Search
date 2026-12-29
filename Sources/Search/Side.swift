@@ -1232,6 +1232,9 @@ struct SideBar: View {
     @MainActor static var liveRows: [UUID: CGRect] = [:]
     /// The New tab row as last drawn, in the window. Test runs only.
     @MainActor static var newTabRow: CGRect?
+    /// The same, column by column: every column draws again when a setting
+    /// changes, and one left from an earlier test wrote its own place last.
+    @MainActor static var newTabRows: [ObjectIdentifier: CGRect] = [:]
     /// The heading of the group being named as last drawn, in the window.
     /// Test runs only.
     @MainActor static var namingRow: CGRect?
@@ -2986,8 +2989,14 @@ struct SideBar: View {
         .background {
             if Store.testing {
                 Color.clear
-                    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { SideBar.newTabRow = $0 }
-                    .onDisappear { SideBar.newTabRow = nil }
+                    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [id = ObjectIdentifier(browser)] in
+                        SideBar.newTabRow = $0
+                        SideBar.newTabRows[id] = $0
+                    }
+                    .onDisappear { [id = ObjectIdentifier(browser)] in
+                        SideBar.newTabRow = nil
+                        SideBar.newTabRows[id] = nil
+                    }
             }
         }
     }

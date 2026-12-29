@@ -65,7 +65,7 @@ enum ColumnMenu {
         // (SpaceFolders.swift), as its menu offers.
         if browser.prefs.usesSpaces, browser.regularWindow {
             let here = browser.space
-            add("Convert “\(here.name)” to Folder…") { [weak browser] in browser?.askFolderFromSpace(here.id) }
+            add(AppLocalization.format("Convert “%@” to Folder…", here.name)) { [weak browser] in browser?.askFolderFromSpace(here.id) }
         }
         add(strip ? AppLocalization.text("Tab Settings…") : AppLocalization.text("Sidebar Settings…")) { [weak browser] in
             browser?.settingsPage = .tabs

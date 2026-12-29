@@ -74,7 +74,6 @@ final class PeekMissionTests: XCTestCase {
         window.contentView = NSHostingView(rootView: PeekLayer(browser: browser).frame(width: 1000, height: 700))
         browser.window = window
         browser.welcoming = false
-        browser.newsShowing = false
         let server = try LocalPageServer([
             "/one": .init(type: "text/html", body: "<!doctype html><title>one</title><p>one"),
             "/two": .init(type: "text/html", body: "<!doctype html><title>two</title><p>two"),
@@ -111,7 +110,6 @@ final class PeekMissionTests: XCTestCase {
         NSApp.setActivationPolicy(.prohibited)
         let browser = Browser(record: WindowRecord())
         browser.welcoming = false
-        browser.newsShowing = false
         let window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: 1000, height: 700),
                               styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
                               backing: .buffered, defer: false)
@@ -179,7 +177,6 @@ final class PeekMissionTests: XCTestCase {
         window.orderFrontRegardless()
         browser.window = window
         browser.welcoming = false
-        browser.newsShowing = false
         let server = try LocalPageServer(["/one": .init(type: "text/html", body: "<!doctype html><title>one</title><p>one")])
         defer { server.stop() }
         let tab = browser.benchOpen(server.url("/one"))

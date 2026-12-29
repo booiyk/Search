@@ -2585,7 +2585,7 @@ enum SpaceMenu {
         menu.addItem(downloads)
         // Its pins and tabs into a bookmarks folder of its name (SpaceFolders.swift).
         menu.addItem(.separator())
-        menu.addItem(item("Convert “\(here.name)” to Folder…") { browser.askFolderFromSpace(here.id) })
+        menu.addItem(item(AppLocalization.format("Convert “%@” to Folder…", here.name)) { browser.askFolderFromSpace(here.id) })
         if browser.canDeleteSpace(here.id) {
             menu.addItem(.separator())
             // Signed in with the others, it has no cookies of its own to erase.
@@ -2710,7 +2710,7 @@ enum Ask {
             from.contentTintColor = .secondaryLabelColor
             from.frame = NSRect(x: 0, y: 0, width: 260, height: 20)
             from.alignment = .left
-            from.toolTip = "Its links become pinned rows"
+            from.toolTip = AppLocalization.text("Its links become pinned rows")
             box.addSubview(from)
         }
         alert.accessoryView = box
@@ -2770,7 +2770,7 @@ enum Ask {
         alert.messageText = title
         alert.informativeText = detail
         for option in options { alert.addButton(withTitle: option) }
-        if options.last == "Cancel" { alert.buttons.last?.keyEquivalent = "\u{1b}" }
+        if options.last == AppLocalization.text("Cancel") { alert.buttons.last?.keyEquivalent = "\u{1b}" }
         if let destructive, alert.buttons.indices.contains(destructive) {
             alert.buttons[destructive].hasDestructiveAction = true
         }
@@ -2844,7 +2844,8 @@ enum Ask {
 
 extension Browser {
     /// Collect saved terminals even if turning off Spaces already unloaded the row.
-    private func forget(space id: UUID) -> Set<String> {
+    @discardableResult
+    func forget(space id: UUID) -> Set<String> {
         // Let the write queued by enter finish before reading and setting its file aside.
         if usesFiles { Disk.drain() }
         var terminals = readRow(id).terminalSessions

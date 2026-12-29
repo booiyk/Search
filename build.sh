@@ -353,7 +353,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
        it says what plays. Spotify has a scripting dictionary of its own;
        no account is connected. -->
   <key>NSAppleEventsUsageDescription</key>
-  <string>Search asks to control Spotify so the song playing there can show at the foot of the sidebar, with its pause and play.</string>
+  <string>x asks to control Spotify so the song playing there can show at the foot of the sidebar, with its pause and play.</string>
   <!-- Only once you turn on Settings › Passwords › Fill in your contact
        details: your own card, never anyone else's (MeCard.swift). -->
   <key>NSContactsUsageDescription</key>

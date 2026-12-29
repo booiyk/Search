@@ -78,7 +78,7 @@ struct WebPlayerDetail: View {
                          media?.setVolume(level)
                          media?.volume = level
                      })
-            .contextMenu { Button(tab.muted ? "Unmute Tab" : "Mute Tab") { tab.toggleMute() } }
+            .contextMenu { Button(tab.muted ? AppLocalization.text("Unmute Tab") : AppLocalization.text("Mute Tab")) { tab.toggleMute() } }
             .task(id: tab.pageAddress) {
                 while !Task.isCancelled {
                     let revision = volumeRevision
@@ -145,7 +145,7 @@ struct PlaybackCard: View {
         VStack(spacing: 0) {
             HStack(spacing: 2) {
                 if showingVolume, let level = adjustment ?? volume {
-                    PlayerSlider(fraction: level, thumb: 10, label: "Volume",
+                    PlayerSlider(fraction: level, thumb: 10, label: AppLocalization.text("Volume"),
                                  valueText: "\(Int((level * 100).rounded()))%", live: true,
                                  dragging: $dragging, onPreview: { adjustment = $0 },
                                  onCommit: setVolume,
@@ -164,14 +164,14 @@ struct PlaybackCard: View {
                     .playerPart(.title)
                     .help(subtitle.isEmpty ? title : title + " · " + subtitle)
                 }
-                if let close { control("xmark", "Put Away", close) }
+                if let close { control("xmark", AppLocalization.text("Put Away"), close) }
             }
             .frame(height: 22)
 
             if let time = timing {
                 let value = preview ?? time.position
                 PlayerSlider(fraction: value / time.duration, thumb: dragging ? 8 : 5, fillOpacity: 0.75,
-                             label: "Playback position",
+                             label: AppLocalization.text("Playback position"),
                              valueText: MediaTimeline.clock(value) + " of " + MediaTimeline.clock(time.duration),
                              previewText: { MediaTimeline.clock(time.target($0)) + " / " + MediaTimeline.clock(time.duration) },
                              dragging: $dragging, onPreview: { preview = $0.map(time.target) },
@@ -188,19 +188,19 @@ struct PlaybackCard: View {
                 }.playerPart(.icon).help("Open player")
                 Spacer(minLength: 0)
                 control(previous == nil ? "gobackward.10" : "backward.end.fill",
-                        previous == nil ? "Back 10 seconds" : "Previous track") {
+                        previous == nil ? AppLocalization.text("Back 10 seconds") : AppLocalization.text("Previous track")) {
                     if let previous { previous() } else if let timing { seek(max(0, timing.position - 10)) }
                 }.playerPart(.back).disabled(previous == nil && timing == nil)
                 Spacer(minLength: 0)
-                control(paused ? "play.fill" : "pause.fill", paused ? "Play" : "Pause", play).playerPart(.play)
+                control(paused ? "play.fill" : "pause.fill", paused ? AppLocalization.text("Play") : AppLocalization.text("Pause"), play).playerPart(.play)
                 Spacer(minLength: 0)
                 control(next == nil ? "goforward.10" : "forward.end.fill",
-                        next == nil ? "Forward 10 seconds" : "Next track") {
+                        next == nil ? AppLocalization.text("Forward 10 seconds") : AppLocalization.text("Next track")) {
                     if let next { next() } else if let timing { seek(min(timing.duration, timing.position + 10)) }
                 }.playerPart(.forward).disabled(next == nil && timing == nil)
                 if volume != nil {
                     Spacer(minLength: 0)
-                    control(speaker, showingVolume ? "Hide volume" : "Volume") {
+                    control(speaker, showingVolume ? AppLocalization.text("Hide volume") : AppLocalization.text("Volume")) {
                         withAnimation(Motion.quick) { showingVolume.toggle() }
                     }
                     .background(showingVolume ? greys.wash : .clear, in: Circle())

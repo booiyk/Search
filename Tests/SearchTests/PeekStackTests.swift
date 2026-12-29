@@ -38,7 +38,6 @@ final class PeekStackTests: XCTestCase {
         window.contentView = host
         browser.window = window
         browser.welcoming = false
-        browser.newsShowing = false
 
         let tab = browser.benchOpen(server.url("/page"))
         browser.activeID = tab.id

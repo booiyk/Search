@@ -722,7 +722,7 @@ struct AddressField: NSViewRepresentable {
         return field
     }
 
-    private static let blankPrompt = "Enter a web address"
+    private static let blankPrompt = AppLocalization.text("Enter a web address")
     fileprivate static func blankPlaceholder(size: CGFloat) -> AttributedString {
         AttributedString(placeholder(blankPrompt, size: size))
     }

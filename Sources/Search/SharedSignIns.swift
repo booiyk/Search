@@ -538,10 +538,10 @@ final class SharedSignIns {
                              then: @escaping (Bool) -> Void = { _ in }) {
         Task { @MainActor in
             let keeper = await keeperName(for: site, of: profile, preferring: space)
-            var options = ["Stop Sharing"]
-            if keeper != nil { options.append("Separate Spaces") }
-            options.append("Cancel")
-            Ask.choose("Stop sharing \(site)?", detail: unshareDetail(keeper), options: options,
+            var options = [AppLocalization.text("Stop Sharing")]
+            if keeper != nil { options.append(AppLocalization.text("Separate Spaces")) }
+            options.append(AppLocalization.text("Cancel"))
+            Ask.choose(AppLocalization.format("Stop sharing %@?", site), detail: unshareDetail(keeper), options: options,
                        destructive: keeper != nil ? 1 : nil) { choice in
                 guard let choice else { cancelled?(); return }
                 switch choice {
@@ -562,9 +562,9 @@ final class SharedSignIns {
 
     private static func unshareDetail(_ keeper: String?) -> String {
         guard let keeper else {
-            return "No space is signed in to this site. Turning sharing off keeps the cookies where they are."
+            return AppLocalization.text("No space is signed in to this site. Turning sharing off keeps the cookies where they are.")
         }
-        return "The spaces still hold the same sign-in, so signing out in one can sign out the others. Separate Spaces keeps it in \(keeper) and signs the other spaces out; they can then sign in again for their own session."
+        return AppLocalization.format("The spaces still hold the same sign-in, so signing out in one can sign out the others. Separate Spaces keeps it in %@ and signs the other spaces out; they can then sign in again for their own session.", keeper)
     }
 
     /// Stops sharing SITE and gives the spaces genuinely separate sign-ins,
@@ -603,7 +603,7 @@ final class SharedSignIns {
         let canonical = Profiles.store(profile)
         await restored(canonical)
         var stores = [StoreInfo(key: .profile(profile), store: canonical,
-                                name: "Signed-in spaces",
+                                name: AppLocalization.text("Signed-in spaces"),
                                 cookies: await canonical.httpCookieStore.allCookies())]
         // The saved order first, then any space this run knows that the file
         // hasn't been written with yet (a test's, or one being made).

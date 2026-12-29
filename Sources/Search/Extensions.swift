@@ -2433,8 +2433,8 @@ final class Extensions: NSObject, ObservableObject {
         ("desktopCapture", AppLocalization.text("Record your screen or a window, when you choose what to share")),
         ("tabCapture", AppLocalization.text("Record a tab, when you ask it to")),
         // Chrome counts it as reading everything on every site.
-        ("proxy", "Send what you browse through a proxy it chooses (video calls go around it)"),
-        ("clipboardRead", "Read what's on your clipboard"),
+        ("proxy", AppLocalization.text("Send what you browse through a proxy it chooses (video calls go around it)")),
+        ("clipboardRead", AppLocalization.text("Read what's on your clipboard")),
     ]
 
     /// What an extension wants, in words.
@@ -2483,9 +2483,9 @@ final class Extensions: NSObject, ObservableObject {
     /// For an extension that set a proxy before Search asked about it.
     func ask(proxy name: String, id: String) async -> Bool {
         await ask(
-            "Let “\(name)” send what you browse through a proxy?",
+            AppLocalization.format("Let “%@” send what you browse through a proxy?", name),
             detail: "It set a proxy before Search asked about this. Whoever runs that proxy can see which sites you visit, and anything not encrypted. Video calls go around it: WebRTC sends its own traffic, so a call can still show a site your address.\n\nUntil you allow it, Search doesn't use its proxy.",
-            icon: contexts[id]?.webExtension.icon(for: CGSize(width: 64, height: 64)), yes: "Allow", no: "Don't Allow"
+            icon: contexts[id]?.webExtension.icon(for: CGSize(width: 64, height: 64)), yes: AppLocalization.text("Allow"), no: AppLocalization.text("Don't Allow")
         )
     }
 

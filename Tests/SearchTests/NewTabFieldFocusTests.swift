@@ -509,7 +509,6 @@ final class NewTabFieldFocusTests: XCTestCase {
 
         let browser = Browser(record: WindowRecord())
         browser.welcoming = false
-        browser.newsShowing = false
         Browsers.register(browser)
         browsers.append(browser)
 
@@ -640,7 +639,6 @@ final class NewTabFieldFocusTests: XCTestCase {
     private func withBlankInLastSpace(_ check: (Browser, NSWindow, Search.Tab) async throws -> Void) async throws {
         let browser = makePlainNewTabBrowser()
         browser.welcoming = false
-        browser.newsShowing = false
         let prefs = browser.prefs
         let saved = (prefs.usesSpaces, prefs.sidebar, prefs.splitView, prefs.fieldOnWindow, prefs.wrapSpaces, prefs.addressLine)
         let reflow = prefs.liveReflow

@@ -25,7 +25,6 @@ final class PeekFindTests: XCTestCase {
         window.contentView = host
         browser.window = window
         browser.welcoming = false
-        browser.newsShowing = false
         let server = try LocalPageServer([
             "/page": .init(type: "text/html", body: "<!doctype html><title>page</title><p>orchid"),
             "/peek": .init(type: "text/html", body: "<!doctype html><title>peek</title><p>orchid orchid orchid"),

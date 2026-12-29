@@ -63,12 +63,12 @@ struct Trouble: View {
                 .fill(Palette.ink, style: FillStyle(eoFill: true))
                 .aspectRatio(Logomark.canvas.width / Logomark.canvas.height, contentMode: .fit)
                 .frame(height: compact ? 12 : 15)
-            Text("Search")
+            Text(verbatim: "x")
                 .font(.system(size: compact ? 12 : 12.5, weight: .medium))
                 .foregroundStyle(Palette.ink)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Search")
+        .accessibilityLabel(Text(verbatim: "x"))
     }
 
     /// Two tones: the failure in grey, what became of it in ink, as
@@ -91,10 +91,10 @@ struct Trouble: View {
 
     private var actions: some View {
         HStack(spacing: 10) {
-            ActionButton("Try again", symbol: "arrow.clockwise", filled: true, action: retry)
+            ActionButton(AppLocalization.text("Try again"), symbol: "arrow.clockwise", filled: true, action: retry)
                 .shortcutHelp("Try again", "view.reload")
             if let back {
-                ActionButton("Go back", symbol: "chevron.left", action: back)
+                ActionButton(AppLocalization.text("Go back"), symbol: "chevron.left", action: back)
                     .shortcutHelp("Go back", "tabs.back")
             }
         }
@@ -154,7 +154,7 @@ private struct ActionButton: View {
 /// The words for a failure, in the two tones the heading is drawn in, and
 /// the sentence under it. Looking the messages up here leaves `Tab.failure`
 /// — which the tests read from the bench — exactly as it was.
-private struct Wording {
+struct Wording {
     enum Kind {
         case refused, offline, waiting, lost, reconnecting, timeout, insecure, notFound, retrying, crashed, memory, captive, document, other
     }
@@ -171,37 +171,44 @@ private struct Wording {
         plain = first
         hint = lines.count > 1 ? lines[1] : nil
         switch message {
-        case "The site refused the connection.":
-            kind = .refused; lead = "The site refused"; tail = "the connection."
+        case AppLocalization.text("The site refused the connection."):
+            kind = .refused; (lead, tail) = Self.halves("The site refused\nthe connection.")
         case DNSRetryPolicy.offline:
-            kind = .offline; lead = "No"; tail = "connection."
+            kind = .offline; (lead, tail) = Self.halves("No\nconnection.")
         case DNSRetryPolicy.offlineWaiting:
-            kind = .waiting; lead = "No"; tail = "connection."
+            kind = .waiting; (lead, tail) = Self.halves("No\nconnection.")
         case DNSRetryPolicy.lost:
-            kind = .lost; lead = "The connection"; tail = "was lost."
+            kind = .lost; (lead, tail) = Self.halves("The connection\nwas lost.")
         case DNSRetryPolicy.lostTrying:
-            kind = .reconnecting; lead = "The connection"; tail = "was lost."
-        case "The site took too long to answer.":
-            kind = .timeout; lead = "The site took"; tail = "too long to answer."
-        case "The connection isn't secure.":
-            kind = .insecure; lead = "The connection isn't"; tail = "secure."
+            kind = .reconnecting; (lead, tail) = Self.halves("The connection\nwas lost.")
+        case AppLocalization.text("The site took too long to answer."):
+            kind = .timeout; (lead, tail) = Self.halves("The site took\ntoo long to answer.")
+        case AppLocalization.text("The connection isn't secure."):
+            kind = .insecure; (lead, tail) = Self.halves("The connection isn't\nsecure.")
         case DNSRetryPolicy.gaveUp:
-            kind = .notFound; lead = "Couldn't find"; tail = "this site."
+            kind = .notFound; (lead, tail) = Self.halves("Couldn't find\nthis site.")
         case DNSRetryPolicy.trying:
-            kind = .retrying; lead = "Couldn't find"; tail = "this site."
-        case "This page kept crashing.":
-            kind = .crashed; lead = "This page kept"; tail = "crashing."
-        case "This page kept running out of memory.":
-            kind = .memory; lead = "This page kept"; tail = "running out of memory."
-        case "This Wi-Fi needs you to sign in first.":
-            kind = .captive; lead = "This Wi-Fi needs you"; tail = "to sign in first."
-        case "Opening the document was cancelled.":
-            kind = .document; lead = "Opening the document"; tail = "was cancelled."
-        case "The page didn't load.":
-            kind = .other; lead = "The page didn't"; tail = "load."
+            kind = .retrying; (lead, tail) = Self.halves("Couldn't find\nthis site.")
+        case AppLocalization.text("This page kept crashing."):
+            kind = .crashed; (lead, tail) = Self.halves("This page kept\ncrashing.")
+        case AppLocalization.text("This page kept running out of memory."):
+            kind = .memory; (lead, tail) = Self.halves("This page kept\nrunning out of memory.")
+        case AppLocalization.text("This Wi-Fi needs you to sign in first."):
+            kind = .captive; (lead, tail) = Self.halves("This Wi-Fi needs you\nto sign in first.")
+        case AppLocalization.text("Opening the document was cancelled."):
+            kind = .document; (lead, tail) = Self.halves("Opening the document\nwas cancelled.")
+        case AppLocalization.text("The page didn't load."):
+            kind = .other; (lead, tail) = Self.halves("The page didn't\nload.")
         default:
             kind = .other; lead = ""; tail = first
         }
+    }
+
+    /// The two tones of a heading, one line each, translated as one so each
+    /// language breaks where it reads.
+    private static func halves(_ key: String) -> (String, String) {
+        let lines = AppLocalization.text(key).split(separator: "\n", maxSplits: 1).map(String.init)
+        return lines.count == 2 ? (lines[0], lines[1]) : ("", lines.first ?? key)
     }
 
     /// The sentence under the heading. The address, when it is a web one,
@@ -226,52 +233,52 @@ private struct Wording {
         switch kind {
         case .refused:
             if site?.local == true {
-                return withSite("Nothing answered at ",
-                                ". If it's your own server, make sure it's running, then try again.",
-                                "Nothing answered at this address. If it's your own server, make sure it's running, then try again.")
+                return withSite(AppLocalization.text("Nothing answered at "),
+                                AppLocalization.text(". If it's your own server, make sure it's running, then try again."),
+                                AppLocalization.text("Nothing answered at this address. If it's your own server, make sure it's running, then try again."))
             }
-            return withSite("The server at ",
-                            " refused the connection. It may be down or not accepting requests right now.",
-                            "The server refused the connection. It may be down or not accepting requests right now.")
+            return withSite(AppLocalization.text("The server at "),
+                            AppLocalization.text(" refused the connection. It may be down or not accepting requests right now."),
+                            AppLocalization.text("The server refused the connection. It may be down or not accepting requests right now."))
         case .offline:
-            return base("Your Mac isn't connected to the internet. Check your Wi-Fi or network connection, then try again.")
+            return base(AppLocalization.text("Your Mac isn't connected to the internet. Check your Wi-Fi or network connection, then try again."))
         case .waiting:
-            return base("Your Mac doesn't seem to be connected to the internet. This page will load on its own when the connection is back.")
+            return base(AppLocalization.text("Your Mac doesn't seem to be connected to the internet. This page will load on its own when the connection is back."))
         case .lost:
-            return withSite("The connection to ",
-                            " was cut before the page arrived. Try again in a moment.",
-                            "The connection was cut before the page arrived. Try again in a moment.")
+            return withSite(AppLocalization.text("The connection to "),
+                            AppLocalization.text(" was cut before the page arrived. Try again in a moment."),
+                            AppLocalization.text("The connection was cut before the page arrived. Try again in a moment."))
         case .reconnecting:
-            return withSite("The connection to ",
-                            " was cut before the page arrived. It's trying again on its own.",
-                            "The connection was cut before the page arrived. It's trying again on its own.")
+            return withSite(AppLocalization.text("The connection to "),
+                            AppLocalization.text(" was cut before the page arrived. It's trying again on its own."),
+                            AppLocalization.text("The connection was cut before the page arrived. It's trying again on its own."))
         case .timeout:
-            return withSite("The site at ",
-                            " didn't answer in time. It may be busy or temporarily unreachable.",
-                            "The site didn't answer in time. It may be busy or temporarily unreachable.")
+            return withSite(AppLocalization.text("The site at "),
+                            AppLocalization.text(" didn't answer in time. It may be busy or temporarily unreachable."),
+                            AppLocalization.text("The site didn't answer in time. It may be busy or temporarily unreachable."))
         case .insecure:
-            return withSite("Search couldn't make a secure connection to ",
-                            ". The site's certificate may be invalid, expired, or not trusted.",
-                            "Search couldn't make a secure connection. The site's certificate may be invalid, expired, or not trusted.")
+            return withSite(AppLocalization.text("x couldn't make a secure connection to "),
+                            AppLocalization.text(". The site's certificate may be invalid, expired, or not trusted."),
+                            AppLocalization.text("x couldn't make a secure connection. The site's certificate may be invalid, expired, or not trusted."))
         case .notFound:
-            return withSite("Search couldn't find a site at ",
-                            ". Check the address for typos, or make sure you're connected to the internet.",
-                            "Search couldn't find this site. Check the address for typos, or make sure you're connected to the internet.")
+            return withSite(AppLocalization.text("x couldn't find a site at "),
+                            AppLocalization.text(". Check the address for typos, or make sure you're connected to the internet."),
+                            AppLocalization.text("x couldn't find this site. Check the address for typos, or make sure you're connected to the internet."))
         case .retrying:
-            return withSite("Search couldn't find a site at ",
-                            ". It's trying again on its own, and this page will load as soon as the site answers.",
-                            "Search couldn't find this site. It's trying again on its own, and this page will load as soon as the site answers.")
+            return withSite(AppLocalization.text("x couldn't find a site at "),
+                            AppLocalization.text(". It's trying again on its own, and this page will load as soon as the site answers."),
+                            AppLocalization.text("x couldn't find this site. It's trying again on its own, and this page will load as soon as the site answers."))
         case .crashed:
-            return base("The page stopped more than once while loading. Try again; if it keeps happening, the site may be having trouble.")
+            return base(AppLocalization.text("The page stopped more than once while loading. Try again; if it keeps happening, the site may be having trouble."))
         case .memory:
-            return base("The page ran out of memory more than once. Closing a few other tabs may help, then try again.")
+            return base(AppLocalization.text("The page ran out of memory more than once. Closing a few other tabs may help, then try again."))
         case .captive:
-            return base("Join this Wi-Fi network's sign-in page to get online, then try loading the page again.")
+            return base(AppLocalization.text("Join this Wi-Fi network's sign-in page to get online, then try loading the page again."))
         case .document:
-            return base("The document closed before it finished opening. Try opening it again.")
+            return base(AppLocalization.text("The document closed before it finished opening. Try opening it again."))
         case .other:
             if let hint { return base(hint) }
-            return base("Something went wrong while loading this page. Try again, or check the address.")
+            return base(AppLocalization.text("Something went wrong while loading this page. Try again, or check the address."))
         }
     }
 }

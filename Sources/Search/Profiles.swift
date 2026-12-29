@@ -377,7 +377,7 @@ enum ProfileMenu {
         }
         items.append(.separator())
         items.append(item(AppLocalization.text("New Profile…")) { askNew() })
-        items.append(item("Manage Profiles…") { [weak browser] in
+        items.append(item(AppLocalization.text("Manage Profiles…")) { [weak browser] in
             if let browser { manage(in: browser) }
         })
         return items

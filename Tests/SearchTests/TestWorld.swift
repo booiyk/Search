@@ -39,11 +39,7 @@ enum TestWorld {
             try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
             setenv("CFFIXED_USER_HOME", home.path, 1)
             setenv("SEARCH_PROBE", "unit-\(getpid())", 1)
-            // The first Browser checks for updates. A real release arriving
-        // mid-test can announce itself in the window under measurement.
-        // Respect an explicit feed for tests of the updater itself.
-        setenv("SEARCH_FEED", home.appendingPathComponent("appcast.json").absoluteString, 0)
-        precondition(Store.testing && Store.folder.resolvingSymlinksInPath().path
+            precondition(Store.testing && Store.folder.resolvingSymlinksInPath().path
                             .hasPrefix(home.resolvingSymlinksInPath().path + "/"),
                          "the unit tests' world must be in \(home.path), not \(Store.folder.path)")
             MainActor.assumeIsolated {
@@ -77,6 +73,15 @@ enum TestWorld {
                 Browsers.discard(browser)
             }
             for window in NSApp.windows where window.isVisible { window.orderOut(nil) }
+            // What every window of the profile shares outlives them all: a
+            // pin left behind stood over the next suite's rows, and a page
+            // left in History was listed among its own.
+            for space in Spaces.known.keys { Pins.forget(space) }
+            Pins.forget(Space.firstID)
+            Pins.forgetShared(of: Profile.personalID)
+            Profiles.history(Profile.personalID).forget()
+            let marks = Profiles.bookmarks(Profile.personalID)
+            for root in marks.roots { marks.remove(root.id) }
             // Closing them wrote their tabs to the session files, where the
             // next suite's first window would restore them as extra tabs
             // (restoreSession appends them): the swept world starts blank,

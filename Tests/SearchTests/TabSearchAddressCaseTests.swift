@@ -50,7 +50,6 @@ final class TabSearchAddressCaseTests: XCTestCase {
         prefs.customEngine = "http://127.0.0.1:9/?q=%s"
         prefs.engineSuggests = false
         browser.welcoming = false
-        browser.newsShowing = false
         let tabs = try [("README", "Notes"), ("page", "Page")].map { path, title in
             let tab = Search.Tab(configuration: Web.configuration(space: Spaces.current))
             tab.restore(url: try XCTUnwrap(URL(string: "http://127.0.0.1:9/\(path)")), title: title)

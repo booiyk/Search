@@ -57,7 +57,7 @@ struct OtherBrowsers {
     }
 
     var linkItem: NSMenuItem {
-        let item = NSMenuItem(title: "Open Link in Another Browser", action: nil, keyEquivalent: "")
+        let item = NSMenuItem(title: AppLocalization.text("Open Link in Another Browser"), action: nil, keyEquivalent: "")
         let menu = NSMenu()
         for app in apps {
             menu.addItem(Pick(app.name) { open(app) })

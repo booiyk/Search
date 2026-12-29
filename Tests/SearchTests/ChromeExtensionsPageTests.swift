@@ -42,6 +42,8 @@ final class ChromeExtensionsPageTests: XCTestCase {
             let browser = Browser(record: WindowRecord())
             defer { browser.closeAll() }
             let tab = browser.open(try XCTUnwrap(URL(string: "about:blank")), foreground: true)
+            // The blank page in first: still on its way, it lands over this one.
+            for _ in 0..<100 where tab.web.isLoading || tab.web.url == nil { try await Task.sleep(for: .milliseconds(50)) }
             tab.web.loadHTMLString("<title>page</title>", baseURL: URL(string: "https://page.example/"))
             for _ in 0..<100 where tab.web.title != "page" { try await Task.sleep(for: .milliseconds(50)) }
             XCTAssertEqual(tab.web.title, "page")

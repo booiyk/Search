@@ -597,7 +597,7 @@ final class Float {
             dress(pause, "pause.fill", 17, round: 25, action: #selector(pressedPause))
             dress(forward, "goforward.15", 15, round: 19, action: #selector(pressedForward))
             dress(skipAd, nil, 12, round: 14, action: #selector(pressedSkipAd))
-            skipAd.attributedTitle = NSAttributedString(string: "Skip Ad", attributes: [
+            skipAd.attributedTitle = NSAttributedString(string: AppLocalization.text("Skip Ad"), attributes: [
                 .foregroundColor: NSColor.white,
                 .font: NSFont.systemFont(ofSize: 12, weight: .medium),
             ])
@@ -1434,7 +1434,7 @@ extension Browser {
 
     /// The right-click line as the site now stands, or nil for no line.
     func groundTitle(_ tab: Tab) -> String? {
-        groundHost(tab).map { (Grounded.holds($0) ? "Enable" : "Disable") + " Picture in Picture on This Site" }
+        groundHost(tab).map { (Grounded.holds($0) ? "Enable" : AppLocalization.text("Disable")) + " Picture in Picture on This Site" }
     }
 
     /// The other way round for the tab's site. A video of that site out now,

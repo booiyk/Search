@@ -123,7 +123,8 @@ final class FetchEntryTests: XCTestCase {
         entry.record(progress, trackFile: false)
         XCTAssertFalse(entry.stalled)
 
-        try await Task.sleep(for: .milliseconds(150))
+        // Said on the main queue: a busy Mac gets to it late.
+        for _ in 0..<60 where !entry.stalled { try await Task.sleep(for: .milliseconds(50)) }
         XCTAssertTrue(entry.stalled)
 
         progress.completedUnitCount = 20

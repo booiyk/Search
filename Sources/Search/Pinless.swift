@@ -55,7 +55,7 @@ extension Browser {
     var pinlessTitle: String { Browser.pinlessTitle(pinless) }
 
     static func pinlessTitle(_ pinless: Bool) -> String {
-        pinless ? "Show Pins in This Window" : "Hide Pins in This Window"
+        pinless ? AppLocalization.text("Show Pins in This Window") : AppLocalization.text("Hide Pins in This Window")
     }
 
     /// Show or Hide Pins in This Window.

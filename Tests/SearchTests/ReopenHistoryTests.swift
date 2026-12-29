@@ -16,7 +16,6 @@ final class ReopenHistoryTests: XCTestCase {
         ShortcutStore.shared.resetAll()
         let browser = Browser(record: WindowRecord())
         browser.welcoming = false
-        browser.newsShowing = false
         let usesSpaces = browser.prefs.usesSpaces
         let window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: 900, height: 600),
                               styleMask: [.titled], backing: .buffered, defer: false)

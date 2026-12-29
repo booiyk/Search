@@ -24,12 +24,12 @@ extension Browser {
     func askSpaceFromFolder(_ folder: Bookmark) {
         guard folder.isFolder, convertsFolders else { return }
         let links = Browser.links(in: folder.children ?? [])
-        let count = links.count == 1 ? "Its link becomes a row" : "Its \(links.count) links become rows"
-        Ask.sure("Convert “\(folder.title)” to a Space?",
+        let count = links.count == 1 ? AppLocalization.text("Its link becomes a row") : AppLocalization.format("Its %@ links become rows", links.count)
+        Ask.sure(AppLocalization.format("Convert “%@” to a Space?", folder.title),
                  detail: links.isEmpty
-                     ? "A new space is made in its place, and the empty folder is removed from your bookmarks."
+                     ? AppLocalization.text("A new space is made in its place, and the empty folder is removed from your bookmarks.")
                      : "\(count) pinned in a new space, and the folder is removed from your bookmarks.",
-                 confirm: "Continue") { [weak self] in
+                 confirm: AppLocalization.text("Continue")) { [weak self] in
             guard let self else { return }
             self.spaceFromFolder = folder
             self.askForSpace { [weak self] space in
@@ -48,18 +48,18 @@ extension Browser {
         guard regularWindow, let space = spaces.first(where: { $0.id == id }) else { return }
         let pages = pages(of: id)
         let stays = !canDeleteSpace(id)
-        let what = pages.isEmpty ? "An empty bookmarks folder named “\(space.name)” is made"
-            : pages.count == 1 ? "Its pinned and open page goes into a bookmarks folder named “\(space.name)”"
-            : "Its \(pages.count) pinned and open pages go into a bookmarks folder named “\(space.name)”"
-        let after = stays ? " It is your only space, so it stays as it is."
-            : Spaces.ownsStore(id) ? " Then the space is deleted: its tabs close, and its cookies and sign-ins are erased from this Mac."
-            : " Then the space is deleted, and its tabs and pins close."
-        Ask.sure("Convert “\(space.name)” to a Folder?", detail: what + "." + after,
-                 confirm: "Convert", returnCancels: !stays) { [weak self] in
+        let what = pages.isEmpty ? AppLocalization.format("An empty bookmarks folder named “%@” is made", space.name)
+            : pages.count == 1 ? AppLocalization.format("Its pinned and open page goes into a bookmarks folder named “%@”", space.name)
+            : AppLocalization.format("Its %@ pinned and open pages go into a bookmarks folder named “%@”", pages.count, space.name)
+        let after = stays ? AppLocalization.text(" It is your only space, so it stays as it is.")
+            : Spaces.ownsStore(id) ? AppLocalization.text(" Then the space is deleted: its tabs close, and its cookies and sign-ins are erased from this Mac.")
+            : AppLocalization.text(" Then the space is deleted, and its tabs and pins close.")
+        Ask.sure(AppLocalization.format("Convert “%@” to a Folder?", space.name), detail: what + "." + after,
+                 confirm: AppLocalization.text("Convert"), returnCancels: !stays) { [weak self] in
             guard let self else { return }
             _ = self.bookmarks.insert(.folder(space.name, pages), into: nil)
             if !stays { self.deleteSpace(id) }
-            self.announce("“\(space.name)” is in your bookmarks")
+            self.announce(AppLocalization.format("“%@” is in your bookmarks", space.name))
         }
     }
 

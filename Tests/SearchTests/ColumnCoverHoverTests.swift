@@ -36,7 +36,6 @@ final class ColumnCoverHoverTests: XCTestCase {
         let page = try XCTUnwrap(window.contentView)
         browser.window = window
         browser.welcoming = false
-        browser.newsShowing = false
         browser.fullScreen = true
         browser.folded = true
         browser.revealInset = 63

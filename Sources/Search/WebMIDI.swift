@@ -109,10 +109,10 @@ import WebKit
         let session = MIDIInputSession(token: token, origin: origin)
         Self.sessions.setObject(session, forKey: web)
         let alert = NSAlert()
-        alert.messageText = "Allow \(origin) to read MIDI input?"
-        alert.informativeText = "This page can read notes and controls from all MIDI devices, including devices you connect later, even in the background. Access ends when you reload, leave or close this page."
-        alert.addButton(withTitle: "Don’t Allow")
-        alert.addButton(withTitle: "Allow")
+        alert.messageText = AppLocalization.format("Allow %@ to read MIDI input?", origin)
+        alert.informativeText = AppLocalization.text("This page can read notes and controls from all MIDI devices, including devices you connect later, even in the background. Access ends when you reload, leave or close this page.")
+        alert.addButton(withTitle: AppLocalization.text("Don’t Allow"))
+        alert.addButton(withTitle: AppLocalization.text("Allow"))
         session.sheet = alert.window
         let frame = message.frameInfo
         alert.beginSheetModal(for: window) { [weak web, weak session] response in

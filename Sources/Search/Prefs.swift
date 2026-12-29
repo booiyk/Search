@@ -41,8 +41,8 @@ enum SpotifyRowStyle: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .thin: return "Thin"
-        case .artwork: return "Album art"
+        case .thin: return AppLocalization.text("Thin")
+        case .artwork: return AppLocalization.text("Album art")
         }
     }
 }
@@ -133,8 +133,8 @@ enum PinSize: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .compact: return "Compact"
-        case .large: return "Large"
+        case .compact: return AppLocalization.text("Compact")
+        case .large: return AppLocalization.text("Large")
         }
     }
 
@@ -157,10 +157,10 @@ enum PinCorner: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .sharp: return "Sharp"
-        case .boxy: return "Boxy"
-        case .rounded: return "Rounded"
-        case .round: return "Round"
+        case .sharp: return AppLocalization.text("Sharp")
+        case .boxy: return AppLocalization.text("Boxy")
+        case .rounded: return AppLocalization.text("Rounded")
+        case .round: return AppLocalization.text("Round")
         }
     }
 
@@ -562,6 +562,21 @@ final class Preferences: ObservableObject {
     /// screen (idea 1484). On unless turned off: no line reads as on.
     @Published var roomySquares: Bool {
         didSet { store.set(roomySquares, forKey: "sidebar.roomy.squares") }
+    }
+    /// Every terminal's font, size and colours (TerminalStyle.swift).
+    @Published var terminalFont: String {
+        didSet { store.set(terminalFont, forKey: "terminal.font") }
+    }
+    @Published var terminalSize: Double {
+        didSet { store.set(terminalSize, forKey: "terminal.size") }
+    }
+    @Published var terminalTheme: TerminalTheme {
+        didSet { store.set(terminalTheme.rawValue, forKey: "terminal.theme") }
+    }
+    /// The command of the canvas's own-choice agent (CanvasAgent.custom);
+    /// none while empty. Never in an exported settings file: it is run.
+    @Published var canvasCommand: String {
+        didSet { store.set(canvasCommand, forKey: CanvasAgent.customKey) }
     }
     /// Pinned tabs as big tiles, three across the column's top, as Arc's
     /// favorites are. Turned off, they are the classic squares again.
@@ -2541,6 +2556,10 @@ final class Preferences: ObservableObject {
         liveReflow = store.bool(forKey: Preferences.liveReflowKey)
         showsGroupColourBelowTabs = store.bool(forKey: "tabs.groupColourBelow")
         roomySquares = store.object(forKey: "sidebar.roomy.squares") as? Bool ?? true
+        terminalFont = store.string(forKey: "terminal.font") ?? ""
+        terminalSize = TerminalStyle.fitted(store.object(forKey: "terminal.size") as? Double ?? TerminalStyle.usualSize)
+        terminalTheme = store.string(forKey: "terminal.theme").flatMap(TerminalTheme.init) ?? .dark
+        canvasCommand = store.string(forKey: CanvasAgent.customKey) ?? ""
         pinTiles = store.object(forKey: "sidebar.pinTiles") as? Bool ?? true
         pinCorner = store.string(forKey: Preferences.pinCornerKey).flatMap(PinCorner.init) ?? .rounded
         pinSize = store.string(forKey: Preferences.pinSizeKey).flatMap(PinSize.init) ?? .compact
@@ -3022,6 +3041,9 @@ final class Preferences: ObservableObject {
         take(\.showsGroupColourBelowTabs, store.bool(forKey: "tabs.groupColourBelow"))
         take(\.peekMissionControl, store.bool(forKey: "links.peek.mission"))
         take(\.roomySquares, "sidebar.roomy.squares", store.object(forKey: "sidebar.roomy.squares") as? Bool, or: true)
+        take(\.terminalFont, store.string(forKey: "terminal.font") ?? "")
+        take(\.terminalSize, TerminalStyle.fitted(store.object(forKey: "terminal.size") as? Double ?? TerminalStyle.usualSize))
+        take(\.terminalTheme, "terminal.theme", store.string(forKey: "terminal.theme").flatMap(TerminalTheme.init), or: .dark)
         take(\.pinTiles, "sidebar.pinTiles", store.object(forKey: "sidebar.pinTiles") as? Bool, or: true)
         take(\.pinCorner, Preferences.pinCornerKey, store.string(forKey: Preferences.pinCornerKey).flatMap(PinCorner.init), or: .rounded)
         take(\.pinSize, Preferences.pinSizeKey, store.string(forKey: Preferences.pinSizeKey).flatMap(PinSize.init), or: .compact)

@@ -128,7 +128,7 @@ final class Passkeys: NSObject {
         /// Match an account by the full name the site gave it. A shortened
         /// label or the stand-in for an unnamed key can name someone else.
         let name: String
-        var label: String { name.isEmpty ? "Passkey" : String(name.prefix(200)) }
+        var label: String { name.isEmpty ? AppLocalization.text("Passkey") : String(name.prefix(200)) }
         /// Where it is kept: iCloud Keychain, a password app.
         let provider: String?
     }

@@ -816,7 +816,7 @@ private struct PeekMissionControls: View {
             }
             .buttonStyle(PeekMissionPress(pressed: 0.98))
             .accessibilityLabel("Bring \(page.label) to the front")
-            .accessibilityValue(page === browser.peekTab ? "In front" : "")
+            .accessibilityValue(page === browser.peekTab ? AppLocalization.text("In front") : "")
 
             Button { browser.removePeekPage(page) } label: {
                 Image(systemName: "xmark")
@@ -948,17 +948,17 @@ private struct PeekStackKnobs: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            PeekKnob("xmark", help: "Close (esc)") { browser.dismissPeek() }
+            PeekKnob("xmark", help: AppLocalization.text("Close (esc)")) { browser.dismissPeek() }
             // ⌥ on it keeps the page beside this one, with Split View on, as
             // the button under it does.
-            PeekKnob("arrow.up.left.and.arrow.down.right", help: "Open as a tab (⌘O or ⌘↩)") {
+            PeekKnob("arrow.up.left.and.arrow.down.right", help: AppLocalization.text("Open as a tab (⌘O or ⌘↩)")) {
                 browser.keepPeek(beside: NSEvent.modifierFlags.contains(.option))
             }
             if browser.prefs.splitView {
-                PeekKnob("rectangle.split.2x1", help: "Keep beside this page (⌥⌘↩)") { browser.keepPeek(beside: true) }
+                PeekKnob("rectangle.split.2x1", help: AppLocalization.text("Keep beside this page (⌥⌘↩)")) { browser.keepPeek(beside: true) }
             }
             if browser.prefs.peekMissionControl {
-                PeekKnob("rectangle.3.group", help: "Every peek (Mission Control)") { browser.openPeekMission() }
+                PeekKnob("rectangle.3.group", help: AppLocalization.text("Every peek (Mission Control)")) { browser.openPeekMission() }
             }
         }
     }

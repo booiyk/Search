@@ -50,10 +50,10 @@ enum DNSRetryPolicy {
         }
     }
 
-    static let lost = "The connection was lost."
-    static let lostTrying = "The connection was lost. Trying again…"
-    static let offline = "No connection."
-    static let offlineWaiting = "No connection. Waiting for it to come back…"
+    static let lost = AppLocalization.text("The connection was lost.")
+    static let lostTrying = AppLocalization.text("The connection was lost. Trying again…")
+    static let offline = AppLocalization.text("No connection.")
+    static let offlineWaiting = AppLocalization.text("No connection. Waiting for it to come back…")
 
     /// The waits before each try, the first after one second.
     static let delays: [TimeInterval] = [1, 3, 8]

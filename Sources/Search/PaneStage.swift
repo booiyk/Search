@@ -1551,7 +1551,10 @@ extension PaneStage {
 
 /// A page's picture while it moves: a clip with the picture pinned to its
 /// top-left. Only the clip moves, nothing in it is redrawn.
-private final class MovingPicture: NSView {
+final class MovingPicture: NSView {
+    /// What it shows, for the tests.
+    var image: NSImage? { (subviews.first as? NSImageView)?.image }
+
     init(frame: NSRect, image: NSImage) {
         super.init(frame: frame)
         wantsLayer = true

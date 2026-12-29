@@ -28,7 +28,7 @@ struct ExtensionsPage: View {
             VStack(alignment: .leading, spacing: 18) {
                 if profiles.several {
                     Card {
-                        Line("Separate extensions by profile", scope) {
+                        Line(AppLocalization.text("Separate extensions by profile"), scope) {
                             Switch(on: $prefs.profileExtensions)
                         }
                     }
@@ -119,12 +119,12 @@ struct ExtensionsPage: View {
             let personal = profiles.profile(Profile.personalID).name
             if prefs.profileExtensions != Extensions.separate {
                 return prefs.profileExtensions
-                    ? "Restart Search to separate extensions. Existing ones stay in \(personal). Add extensions in each other profile."
-                    : "Restart Search to share \(personal)’s extensions again. Each profile keeps its own data."
+                    ? AppLocalization.format("Restart Search to separate extensions. Existing ones stay in %@. Add extensions in each other profile.", personal)
+                    : AppLocalization.format("Restart Search to share %@’s extensions again. Each profile keeps its own data.", personal)
             }
             return Extensions.separate
-                ? "Changes here apply only to \(profiles.profile(browser.profileID).name). Extensions may still use accounts from other apps on your Mac."
-                : "All profiles use the same extensions and their data. Changing this takes effect after restarting Search."
+                ? AppLocalization.format("Changes here apply only to %@. Extensions may still use accounts from other apps on your Mac.", profiles.profile(browser.profileID).name)
+                : AppLocalization.text("All profiles use the same extensions and their data. Changing this takes effect after restarting Search.")
         }
 
         private func add() {
@@ -189,12 +189,12 @@ struct ExtensionsPage: View {
         var body: some View {
             ForEach(found, id: \.id) { item in
                 Rule()
-                Line(item.name, "In \(item.app)") {
+                Line(item.name, AppLocalization.format("In %@", item.app)) {
                     if extensions.installed.contains(where: { $0.id == item.id }) {
                         Text("Added").font(.system(size: 12)).foregroundStyle(Palette.muted)
                     } else if let twin = SafariApps.twin(of: item.name, id: item.id, among: extensions.installed) {
                         // The same extension, added another way: adding it again ran it twice.
-                        Text(twin.fromStore ? "Added from the Chrome Web Store" : "Added already")
+                        Text(twin.fromStore ? AppLocalization.text("Added from the Chrome Web Store") : AppLocalization.text("Added already"))
                             .font(.system(size: 12)).foregroundStyle(Palette.muted)
                     } else {
                         Pill("Add") { SafariApps.add(item, to: extensions) }
@@ -219,7 +219,7 @@ struct ExtensionsPage: View {
             }
             if !candidates.isEmpty {
                 Card {
-                    Line("Add from \(name)", "Install a fresh copy here with its own permissions and data.") {
+                    Line(AppLocalization.format("Add from %@", name), AppLocalization.text("Install a fresh copy here with its own permissions and data.")) {
                         Menu("Choose…") {
                             ForEach(candidates) { item in
                                 Button(item.name) {
@@ -640,7 +640,7 @@ struct ExtensionImportProfile: View {
         let missing = !profiles.list.contains { $0.id == (choice ?? current) }
         if Extensions.separate && (profiles.several || missing) {
             Rule()
-            Line("Add extensions to", "Only extensions go to the selected Search profile.") {
+            Line(AppLocalization.text("Add extensions to"), AppLocalization.text("Only extensions go to the selected Search profile.")) {
                 Picker("Search profile", selection: Binding(
                     get: { choice ?? current },
                     set: { choice = $0 }

@@ -564,9 +564,9 @@ struct ProxySettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Line("Send everything through a proxy", draft.mode != .system ? note
+            Line(AppLocalization.text("Send everything through a proxy"), draft.mode != .system ? note
                  : proxy.names[BrowserProxy.owner(of: Browsers.front?.profileID ?? Profile.personalID)].map { "Off: \($0) sets the proxy for pages and extensions, as an extension can; Search's own requests, such as its updates and the Web Store, follow the Mac's settings. A video call goes around it: WebRTC sends its own traffic over UDP, so a call can still show a site your address. Turning one on here takes over from it." }
-                 ?? "Off: Search follows the Mac's own network settings.") {
+                 ?? AppLocalization.text("Off: Search follows the Mac's own network settings.")) {
                 Picker("Proxy", selection: $draft.mode) {
                     ForEach(ProxySettingsValue.Mode.allCases) { Text($0.title).tag($0) }
                 }

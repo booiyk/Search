@@ -299,9 +299,13 @@ final class TabGroupDragOutTests: XCTestCase {
         view.cacheDisplay(in: view.bounds, to: rep)
         let scale = CGFloat(rep.pixelsHigh) / view.bounds.height
         let x = Int(Double(rep.pixelsWide) * 0.8)
+        // Known by standing out from the column's ground, not by its colour:
+        // the mark wears the Mac's accent, which may be grey.
+        let ground = try XCTUnwrap(rep.colorAt(x: x, y: rep.pixelsHigh / 2)?.usingColorSpace(.sRGB))
         let y = try XCTUnwrap((0..<rep.pixelsHigh).first {
             guard let c = rep.colorAt(x: x, y: $0)?.usingColorSpace(.sRGB) else { return false }
-            return c.redComponent - max(c.greenComponent, c.blueComponent) > 0.5
+            return [c.redComponent - ground.redComponent, c.greenComponent - ground.greenComponent,
+                    c.blueComponent - ground.blueComponent].contains { abs($0) > 0.3 }
         })
         let below = CGFloat(y) / scale - Metrics.strip
         let contentHeight = GroupHeading.height + 2 * browser.prefs.sideRow

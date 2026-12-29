@@ -287,7 +287,7 @@ extension Browser {
         }
         if inARow > 3 {
             alert.showsSuppressionButton = true
-            alert.suppressionButton?.title = "Stop this page from asking"
+            alert.suppressionButton?.title = AppLocalization.text("Stop this page from asking")
         }
         let tab = (tabs + parkedTabs).first { $0.built === webView }?.id
         if let tab { askedOver[tab] = alert }

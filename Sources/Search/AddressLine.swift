@@ -235,9 +235,9 @@ struct AddressLine: View {
                 if !bare, AddressLine.addressParts(AddressLine.unmarked(shown)) != nil {
                     Whole(shown: shown)
                 } else {
-                    Text(address.isEmpty ? "Search or enter address" : shown)
+                    Text(address.isEmpty ? AppLocalization.text("Search or enter address") : shown)
                         .truncationMode(AddressLine.truncation(siteOnly: bare))
-                        .accessibilityLabel(Text(verbatim: address.isEmpty ? "Search or enter address" : AddressLine.unmarked(shown)))
+                        .accessibilityLabel(Text(verbatim: address.isEmpty ? AppLocalization.text("Search or enter address") : AddressLine.unmarked(shown)))
                 }
             }
                 .font(.system(size: bare ? 13 : 12, weight: bare ? .medium : .regular))
@@ -248,7 +248,7 @@ struct AddressLine: View {
                     if Store.testing {
                         Color.clear
                             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { label in
-                                let wants = NSAttributedString(string: address.isEmpty ? "Search or enter address" : shown,
+                                let wants = NSAttributedString(string: address.isEmpty ? AppLocalization.text("Search or enter address") : shown,
                                                                attributes: [.font: NSFont.systemFont(ofSize: bare ? 13 : 12, weight: bare ? .medium : .regular)]).size().width
                                 AddressLine.drawn = (label, wants)
                             }
@@ -281,7 +281,7 @@ struct AddressLine: View {
                     Spacer(minLength: 0)
                     if let trailing { trailing }
                     if hovered || copied {
-                        button(copied ? "checkmark" : "link", help: copied ? "Copied" : "Copy Address") { copyFromPill() }
+                        button(copied ? "checkmark" : "link", help: copied ? AppLocalization.text("Copied") : AppLocalization.text("Copy Address")) { copyFromPill() }
                             .transition(.opacity)
                     }
                     siteCard.opacity(hovered ? 1 : 0.5)
@@ -386,7 +386,7 @@ struct AddressLine: View {
 
         /// The site card's button (#1240).
         private var siteCard: some View {
-            button("slider.horizontal.3", help: "Site Settings") {
+            button("slider.horizontal.3", help: AppLocalization.text("Site Settings")) {
                 guard let under = line.view, let from = options.view else { return }
                 SiteCardPanel.toggle(for: tab, in: browser, under: under, button: from, trailing: cardAtEnd)
             }

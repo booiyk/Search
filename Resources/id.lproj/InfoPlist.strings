@@ -12,3 +12,5 @@
 "NSLocationWhenInUseUsageDescription" = "Situs web yang Anda kunjungi dapat meminta lokasi Anda. x akan meminta izin sesuai pengaturan privasi.";
 "NSDownloadsFolderUsageDescription" = "Berkas yang Anda unduh disimpan di folder Unduhan.";
 "NSContactsUsageDescription" = "x menggunakan informasi kartu kontak Anda untuk mengisi formulir setelah Anda memilihnya.";
+"NSSpeechRecognitionUsageDescription" = "Situs web yang Anda kunjungi dapat meminta untuk mengubah ucapan Anda menjadi teks, seperti pencarian suara Google. Pengenalan ucapan Apple mengubahnya menjadi teks, dan situs menerima teks itu.";
+"NSAppleEventsUsageDescription" = "x meminta izin mengendalikan Spotify agar lagu yang diputar dapat tampil di bagian bawah bilah samping, beserta tombol jeda dan putarnya.";

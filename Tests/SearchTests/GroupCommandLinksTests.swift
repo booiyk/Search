@@ -23,7 +23,6 @@ final class GroupCommandLinksTests: XCTestCase {
         Session.write(now: true, space: Space.firstID, Session.Shape(tabs: [], active: 0))
         let browser = Browser(record: WindowRecord(space: Space.firstID))
         browser.welcoming = false
-        browser.newsShowing = false
         defer {
             browser.closeAll()
             Session.write(now: true, space: browser.spaceID, Session.Shape(tabs: [], active: 0))

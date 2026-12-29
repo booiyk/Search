@@ -231,9 +231,9 @@ struct SettingsTransfer: Codable, Equatable {
     @MainActor
     func turnsOff(_ prefs: Preferences, filters: CustomFilters) -> [String] {
         var off: [String] = []
-        if prefs.shielded, blocksAdsAndTrackers == false { off.append("Block ads and trackers") }
-        if prefs.removesClickIDs, removesClickIDs == false { off.append("Remove click trackers from links") }
-        if prefs.sendsPrivacySignal, sendsPrivacySignal == false { off.append("Tell sites not to sell or share your data") }
+        if prefs.shielded, blocksAdsAndTrackers == false { off.append(AppLocalization.text("Block ads and trackers")) }
+        if prefs.removesClickIDs, removesClickIDs == false { off.append(AppLocalization.text("Remove click trackers from links")) }
+        if prefs.sendsPrivacySignal, sendsPrivacySignal == false { off.append(AppLocalization.text("Tell sites not to sell or share your data")) }
         if filters.enabled, usesCustomFilters == false { off.append("your custom filters") }
         return off
     }
@@ -270,12 +270,12 @@ struct SettingsTransfer: Codable, Equatable {
                                           _ value: T?, show: (T) -> String) {
             guard let value else { return }
             let old = prefs[keyPath: path]
-            if old != value { changes.append("\(name)   \(show(old)) → \(show(value))") }
+            if old != value { changes.append("\(AppLocalization.text(name))   \(show(old)) → \(show(value))") }
             actions.append { [prefs] in prefs[keyPath: path] = value }
         }
 
         fileprivate func set(_ name: String, _ path: ReferenceWritableKeyPath<Preferences, Bool>, _ value: Bool?) {
-            set(name, path, value) { $0 ? "On" : "Off" }
+            set(name, path, value) { $0 ? AppLocalization.text("On") : AppLocalization.text("Off") }
         }
 
         func apply(addSubscriptions: Bool = false) {
@@ -359,8 +359,8 @@ struct SettingsTransfer: Codable, Equatable {
 
         var errorDescription: String? {
             switch self {
-            case .size: return "The settings file is larger than 1 MB."
-            case .version: return "This settings file needs a newer version of Search."
+            case .size: return AppLocalization.text("The settings file is larger than 1 MB.")
+            case .version: return AppLocalization.text("This settings file needs a newer version of Search.")
             }
         }
     }
@@ -370,12 +370,12 @@ extension Browser {
     func importSettings() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.json]
-        panel.prompt = "Import"
-        panel.message = "Choose a Search Settings JSON file to review before importing."
+        panel.prompt = AppLocalization.text("Import")
+        panel.message = AppLocalization.text("Choose a Search Settings JSON file to review before importing.")
         let open: (NSApplication.ModalResponse) -> Void = { [weak self] result in
             guard result == .OK, let file = panel.url, let self else { return }
             if !self.takeSettingsFile(file) {
-                self.announce("Choose a Search settings file (.json) up to 1 MB.")
+                self.announce(AppLocalization.text("Choose a Search settings file (.json) up to 1 MB."))
             }
         }
         if let window { panel.beginSheetModal(for: window, completionHandler: open) } else { open(panel.runModal()) }
@@ -385,8 +385,8 @@ extension Browser {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
         panel.nameFieldStringValue = "Search Settings.json"
-        panel.message = "Save layout, tab, privacy and ad blocking choices. Custom rules and subscription addresses may contain private information."
-        let includeFilters = NSButton(checkboxWithTitle: "Include custom rules and subscription addresses", target: nil, action: nil)
+        panel.message = AppLocalization.text("Save layout, tab, privacy and ad blocking choices. Custom rules and subscription addresses may contain private information.")
+        let includeFilters = NSButton(checkboxWithTitle: AppLocalization.text("Include custom rules and subscription addresses"), target: nil, action: nil)
         includeFilters.sizeToFit()
         panel.accessoryView = includeFilters
         let save: (NSApplication.ModalResponse) -> Void = { [weak self] result in
@@ -394,9 +394,9 @@ extension Browser {
             do {
                 let settings = SettingsTransfer.capture(self.prefs, filters: .shared, includeFilters: includeFilters.state == .on)
                 try settings.write(to: file)
-                self.announce("Settings exported", file: file)
+                self.announce(AppLocalization.text("Settings exported"), file: file)
             } catch {
-                self.announce("Couldn't save settings: \(error.localizedDescription)")
+                self.announce(AppLocalization.format("Couldn't save settings: %@", error.localizedDescription))
             }
         }
         if let window { panel.beginSheetModal(for: window, completionHandler: save) } else { save(panel.runModal()) }
@@ -410,30 +410,30 @@ extension Browser {
             let subscriptions = transfer.newSubscriptions(excluding: filters.lists)
             let plan = transfer.plan(for: prefs, filters: filters)
             let alert = NSAlert()
-            alert.messageText = "Import Search settings?"
-            alert.informativeText = plan.changes.isEmpty ? "Your settings already match the supported choices in this file."
-                : "Review the changes before importing."
+            alert.messageText = AppLocalization.text("Import Search settings?")
+            alert.informativeText = plan.changes.isEmpty ? AppLocalization.text("Your settings already match the supported choices in this file.")
+                : AppLocalization.text("Review the changes before importing.")
             // Your own rules lost: said above the list, not somewhere in it.
             if transfer.replacesRules(filters.myFilters) {
-                alert.informativeText += " Custom rules from the file replace your current rules."
+                alert.informativeText += AppLocalization.text(" Custom rules from the file replace your current rules.")
             }
             let off = transfer.turnsOff(prefs, filters: filters)
             if !off.isEmpty {
-                alert.informativeText += " It turns off: \(off.joined(separator: ", "))."
+                alert.informativeText += AppLocalization.format(" It turns off: %@.", off.joined(separator: ", "))
             }
-            let addLists = NSButton(checkboxWithTitle: "Add filter subscriptions (\(subscriptions.count))", target: nil, action: nil)
+            let addLists = NSButton(checkboxWithTitle: AppLocalization.format("Add filter subscriptions (%@)", subscriptions.count), target: nil, action: nil)
             alert.accessoryView = SettingsTransfer.review(plan.changes, subscriptions: subscriptions.isEmpty ? nil : addLists)
             if !subscriptions.isEmpty {
-                alert.informativeText += " These subscriptions will download rules from their providers when custom filters are on."
+                alert.informativeText += AppLocalization.text(" These subscriptions will download rules from their providers when custom filters are on.")
             }
-            alert.addButton(withTitle: "Import")
-            alert.addButton(withTitle: "Cancel")
+            alert.addButton(withTitle: AppLocalization.text("Import"))
+            alert.addButton(withTitle: AppLocalization.text("Cancel"))
             if alert.runModal() == .alertFirstButtonReturn {
                 plan.apply(addSubscriptions: addLists.state == .on)
-                announce("Settings imported")
+                announce(AppLocalization.text("Settings imported"))
             }
         } catch {
-            announce("Couldn't import settings: \(error.localizedDescription)")
+            announce(AppLocalization.format("Couldn't import settings: %@", error.localizedDescription))
         }
         return true
     }

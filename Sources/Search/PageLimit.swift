@@ -36,9 +36,9 @@ enum PageLimit: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .off: return "Off"
-        case .quarter: return "A quarter of this Mac\u{2019}s memory"
-        case .half: return "Half of this Mac\u{2019}s memory"
+        case .off: return AppLocalization.text("Off")
+        case .quarter: return AppLocalization.text("A quarter of this Mac\u{2019}s memory")
+        case .half: return AppLocalization.text("Half of this Mac\u{2019}s memory")
         }
     }
 

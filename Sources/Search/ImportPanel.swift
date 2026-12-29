@@ -95,7 +95,7 @@ struct ImportPanel: View {
             }
 
             Card {
-                Line("Search settings", "Save or restore layout, tab, privacy and ad blocking choices") {
+                Line(AppLocalization.text("Search settings"), AppLocalization.text("Save or restore layout, tab, privacy and ad blocking choices")) {
                     HStack(spacing: 8) {
                         Pill("Export…") { browser.exportSettings() }
                         Pill("Import…") { browser.importSettings() }
@@ -432,7 +432,7 @@ struct ImportPanel: View {
                Extensions.separate || !extensions.isEmpty {
                 Rule()
                 Line(AppLocalization.text("Extensions"), extensions.isEmpty
-                     ? "No new extensions for this profile."
+                     ? AppLocalization.text("No new extensions for this profile.")
                      : AppLocalization.format("%@ found — installed fresh from the Chrome Web Store, you say yes to each one", extensions.count)) {
                     Switch(on: $wantsExtensions)
                 }
@@ -462,7 +462,7 @@ struct ImportPanel: View {
         var parts: [String] = []
         if let choices = profiles[source.id], choices.count > 1 { parts.append(AppLocalization.format("%@ profiles", choices.count)) }
         // What it has; a kind it has none of isn't worth a word.
-        if preview.hasEncryptedBookmarks { parts.append("Bookmarks") }
+        if preview.hasEncryptedBookmarks { parts.append(AppLocalization.text("Bookmarks")) }
         else if preview.bookmarks > 0 { parts.append(count(preview.bookmarks, "bookmark")) }
         for (n, one) in [(preview.places, "place"), (preview.passwords, "password")] where n > 0 {
             parts.append(count(n, one))

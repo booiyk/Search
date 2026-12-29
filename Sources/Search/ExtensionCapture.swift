@@ -401,7 +401,7 @@ final class ExtensionCapture: NSObject, WKScriptMessageHandlerWithReply, Observa
             let before = by[entry.id]
             let site = entry.extensionID == nil
             by[entry.id] = Recording(
-                id: entry.id, name: site ? (web.url.map(SiteCard.site) ?? "A page") : Browser.extensionName(String(entry.id.split(separator: ":").last ?? "")),
+                id: entry.id, name: site ? (web.url.map(SiteCard.site) ?? AppLocalization.text("A page")) : Browser.extensionName(String(entry.id.split(separator: ":").last ?? "")),
                 site: site,
                 screen: (before?.screen ?? false) || ExtensionCapture.screen(web),
                 camera: (before?.camera ?? false) || web.cameraCaptureState != .none,

@@ -612,17 +612,17 @@ final class LittleWindow: NSObject, NSWindowDelegate {
         case "edit.copyCleanLink":
             guard let url = tab.address else { return NSSound.beep() }
             CleanLink.copy(url)
-            note.say("Clean link copied")
+            note.say(AppLocalization.text("Clean link copied"))
         case "tabs.pasteAndGo":
             pasteAndGo()
         case "tabs.mute":
             // An empty handler, not nil: see Tab.discard (#1031).
             tab.web.pauseAllMediaPlayback {}
             Store.interacted(with: tab.web)
-            note.say("Paused")
+            note.say(AppLocalization.text("Paused"))
         case "view.reader":
             tab.toggleReader { [weak self] worked in
-                if !worked { self?.note.say("Nothing to read on this page") }
+                if !worked { self?.note.say(AppLocalization.text("Nothing to read on this page")) }
             }
         case "view.dusk":
             guard let browser, browser.canDusk(tab) else { return NSSound.beep() }
@@ -1148,7 +1148,7 @@ struct OpenInPill: View {
                 .buttonStyle(.plain)
                 .onHover { hovering = $0 ? .more : (hovering == .more ? nil : hovering) }
                 .help(LittleSpaces.shortcutAvailable
-                      ? "Open in Another Space   \(LittleSpaces.shortcut.display)" : "Open in Another Space")
+                      ? "Open in Another Space   \(LittleSpaces.shortcut.display)" : AppLocalization.text("Open in Another Space"))
             }
             .fixedSize()
             .modifier(LittleGlass.Capsuled())

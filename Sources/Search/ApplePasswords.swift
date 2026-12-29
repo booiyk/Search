@@ -653,12 +653,12 @@ final class ApplePasswords: ObservableObject {
                    wanted: @MainActor () -> Bool = { true }) async throws -> SaveResult {
         guard let url = URL(string: origin), Self.saveOrigin(for: url) == origin,
               let host = url.host(), !user.isEmpty, !password.isEmpty
-        else { throw Unavailable(errorDescription: "Saving to Apple Passwords needs a username and an HTTPS site") }
+        else { throw Unavailable(errorDescription: AppLocalization.text("Saving to Apple Passwords needs a username and an HTTPS site")) }
         let pairing = dropped
         do {
             return try await exclusive {
                 guard state == .paired, pairing == dropped, let client, let key else {
-                    throw Unavailable(errorDescription: "Connect Apple Passwords in Settings › Passwords and try again")
+                    throw Unavailable(errorDescription: AppLocalization.text("Connect Apple Passwords in Settings › Passwords and try again"))
                 }
                 guard wanted() else { throw CancellationError() }
                 let number = number(of: tab)
@@ -918,8 +918,8 @@ final class ApplePasswords: ObservableObject {
         case ApplePasswordsError.timedOut: return AppLocalization.text("Apple's Passwords helper didn't answer")
         case ApplePasswordsError.gone: return AppLocalization.text("Apple's Passwords helper wouldn't run for this copy of Search")
         case ApplePasswordsError.notTheHelper: return AppLocalization.text("The pairing couldn't be checked. Connect again.")
-        case ApplePasswordsError.neverSave: return "Apple Passwords is set to never save for this site"
-        case ApplePasswordsError.status(5): return "Apple Passwords declined the save"
+        case ApplePasswordsError.neverSave: return AppLocalization.text("Apple Passwords is set to never save for this site")
+        case ApplePasswordsError.status(5): return AppLocalization.text("Apple Passwords declined the save")
         case ApplePasswordsError.badHello, ApplePasswordsError.malformed:
             return AppLocalization.text("Apple's Passwords helper answered in a way Search doesn't know")
         default: return AppLocalization.text("Apple Passwords isn't available on this Mac")

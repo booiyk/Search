@@ -171,7 +171,7 @@ extension Browser {
         Store.settings.set(true, forKey: "fold.told")
         let way = ShortcutStore.shared.key(for: "view.fold")?.display
             ?? "View › " + Browser.foldTitle(sidebar: prefs.sidebar, folded: true, shrinks: false, icons: false)
-        announce((prefs.sidebar ? "Sidebar" : "Tab bar") + " hidden. \(way) brings it back", seconds: 4)
+        announce((prefs.sidebar ? AppLocalization.text("Sidebar") : "Tab bar") + " hidden. \(way) brings it back", seconds: 4)
     }
 
     /// The layout already on, picked again in Settings › Appearance › Tabs:

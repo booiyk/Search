@@ -245,6 +245,9 @@ struct Command: Identifiable {
         Command("file.newWindow", "New Window", .file, KeyCombo("n")) { _ in Browsers.newWindow() },
         Command("file.newTab", "New Tab", .file, KeyCombo("t")) { $0.launch() },
         Command("file.newPrivateTab", "New Private Tab", .file, KeyCombo("n", shift: true)) { $0.newShyTab() },
+        // Both in the Window menu; no key until you give one.
+        Command("file.newTerminal", "New Terminal", .file, nil) { $0.newTerminalTab() },
+        Command("file.openCanvas", "Open Canvas", .file, nil) { $0.openCanvasFromMenu() },
         Command("file.reopen", "Reopen Closed Tab", .file, KeyCombo("t", shift: true)) { $0.reopen() },
         Command("file.openAddress", "Open Address…", .file, KeyCombo("l")) { $0.edit() },
         Command("file.openFile", "Open File…", .file, KeyCombo("o")) { $0.openFile() },

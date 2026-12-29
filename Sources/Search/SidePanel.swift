@@ -230,7 +230,7 @@ extension Browser {
     func keepInPanel() {
         guard canKeepInPanel, let tab = active, let url = tab.address else { return }
         prefs.panelOwnSites = PanelSites.keeping(url, title: tab.title, in: prefs.panelOwnSites)
-        announce("In View › Side Panel")
+        announce(AppLocalization.text("In View › Side Panel"))
     }
 
     /// Yours, of the site in the panel now: what Remove offers to take out.
@@ -1359,17 +1359,17 @@ struct SidePanelToolbar: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            door("chevron.left", help: "Back", on: nav.back) { nav.web?.goBack() }
-            door("chevron.right", help: "Forward", on: nav.forward) { nav.web?.goForward() }
-            door(nav.loading ? "xmark" : "arrow.clockwise", help: nav.loading ? "Stop" : "Reload", on: nav.web != nil) {
+            door("chevron.left", help: AppLocalization.text("Back"), on: nav.back) { nav.web?.goBack() }
+            door("chevron.right", help: AppLocalization.text("Forward"), on: nav.forward) { nav.web?.goForward() }
+            door(nav.loading ? "xmark" : "arrow.clockwise", help: nav.loading ? AppLocalization.text("Stop") : AppLocalization.text("Reload"), on: nav.web != nil) {
                 if nav.loading { nav.web?.stopLoading() } else { nav.web?.reload() }
             }
             where_
                 .padding(.horizontal, 4)
             if isSite {
-                Door(icon: "arrow.up.forward.square", help: "Open in a Tab") { browser.sitePanelToTab() }
+                Door(icon: "arrow.up.forward.square", help: AppLocalization.text("Open in a Tab")) { browser.sitePanelToTab() }
             }
-            Door(icon: "xmark", help: "Close") { browser.closeSidePanel() }
+            Door(icon: "xmark", help: AppLocalization.text("Close")) { browser.closeSidePanel() }
         }
         .padding(.horizontal, 8)
         .frame(height: height)
@@ -1415,7 +1415,7 @@ struct SidePanelToolbar: View {
                 // end: a long host keeps the part that says whose it is in
                 // sight, so paypal.com.evil.example never reads as paypal.com.
                 if !typing {
-                    Text(shown.isEmpty ? "Address" : shown)
+                    Text(shown.isEmpty ? AppLocalization.text("Address") : shown)
                         .foregroundStyle(shown.isEmpty ? Color.secondary : Palette.ink)
                         .lineLimit(1)
                         .truncationMode(SidePanelToolbar.restTruncation)

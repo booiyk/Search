@@ -1191,6 +1191,29 @@ struct SettingsPanel: View {
     @ViewBuilder
     private func browsingControl(_ id: String) -> some View {
         switch id {
+        case "terminal.font":
+            Picker("", selection: $prefs.terminalFont) {
+                Text(AppLocalization.text("System")).tag("")
+                // One chosen before and gone from the Mac still shows.
+                if !prefs.terminalFont.isEmpty, !TerminalStyle.families.contains(prefs.terminalFont) {
+                    Text(verbatim: prefs.terminalFont).tag(prefs.terminalFont)
+                }
+                ForEach(TerminalStyle.families, id: \.self) { Text(verbatim: $0).tag($0) }
+            }
+            .labelsHidden()
+            .fixedSize()
+        case "terminal.size":
+            Stepper(value: $prefs.terminalSize, in: TerminalStyle.sizes, step: 1) {
+                Text(verbatim: "\(Int(prefs.terminalSize)) pt").font(.system(size: 12)).monospacedDigit()
+            }
+            .fixedSize()
+        case "terminal.theme":
+            Segmented(options: TerminalTheme.allCases.map { ($0, $0.title) }, selection: $prefs.terminalTheme)
+        case "terminal.agent":
+            TextField("", text: $prefs.canvasCommand, prompt: Text(verbatim: "gemini"))
+                .textFieldStyle(.roundedBorder)
+                .font(.system(size: 12, design: .monospaced))
+                .frame(width: 180)
         case "search.engine":
             Picker("", selection: $prefs.engine) {
                 ForEach(Engine.allCases) { engine in
@@ -1721,7 +1744,7 @@ struct SettingsPanel: View {
             return AppLocalization.format("%@ does the saving; it asked x not to offer", name)
         }
         if prefs.applePasswords, prefs.savesToApplePasswords {
-            return "Save or update in Apple Passwords after you confirm"
+            return AppLocalization.text("Save or update in Apple Passwords after you confirm")
         }
         return "Asked once per site, never again for a site you refuse"
     }

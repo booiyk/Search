@@ -33,7 +33,6 @@ final class PickedSiteTests: XCTestCase {
         set(\.keywords, [Keyword(keyword: "zq", template: "http://127.0.0.1:9/shortcut?q=%s")])
         browser = Browser(record: WindowRecord())
         browser.welcoming = false
-        browser.newsShowing = false
         tab = try XCTUnwrap(browser.tabs.first)
         tab.restore(url: page, title: "Page")
         browser.select(tab)

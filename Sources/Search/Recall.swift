@@ -382,7 +382,7 @@ struct HistoryPanel: View {
                 .onTapGesture { togglePick() }
                 .padding(-8)
                 .accessibilityElement()
-                .accessibilityLabel(picked ? "Deselect" : "Select")
+                .accessibilityLabel(picked ? AppLocalization.text("Deselect") : AppLocalization.text("Select"))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { togglePick() }
                 HStack(spacing: 12) {
@@ -399,7 +399,7 @@ struct HistoryPanel: View {
                     }
                     Spacer(minLength: 8)
                     if hovering {
-                        Quick("Remove", tint: .red.opacity(0.75), act: forget)
+                        Quick(AppLocalization.text("Remove"), tint: .red.opacity(0.75), act: forget)
                     } else {
                         Text(When.clock(trace.last))
                             .font(.system(size: 11.5))
@@ -823,12 +823,12 @@ struct DownloadsPanel: View {
                     // Three words leave the name no room in the narrow list.
                     if prefs.downloadIcons || compact {
                         HStack(spacing: 2) {
-                            if keep.stillThere { QuickIcon("arrow.up.forward.app", "Open", act: open) }
+                            if keep.stillThere { QuickIcon("arrow.up.forward.app", AppLocalization.text("Open"), act: open) }
                             if keep.stillThere { QuickIcon("folder", "Show in Finder", act: reveal) }
                             QuickIcon("xmark", "Remove", tint: .red, act: forget)
                         }
                     } else {
-                        if keep.stillThere { Quick("Open", act: open) }
+                        if keep.stillThere { Quick(AppLocalization.text("Open"), act: open) }
                         if keep.stillThere { Quick("Show in Finder", act: reveal) }
                         Quick("Remove", tint: .red.opacity(0.75), act: forget)
                     }

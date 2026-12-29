@@ -162,15 +162,15 @@ struct PasswordOffer: View {
         let place: String
         if case let .apple(origin, _) = offer.destination {
             if offer.needsUsername {
-                place = "Enter the username for \(origin)"
+                place = AppLocalization.format("Enter the username for %@", origin)
             } else if !offer.accounts.isEmpty {
-                place = "Which account changed its password on \(origin)?"
+                place = AppLocalization.format("Which account changed its password on %@?", origin)
             } else if offer.changed {
-                place = "Update the password for \(login.user) on \(origin) in Apple Passwords?"
+                place = AppLocalization.format("Update the password for %@ on %@ in Apple Passwords?", login.user, origin)
             } else {
                 place = apple.state == .paired
-                    ? "Save the password for \(login.user) on \(origin) to Apple Passwords?"
-                    : "Connect Apple Passwords to save for \(origin)."
+                    ? AppLocalization.format("Save the password for %@ on %@ to Apple Passwords?", login.user, origin)
+                    : AppLocalization.format("Connect Apple Passwords to save for %@.", origin)
             }
         } else {
             place = offer.changed
@@ -196,14 +196,14 @@ struct PasswordOffer: View {
                 Button("Continue") { browser.identifyAppleAccount(username, for: offer) }
                     .disabled(missingUsername)
             } else if apple.state == .paired {
-                Button(offer.changed ? "Update in Apple Passwords" : "Save to Apple Passwords") { browser.keepOffer(offer) }
+                Button(offer.changed ? AppLocalization.text("Update in Apple Passwords") : AppLocalization.text("Save to Apple Passwords")) { browser.keepOffer(offer) }
             } else {
                 Button("Open Passwords Settings…") {
                     browser.show(InternalPage(.settings, SettingsPanel.Page.passwords.rawValue))
                 }
             }
         } else {
-            Button(offer.changed ? "Update" : "Save") { browser.keepOffer(offer) }
+            Button(offer.changed ? AppLocalization.text("Update") : AppLocalization.text("Save")) { browser.keepOffer(offer) }
         }
     }
 

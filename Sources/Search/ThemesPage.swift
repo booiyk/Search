@@ -308,7 +308,7 @@ struct ThemesPage: View {
                 Text("L").tag(FieldSize.large).accessibilityLabel("Large")
             }
             .help("The field's size")
-            ThemeSlider(title: "Field transparency", value: prefs.homeTuning.fieldClarity * 100, range: 0...100,
+            ThemeSlider(title: AppLocalization.text("Field transparency"), value: prefs.homeTuning.fieldClarity * 100, range: 0...100,
                         unit: "%", showsTitle: false) {
                 prefs.homeTuning.fieldClarity = $0 / 100
             }

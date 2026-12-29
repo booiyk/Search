@@ -239,16 +239,16 @@ struct DevBar: View {
                     .frame(width: 1, height: 16)
                     .padding(.horizontal, 4)
                 tool(.inspector, symbol: "hammer", activeSymbol: "hammer.fill",
-                     title: inspectorOpen ? "Close Web Inspector" : AppLocalization.text("Web Inspector"),
-                     detail: inspectorOpen ? "Put the inspector away"
-                                           : "Inspect elements, styles and scripts",
+                     title: inspectorOpen ? AppLocalization.text("Close Web Inspector") : AppLocalization.text("Web Inspector"),
+                     detail: inspectorOpen ? AppLocalization.text("Put the inspector away")
+                                           : AppLocalization.text("Inspect elements, styles and scripts"),
                      keys: "view.inspector", on: inspectorOpen) {
                     inspectorOpen.toggle()
                     inspectorHoldUntil = Date().addingTimeInterval(0.8)
                     browser.toggleInspector()
                 }
                 tool(.reload, symbol: "arrow.clockwise", title: AppLocalization.text("Reload Ignoring Cache"),
-                     detail: "Load once fresh from the server", keys: "view.reloadOrigin",
+                     detail: AppLocalization.text("Load once fresh from the server"), keys: "view.reloadOrigin",
                      spinCount: spin?.count ?? 0,
                      spinAt: spin?.at ?? .distantPast) {
                     mode.spinReload(tab.id)
@@ -257,14 +257,14 @@ struct DevBar: View {
                 tool(.cache,
                      symbol: "externaldrive.badge.xmark",
                      activeSymbol: "externaldrive.fill.badge.xmark",
-                     title: noCache ? "Cache Off for This Site" : "Keep Cache Off",
-                     detail: noCache ? "Reloads skip the cache — turn it back on"
-                                     : "Skip the cache for this site's reloads",
+                     title: noCache ? AppLocalization.text("Cache Off for This Site") : AppLocalization.text("Keep Cache Off"),
+                     detail: noCache ? AppLocalization.text("Reloads skip the cache — turn it back on")
+                                     : AppLocalization.text("Skip the cache for this site's reloads"),
                      on: noCache) {
                     mode.setSkipsCache(!noCache, for: url)
                 }
-                tool(.close, symbol: "xmark", title: "Turn Off Developer Mode",
-                     detail: "Hide this bar for this site", keys: "view.developerMode",
+                tool(.close, symbol: "xmark", title: AppLocalization.text("Turn Off Developer Mode"),
+                     detail: AppLocalization.text("Hide this bar for this site"), keys: "view.developerMode",
                      danger: true) {
                     mode.set(false, for: url, shy: tab.shy)
                 }
@@ -361,16 +361,16 @@ struct DevBar: View {
             .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(DevPress(scale: 0.985))
-        .accessibilityLabel(copied ? "Copied" : "Copy address")
-        .accessibilityHint(copied ? "The full address is on the clipboard"
-                                  : "Copy the full address to the clipboard")
+        .accessibilityLabel(copied ? AppLocalization.text("Copied") : AppLocalization.text("Copy address"))
+        .accessibilityHint(copied ? AppLocalization.text("The full address is on the clipboard")
+                                  : AppLocalization.text("Copy the full address to the clipboard"))
         .onHover { inside in hover(.copy, inside) }
         .overlay(alignment: .topTrailing) {
             if tipShown && hot {
                 DevTipAnchor {
-                    DevTip(title: copied ? "Copied" : "Copy Address",
-                           detail: copied ? "The full address is on the clipboard"
-                                          : "Copy the full address to the clipboard")
+                    DevTip(title: copied ? AppLocalization.text("Copied") : AppLocalization.text("Copy Address"),
+                           detail: copied ? AppLocalization.text("The full address is on the clipboard")
+                                          : AppLocalization.text("Copy the full address to the clipboard"))
                 }
                 .transition(.devTip)
             }

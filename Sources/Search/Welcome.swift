@@ -182,7 +182,7 @@ struct WelcomePanel: View {
                     // a tick once it has.
                     VStack(alignment: .leading, spacing: 12) {
                         if importsPasswords {
-                            kind(.passwords, "Passwords", "macOS will ask once for that browser's keychain key", on: $wantsPasswords)
+                            kind(.passwords, AppLocalization.text("Passwords"), "macOS will ask once for that browser's keychain key", on: $wantsPasswords)
                             Rule(inset: 0)
                         }
                         kind(.bookmarks, AppLocalization.text("Bookmarks"), AppLocalization.text("Folders and all, behind the bookmark button"), on: $wantsBookmarks)
