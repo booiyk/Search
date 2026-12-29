@@ -22,6 +22,8 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
     private var agentEvents: TerminalOscObservation?
     private var tmuxEvents: TmuxTurnObserver?
     private var released = false
+    /// What the view wears now (TerminalStyle.swift); nil as SwiftTerm made it.
+    var style: TerminalStyle?
     private static let live = NSHashTable<TerminalSession>.weakObjects()
 
     nonisolated static let tmuxPath: String? = [
@@ -262,6 +264,7 @@ struct TerminalTabView: NSViewRepresentable {
     let session: TerminalSession
     @ObservedObject var browser: Browser
     let tab: Tab.ID
+    var style = TerminalStyle()
 
     private var wantsFocus: Bool {
         browser.activeID == tab && !browser.fieldShowing && browser.editingTab == nil
@@ -271,10 +274,12 @@ struct TerminalTabView: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> LocalProcessTerminalView {
-        session.view
+        session.wear(style)
+        return session.view
     }
 
     func updateNSView(_ view: LocalProcessTerminalView, context: Context) {
+        session.wear(style)
         let coordinator = context.coordinator
         let wanted = wantsFocus
         let requested = wanted && !coordinator.wanted

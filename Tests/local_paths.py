@@ -7,6 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 from urllib.parse import unquote, urlparse
+import unicodedata
 
 import split_view as sv
 
@@ -23,7 +24,8 @@ def main():
         # often is, never finishes loading, which isn't what is tested here.
         with tempfile.TemporaryDirectory(dir=Path.home() / "Library" / "Caches") as directory:
             folder = Path(directory)
-            file = folder / "résumé #1? 100%.html"
+            # Spelled as the file system hands it back (é in two pieces).
+            file = folder / unicodedata.normalize("NFD", "résumé #1? 100%.html")
             file.write_text('<!doctype html><link rel="stylesheet" href="style.css"><p>Local fixture</p><a href="next.html">Next</a>')
             (folder / "next.html").write_text('<!doctype html><p>Next local page</p>')
             (folder / "style.css").write_text("body { color: rgb(12, 34, 56); }")

@@ -132,6 +132,13 @@ final class TmuxTurnObserver: Sendable {
     init(tmux: String, server: String, name: String,
          receive: @escaping @MainActor (TmuxTurnObserver, Int, Int, String) -> Void) {
         let process = Process(), output = Pipe()
+        // The terminal beside this one is forked with every descriptor left
+        // open, and the first starts the tmux server itself: with the write
+        // end in that server, closing ours never ended this client, and the
+        // session it was attached to outlived its tab for good.
+        for end in [input, output].flatMap({ [$0.fileHandleForReading, $0.fileHandleForWriting] }) {
+            _ = fcntl(end.fileDescriptor, F_SETFD, FD_CLOEXEC)
+        }
         process.executableURL = URL(fileURLWithPath: tmux)
         // A read-only client can also block unrelated tmux send-keys calls.
         // The private input pipe stays empty until it closes on detach.

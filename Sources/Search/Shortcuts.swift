@@ -245,6 +245,9 @@ struct Command: Identifiable {
         Command("file.newWindow", "New Window", .file, KeyCombo("n")) { _ in Browsers.newWindow() },
         Command("file.newTab", "New Tab", .file, KeyCombo("t")) { $0.launch() },
         Command("file.newPrivateTab", "New Private Tab", .file, KeyCombo("n", shift: true)) { $0.newShyTab() },
+        // Both in the Window menu; no key until you give one.
+        Command("file.newTerminal", "New Terminal", .file, nil) { $0.newTerminalTab() },
+        Command("file.openCanvas", "Open Canvas", .file, nil) { $0.openCanvasFromMenu() },
         Command("file.reopen", "Reopen Closed Tab", .file, KeyCombo("t", shift: true)) { $0.reopen() },
         Command("file.openAddress", "Open Address…", .file, KeyCombo("l")) { $0.edit() },
         Command("file.openFile", "Open File…", .file, KeyCombo("o")) { $0.openFile() },
@@ -275,7 +278,11 @@ struct Command: Identifiable {
         Command("view.fold", "Hide Sidebar or Tab Bar", .view, KeyCombo("s")) { $0.toggleFold() },
         // As Arc's View › Show Toolbar: the address row above the page, on or off.
         Command("view.toolbar", "Show Toolbar", .view, nil) { $0.prefs.toggleToolbar() },
+        // Settings › Appearance's Light or Dark, whichever isn't on screen (#2758).
+        Command("view.look", "Toggle Dark Mode", .view, nil) { $0.prefs.toggleLook() },
         Command(Command.floatingSidebar, "Toggle Floating Sidebar", .view, nil) { $0.toggleFloatingSidebar() },
+        // The puzzle button's list, as Arc's ⌘E. No key until you give one.
+        Command(Command.extensions, "Extensions", .view, nil) { $0.toggleExtensionsMenu() },
         // Every tab group of the space at once, as Arc's folders (⌥⌘[ and ⌥⌘],
         // beside ⌘[ and ⌘], which go back and forward).
         Command("view.foldGroups", "Fold All Groups", .view, KeyCombo("[", option: true)) { $0.foldAllGroups(true) },
@@ -314,6 +321,10 @@ struct Command: Identifiable {
 
         Command("tabs.back", "Back", .tabs, KeyCombo("[")) { $0.back() },
         Command("tabs.forward", "Forward", .tabs, KeyCombo("]")) { $0.forward() },
+        // No key until you give one (#2369): the list a held Back or Forward
+        // shows, for whoever works from the keyboard or hides those buttons.
+        Command("tabs.backHistory", "Show Back History", .tabs, nil) { Rewind.show($0, back: true) },
+        Command("tabs.forwardHistory", "Show Forward History", .tabs, nil) { Rewind.show($0, back: false) },
         Command("tabs.next", "Next Tab", .tabs, KeyCombo("]", shift: true)) { $0.step(1) },
         // ⌃Tab's switcher, most recently used first, on a key of your own
         // (Arc lets you move it). Held, its ⌃, ⌥ or ⌘ keeps the switcher up;
@@ -375,6 +386,11 @@ struct Command: Identifiable {
         Command("tabs.pinRow", "Pin Tab as Row", .tabs, nil) { browser in
             guard let tab = browser.active else { return }
             if tab.pin != nil { browser.unpin(tab) } else if tab.isWeb { browser.pin(tab, listed: browser.prefs.showsPinRows) }
+        },
+        // No key until you give one (#2832), as Pin Tab: the row's Back to
+        // Pinned Page, for the pin on screen, square or row.
+        Command("tabs.pinHome", "Back to Pinned Page", .tabs, nil) { browser in
+            if let tab = browser.active, tab.awayFromPin { browser.goHome(tab) }
         },
         Command("tabs.rename", "Rename Tab", .tabs, nil) { browser in
             if let tab = browser.active { browser.beginTabRename(tab) }
@@ -556,9 +572,9 @@ final class ShortcutStore: ObservableObject {
     }
     var anyChanged: Bool { !changed.isEmpty }
 
-    /// Changed commands, and Space keys which have no menu to handle their defaults.
+    /// Changed commands, and those with no menu key to handle their defaults.
     func customCommand(on combo: KeyCombo) -> Command? {
-        Command.all.first { (changed[$0.id] != nil || $0.section == .spaces) && key(for: $0.id) == combo }
+        Command.all.first { (changed[$0.id] != nil || $0.section == .spaces || $0.id == Command.withoutMenuKey) && key(for: $0.id) == combo }
     }
 
     /// A key an extension may not have: one of the Mac's, or one of
@@ -663,8 +679,8 @@ extension ShortcutStore {
 
     /// The commands of every extension loaded, with a name to show.
     func extensionCommands() -> [ExtensionCommand] {
-        let names = Dictionary(Extensions.shared.installed.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
-        return Extensions.shared.contexts.sorted { $0.key < $1.key }.flatMap { ext, context in
+        let names = Dictionary(Extensions.front.installed.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
+        return Extensions.front.contexts.sorted { $0.key < $1.key }.flatMap { ext, context in
             context.commands.map {
                 ExtensionCommand(id: "ext:\(ext):\($0.id)", extensionName: names[ext] ?? ext, command: $0)
             }
@@ -783,6 +799,10 @@ extension Command {
     static let recentTabs = "tabs.recent"
     static let downloadsPanel = "history.toggleDownloadsPanel"
     static let floatingSidebar = "view.floatingSidebar"
+    /// Its menu item wears no key: AppKit answers a plain ⌘↩ with an item on
+    /// ⇧⌘↩, and the page behind never saw it. The key monitor runs it.
+    static let withoutMenuKey = "view.sendToTerminal"
+    static let extensions = "view.extensions"
 
     /// Split View's commands: with it off, not listed, and their keys go on
     /// to the page.

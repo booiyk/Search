@@ -74,13 +74,14 @@ def main():
         squares = [p for p in pins() if not p.get("listed")]
         t.ok("the favourite is a square", [p["home"] for p in squares] == ["https://example.com/"], squares)
         t.ok("the page Arc kept loose is a row",
-             [p["home"] for p in rows] == ["https://www.iana.org/"], rows)
+             [p["home"] for p in rows if not p.get("folder")] == ["https://www.iana.org/"], rows)
 
+        # Arc's folder is a pinned folder since #2531, not a tab group.
         shape = session()
-        groups = {g["id"]: g["name"] for g in (shape.get("groups") or [])}
-        filed = [t_["url"] for t_ in shape["tabs"] if groups.get(t_.get("groupID")) == "SRE"]
-        t.ok("the two it filed are tabs in a group of that name",
-             sorted(filed) == ["https://www.ietf.org/", "https://www.rfc-editor.org/"], filed)
+        filed = [p for p in rows if p.get("folder")]
+        t.ok("the two it filed are rows in one folder",
+             sorted(p["home"] for p in filed) == ["https://www.ietf.org/", "https://www.rfc-editor.org/"]
+             and len({p["folder"] for p in filed}) == 1, filed)
         t.ok("and the row is not a tab of its own",
              all("iana.org" not in t_["url"] or t_.get("pin") for t_ in shape["tabs"]),
              [t_["url"] for t_ in shape["tabs"]])

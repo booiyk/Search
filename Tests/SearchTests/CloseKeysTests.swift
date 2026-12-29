@@ -72,6 +72,64 @@ final class CloseKeysTests: XCTestCase {
         XCTAssertFalse(browser.closesWindow(withPage: only))
     }
 
+    /// A space's empty tab, the window's only tab, stays when closed while
+    /// the window shows other spaces: ⌘W there closed the window and every
+    /// other space with it (#2470). One space, or spaces off: as before.
+    func testASpacesLastEmptyTabStaysWhileOtherSpacesShow() {
+        let oldUses = browser.prefs.usesSpaces
+        let oldSpaces = browser.spaces
+        defer {
+            browser.prefs.usesSpaces = oldUses
+            browser.spaces = oldSpaces
+        }
+        let first = browser.spaceID
+        browser.prefs.usesSpaces = false
+        browser.spaces = [Space(id: first, name: "First", colour: 1)]
+        XCTAssertFalse(browser.keepsEmptyTab)
+
+        browser.prefs.usesSpaces = true
+        XCTAssertFalse(browser.keepsEmptyTab, "one space: the window goes as before")
+
+        browser.spaces.append(Space(id: UUID(), name: "Second", colour: 2))
+        XCTAssertTrue(browser.keepsEmptyTab)
+
+        browser.prefs.usesSpaces = false
+        XCTAssertFalse(browser.keepsEmptyTab, "spaces off: as before")
+        browser.prefs.keepWindowAfterLast = true
+        XCTAssertTrue(browser.keepsEmptyTab)
+    }
+
+    /// With Close the window with its last page, the new tab the last page
+    /// leaves beside pins closes the window at the next ⌘W, other spaces or
+    /// not: it stayed, and ⌘W did nothing more (reported by email).
+    func testTheNewTabLeftBesidePinsClosesTheWindowWithTheLastPageSetting() {
+        let oldUses = browser.prefs.usesSpaces
+        let oldSpaces = browser.spaces
+        let oldAfterLast = browser.prefs.newTabAfterLast
+        defer {
+            browser.prefs.usesSpaces = oldUses
+            browser.spaces = oldSpaces
+            browser.prefs.newTabAfterLast = oldAfterLast
+        }
+        browser.prefs.usesSpaces = true
+        browser.prefs.newTabAfterLast = true
+        browser.spaces = [Space(id: browser.spaceID, name: "First", colour: 1), Space(id: UUID(), name: "Second", colour: 2)]
+        browser.prefs.closesWindowWithLastPage = true
+        let only = page(1)
+        let pin = Tab()
+        pin.pin = "P"
+        pin.home = URL(string: "https://pin.example")
+        browser.insert(pin, at: 0)
+        browser.select(only)
+
+        browser.close(only)
+        XCTAssertTrue(browser.active?.isBlank == true, "pins beside it: a new tab, as the setting says")
+        XCTAssertFalse(browser.keepsEmptyTab, "and the next ⌘W closes the window")
+
+        browser.prefs.closesWindowWithLastPage = false
+        XCTAssertTrue(browser.keepsEmptyTab, "off: the spaces keep the window (#2470)")
+    }
+
     func testCommandWUnderTheFieldClosesThePageOnlyWhenAsked() {
         let first = page(1)
         let second = page(2)

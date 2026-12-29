@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main, canvas]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # The code uses macOS 27's SDK; this image carries Xcode 27 on macOS 27.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scripts and catalogs read
+        run: |
+          bash -n build.sh
+          plutil -lint Resources/id.lproj/*.strings
+          python3 -m compileall -q Tests
+
+      - uses: actions/cache@v4
+        with:
+          path: .build
+          key: build-${{ runner.os }}-xcode27-${{ hashFiles('Package.resolved') }}-${{ github.sha }}
+          restore-keys: build-${{ runner.os }}-xcode27-${{ hashFiles('Package.resolved') }}-
+
+      - name: Build
+        run: swift build --build-tests
+
+      # The suites that need no screen, account or network. The whole run
+      # drives real windows and WebKit, and is for a Mac at a desk.
+      - name: Test
+        run: >-
+          swift test --skip-build --filter
+          'LocalizationTests|SettingsIndexTests|SettingsTransferTests|CanvasStorageTests|TerminalStyleTests|TroubleWordingTests|TerminalNotificationTests|SyncTests|BookmarksExportTests'

@@ -76,9 +76,13 @@ extension PageScripts {
         '.material-symbols-rounded,.material-symbols-sharp,.google-material-icons,.google-symbols,mat-icon';
       function icon(el) { return el.matches && el.matches(ICON) && /^[a-z0-9_]+$/.test(flat(el.textContent)); }
       function textOf(el) {
-        if (!el.querySelector || !el.querySelector(ICON)) return el.innerText;
+        // A label around its list: macOS 27's WebKit reads every option as
+        // part of the label's words.
+        var list = el.tagName === 'LABEL' && el.querySelector('select');
+        if (!list && (!el.querySelector || !el.querySelector(ICON))) return el.innerText;
         var copy = el.cloneNode(true);
         Array.prototype.forEach.call(copy.querySelectorAll(ICON), function (i) { if (icon(i)) i.remove(); });
+        if (list) Array.prototype.forEach.call(copy.querySelectorAll('select'), function (i) { i.remove(); });
         return flat(copy.textContent) || el.innerText;
       }
       function choice(el) {

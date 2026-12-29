@@ -73,6 +73,15 @@ enum TestWorld {
                 Browsers.discard(browser)
             }
             for window in NSApp.windows where window.isVisible { window.orderOut(nil) }
+            // What every window of the profile shares outlives them all: a
+            // pin left behind stood over the next suite's rows, and a page
+            // left in History was listed among its own.
+            for space in Spaces.known.keys { Pins.forget(space) }
+            Pins.forget(Space.firstID)
+            Pins.forgetShared(of: Profile.personalID)
+            Profiles.history(Profile.personalID).forget()
+            let marks = Profiles.bookmarks(Profile.personalID)
+            for root in marks.roots { marks.remove(root.id) }
             // Closing them wrote their tabs to the session files, where the
             // next suite's first window would restore them as extra tabs
             // (restoreSession appends them): the swept world starts blank,

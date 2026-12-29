@@ -87,6 +87,51 @@ final class DeveloperWorkflowTests: XCTestCase {
         XCTAssertNil(browser.canvasHead(of: term))
     }
 
+    func testAFurtherAgentGetsATerminalOfItsOwnUnderTheCanvas() async throws {
+        let fixture = try canvas()
+        let canvasTab = browser.newTab()
+        canvasTab.openCanvas(id: fixture.id)
+        let session = try XCTUnwrap(canvasTab.canvas)
+        let node = try XCTUnwrap(session.folders.first)
+        let one = await session.launch(node, agent: .codex, in: browser)
+        let first = try XCTUnwrap(one)
+        sessions.append(try XCTUnwrap(first.terminal))
+        let two = await session.launch(node, agent: .codex, another: true, in: browser)
+        let second = try XCTUnwrap(two)
+        sessions.append(try XCTUnwrap(second.terminal))
+        XCTAssertFalse(first === second)
+        XCTAssertEqual(CanvasAgent.slots(in: session.terminalNames(for: node)).map(\.name),
+                       [first.terminal?.name, second.terminal?.name])
+        XCTAssertEqual(browser.canvasTerminals()[canvasTab.id]?.map(\.id), [first.id, second.id])
+        // Without asking for another, the first one is found again.
+        let again = await session.launch(node, agent: .codex, in: browser)
+        XCTAssertTrue(again === first)
+    }
+
+    func testTheCablesChooseWhichFoldersRunTogether() async throws {
+        let fixture = try canvas()
+        let canvasTab = browser.newTab()
+        canvasTab.openCanvas(id: fixture.id)
+        let session = try XCTUnwrap(canvasTab.canvas)
+        let joined = try XCTUnwrap(session.folders.first)
+        let loose = TestWorld.home.appendingPathComponent("loose-\(fixture.id)")
+        try FileManager.default.createDirectory(at: loose, withIntermediateDirectories: true)
+        session.add([loose])
+        let other = try XCTUnwrap(session.folders.last)
+        session.toggleConnection(other.id)
+        let opened = await session.launchConnected(in: browser)
+        sessions += opened.compactMap(\.terminal)
+        XCTAssertEqual(opened.count, 1)
+        XCTAssertEqual(session.terminalNames(for: joined).count, 1)
+        XCTAssertTrue(session.terminalNames(for: other).isEmpty, "no cable, not run")
+        XCTAssertEqual(browser.activeID, canvasTab.id, "the canvas stays in front")
+        session.toggleConnection(other.id)
+        let both = await session.launchConnected(in: browser)
+        sessions += both.compactMap(\.terminal)
+        XCTAssertEqual(both.count, 2)
+        XCTAssertTrue(both.contains { $0 === opened.first }, "one already at work is found, not doubled")
+    }
+
     func testCanvasTerminalDraggedOutStaysOutAndBackIn() async throws {
         let fixture = try canvas()
         let canvasTab = browser.newTab()
@@ -546,6 +591,9 @@ final class DeveloperWorkflowTests: XCTestCase {
         XCTAssertTrue(pastedURL)
         XCTAssertEqual(Command.named("view.sendToTerminal")?.defaultKey, KeyCombo("return", shift: true))
         XCTAssertEqual(Command.all.filter { $0.defaultKey == KeyCombo("return", shift: true) }.count, 1)
+        // The key monitor's, not a menu item's, which would take ⌘↩ from the page too.
+        XCTAssertEqual(ShortcutStore.shared.customCommand(on: KeyCombo("return", shift: true))?.id, "view.sendToTerminal")
+        XCTAssertNil(ShortcutStore.shared.customCommand(on: KeyCombo("return")))
     }
 
     private func canvas(path: String? = nil, linkedTo name: String? = nil) throws -> CanvasSession {

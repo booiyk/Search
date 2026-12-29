@@ -40,6 +40,10 @@ def world():
     return b
 
 
+# This fork's own two follow Open Blank Tab, before the recent places.
+COMMANDS = ["Open Blank Tab", "Open Terminal", "Open Canvas"]
+
+
 def main():
     t = sv.T()
     try:
@@ -51,7 +55,7 @@ def main():
         cmd_t()
         s = sv.cmd({"do": "suggest"})
         t.ok("recent places off: only Open Blank Tab, selected with the field empty",
-             [o[0] for o in s["offers"]] == ["Open Blank Tab"] and s["picked"] == 0 and not s["completed"], s)
+             [o[0] for o in s["offers"]] == COMMANDS and s["picked"] == 0 and not s["completed"], s)
         for code, ch in zip((4, 31, 17, 14, 37), "hotel"):
             sv.cmd({"do": "press", "code": code, "chars": ch})
         s = sv.cmd({"do": "suggest"})
@@ -106,7 +110,7 @@ def main():
         sv.cmd({"do": "tiles", "action": "add", "name": "Saved", "url": f"{sv.BASE}/saved"})
         cmd_t()
         s = sv.cmd({"do": "suggest"})
-        offered = [o[2] for o in s["offers"][1:]]
+        offered = [o[2] for o in s["offers"][len(COMMANDS):]]
         t.ok("⌘T: Open Blank Tab selected above three recent places",
              s["picked"] == 0 and s["offers"][0][0] == "Open Blank Tab" and len(offered) == 3, s)
         t.ok("newest first, and not Bravo, which is open",
@@ -122,6 +126,7 @@ def main():
         sv.sp("select", id=b)
         cmd_t()
 
+        for _ in COMMANDS[1:]: bare(125, "\uf701")
         bare(125, "")
         bare(36, "\r")
         time.sleep(0.8)
@@ -151,7 +156,7 @@ def main():
         sv.sp("select", id=shy["id"]); time.sleep(0.5)
         cmd_t()
         s = sv.cmd({"do": "suggest"})
-        t.ok("from a private tab: no recent places", [o[0] for o in s["offers"]] == ["Open Blank Tab"], s)
+        t.ok("from a private tab: no recent places", [o[0] for o in s["offers"]] == COMMANDS, s)
         sv.cmd({"do": "suggest", "action": "take", "index": 0})
         st = sv.sp("state")
         t.ok("clicking Open Blank Tab lands on a private blank",

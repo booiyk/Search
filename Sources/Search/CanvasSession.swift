@@ -13,17 +13,64 @@ import SwiftUI
 /// Agen yang bisa dipilih di node tengah.
 enum CanvasAgent: String, CaseIterable, Codable {
     case codex, claude, opencode
+    /// Whatever command Settings › Browsing › Terminal names.
+    case custom
+
+    static let customKey = "terminal.agent"
+
+    /// What the menus offer: your own only once it has a command.
+    static var offered: [CanvasAgent] { allCases.filter { !$0.command.isEmpty } }
+
+    /// The agents of a folder that have a terminal, each with the number it
+    /// shows from the second on. A folder's `terminals` are kept under the
+    /// agent's name ("claude"), further ones as "claude#2".
+    struct Slot: Equatable {
+        let agent: CanvasAgent
+        let number: Int
+        let name: String
+
+        var label: String { number == 1 ? agent.tabLabel : "\(agent.tabLabel) \(number)" }
+    }
+
+    func key(_ number: Int) -> String { number == 1 ? rawValue : "\(rawValue)#\(number)" }
+
+    static func slots(in terminals: [String: String]) -> [Slot] {
+        terminals.compactMap { key, name -> Slot? in
+            let parts = key.split(separator: "#", maxSplits: 1)
+            guard let agent = parts.first.flatMap({ CanvasAgent(rawValue: String($0)) }) else { return nil }
+            if parts.count == 1 { return Slot(agent: agent, number: 1, name: name) }
+            guard let number = Int(parts[1]), number > 1 else { return nil }
+            return Slot(agent: agent, number: number, name: name)
+        }
+        .sorted { a, b in
+            let one = allCases.firstIndex(of: a.agent)!, other = allCases.firstIndex(of: b.agent)!
+            return one == other ? a.number < b.number : one < other
+        }
+    }
 
     var title: String {
         switch self {
         case .codex: return "Codex"
         case .claude: return "Claude Code"
         case .opencode: return "OpenCode"
+        case .custom: return customName
         }
     }
 
+    /// "aider --model x" is shown as "aider".
+    private var customName: String {
+        let word = command.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? ""
+        return word.isEmpty ? AppLocalization.text("Your own") : (word as NSString).lastPathComponent
+    }
+
     /// Terminal sudah masuk ke folder pilihan sebelum perintah ini dijalankan.
-    var command: String { self == .codex ? #"codex --cd "$PWD""# : rawValue }
+    var command: String {
+        switch self {
+        case .codex: return #"codex --cd "$PWD""#
+        case .custom: return (Store.settings.string(forKey: Self.customKey) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        default: return rawValue
+        }
+    }
 
     /// Nama pendek di judul tab.
     var tabLabel: String {
@@ -31,6 +78,7 @@ enum CanvasAgent: String, CaseIterable, Codable {
         case .codex: return "Codex"
         case .claude: return "Claude"
         case .opencode: return "OpenCode"
+        case .custom: return customName
         }
     }
 }
@@ -108,6 +156,58 @@ final class CanvasSession: ObservableObject {
     /// dikali zoom): diseret seperti foldernya.
     @Published private(set) var agentOffset: CGPoint = .zero
     @Published private var privateTerminals: [UUID: [String: String]] = [:]
+
+    /// The board as it was before a change, for ⌘Z and ⇧⌘Z; this run only.
+    private struct Board: Equatable {
+        var folders: [CanvasNode]
+        var agent: CanvasAgent
+        var offset: CGPoint
+    }
+    @Published private var undos: [Board] = []
+    @Published private var redos: [Board] = []
+    /// A drag moves a box many times and is one step.
+    private var dragging = false
+    var canUndo: Bool { !undos.isEmpty }
+    var canRedo: Bool { !redos.isEmpty }
+    private var board: Board { Board(folders: folders, agent: agent, offset: agentOffset) }
+
+    private func remember() {
+        undos.append(board)
+        if undos.count > 50 { undos.removeFirst() }
+        redos.removeAll()
+    }
+
+    /// Terminals opened since stay with their folder: undoing where a box
+    /// stood doesn't lose the agent started in it meanwhile.
+    private func restore(_ old: Board) {
+        let now = Dictionary(folders.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        folders = old.folders.map { node in
+            guard let live = now[node.id] else { return node }
+            var node = node
+            node.terminals = live.terminals
+            node.detached = live.detached
+            return node
+        }
+        agent = old.agent
+        agentOffset = old.offset
+        save()
+    }
+
+    @discardableResult
+    func undo() -> Bool {
+        guard let last = undos.popLast() else { return false }
+        redos.append(board)
+        restore(last)
+        return true
+    }
+
+    @discardableResult
+    func redo() -> Bool {
+        guard let next = redos.popLast() else { return false }
+        undos.append(board)
+        restore(next)
+        return true
+    }
 
     static let zoomLimits: ClosedRange<CGFloat> = 0.4...2.5
     private let file: URL?
@@ -188,7 +288,13 @@ final class CanvasSession: ObservableObject {
         panel.prompt = AppLocalization.text("Add")
         panel.message = AppLocalization.text("Choose a folder to add to the canvas")
         guard panel.runModal() == .OK else { return }
-        for url in panel.urls where !folders.contains(where: { $0.path == url.path }) {
+        add(panel.urls)
+    }
+
+    func add(_ urls: [URL]) {
+        guard urls.contains(where: { url in !folders.contains { $0.path == url.path } }) else { return }
+        remember()
+        for url in urls where !folders.contains(where: { $0.path == url.path }) {
             // Tersebar melingkar di sekitar agen, tidak bertumpuk.
             let angle = Double(folders.count) * 2.399963
             let radius = 210.0 + Double(folders.count) * 10.0
@@ -201,6 +307,7 @@ final class CanvasSession: ObservableObject {
 
     func move(_ id: UUID, to point: CGPoint) {
         guard let index = folders.firstIndex(where: { $0.id == id }) else { return }
+        if !dragging { remember(); dragging = true }
         folders[index].x = Double(point.x)
         folders[index].y = Double(point.y)
     }
@@ -217,35 +324,78 @@ final class CanvasSession: ObservableObject {
     func resetZoom() { setZoom(1) }
 
     /// Kotak agen diseret, dalam koordinat papan.
-    func moveAgent(to point: CGPoint) { agentOffset = point }
+    func moveAgent(to point: CGPoint) {
+        if !dragging { remember(); dragging = true }
+        agentOffset = point
+    }
 
-    func commitAgent() { save() }
+    /// A box let go, a folder's or the agent's.
+    func commitMove() {
+        dragging = false
+        save()
+    }
 
     func toggleConnection(_ id: UUID) {
         guard let index = folders.firstIndex(where: { $0.id == id }) else { return }
+        remember()
         folders[index].connected.toggle()
         save()
     }
 
     func setAgent(_ kind: CanvasAgent) {
+        guard kind != agent else { return }
+        remember()
         agent = kind
         save()
     }
 
     func remove(_ id: UUID) {
+        guard folders.contains(where: { $0.id == id }) else { return }
+        remember()
         folders.removeAll { $0.id == id }
         save()
     }
 
+    /// The cables: the main agent, started in every folder joined to it (or
+    /// found again where it is still at work), one after another. The canvas
+    /// stays in front.
     @discardableResult
-    func launch(_ node: CanvasNode, agent: CanvasAgent, in browser: Browser, privateTab: Bool = false) async -> Tab? {
+    func launchConnected(in browser: Browser, privateTab: Bool = false) async -> [Tab] {
+        let board = browser.activeID
+        var opened: [Tab] = []
+        for node in folders.filter(\.connected).sorted(by: { $0.y < $1.y }) {
+            if let tab = await launch(node, agent: agent, in: browser, privateTab: privateTab) { opened.append(tab) }
+            // Back here before the next: launch stops where another tab was
+            // picked meanwhile.
+            if let home = browser.tabs.first(where: { $0.id == board }) { browser.focusPane(home) }
+        }
+        return opened
+    }
+
+    /// The number a further terminal of `agent` takes: the first whose tab
+    /// is gone and can't be brought back.
+    func freeNumber(for node: CanvasNode, agent: CanvasAgent, in browser: Browser, privateTab: Bool) -> Int {
+        let names = terminalNames(for: node, privateTab: privateTab)
+        let kept = browser.recoverableTerminalSessions
+        var number = 1
+        while let name = names[agent.key(number)],
+              kept.contains(name) || browser.tabs.contains(where: { $0.terminal?.name == name }) { number += 1 }
+        return number
+    }
+
+    /// `another`: a further terminal beside the ones the folder has.
+    @discardableResult
+    func launch(_ node: CanvasNode, agent: CanvasAgent, another: Bool = false, in browser: Browser, privateTab: Bool = false) async -> Tab? {
+        guard !agent.command.isEmpty else { return nil }
         var isFolder: ObjCBool = false
         guard node.path.hasPrefix("/"), FileManager.default.fileExists(atPath: node.path, isDirectory: &isFolder),
               isFolder.boolValue, FileManager.default.isExecutableFile(atPath: node.path) else {
             browser.announce(AppLocalization.format("The folder %@ could not be opened. Check its location and permissions.", node.name))
             return nil
         }
-        if let name = terminalNames(for: node, privateTab: privateTab)[agent.rawValue] {
+        let number = another ? freeNumber(for: node, agent: agent, in: browser, privateTab: privateTab) : 1
+        let key = agent.key(number)
+        if !another, let name = terminalNames(for: node, privateTab: privateTab)[key] {
             // A restored terminal may be an ordinary shell in Home. Only return to a
             // live agent in this folder, leaving other tabs and their work intact.
             let source = browser.activeID
@@ -271,14 +421,14 @@ final class CanvasSession: ObservableObject {
                 }
             }
         }
-        let tab = browser.startAgent(in: node.path, command: agent.command, label: node.name + " · " + agent.tabLabel, shy: privateTab)
+        let tab = browser.startAgent(in: node.path, command: agent.command, label: node.name + " · " + CanvasAgent.Slot(agent: agent, number: number, name: "").label, shy: privateTab)
         if let index = folders.firstIndex(where: { $0.id == node.id }), let name = tab.terminal?.name {
             if privateTab {
                 if privateTerminals[node.id] == nil { privateTerminals[node.id] = [:] }
-                privateTerminals[node.id]?[agent.rawValue] = name
+                privateTerminals[node.id]?[key] = name
             } else {
                 if folders[index].terminals == nil { folders[index].terminals = [:] }
-                folders[index].terminals?[agent.rawValue] = name
+                folders[index].terminals?[key] = name
                 save()
             }
             // The terminal stands under this canvas in the row from now on.
@@ -380,6 +530,14 @@ struct CanvasTabView: View {
                             EmptyView()
                         }
                         Divider().frame(height: 15)
+                        Button(action: { session.undo() }) {
+                            Image(systemName: "arrow.uturn.backward")
+                                .frame(width: 22, height: 22)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!session.canUndo)
+                        .help(AppLocalization.text("Undo (⌘Z)"))
                         Button(action: { session.zoomBy(0.8) }) {
                             Image(systemName: "minus.magnifyingglass")
                                 .frame(width: 22, height: 22)
@@ -468,7 +626,9 @@ struct CanvasTabView: View {
                 .allowsHitTesting(false)
             }
 
-            AgentBox(session: session, rows: connected, zoom: zoom)
+            AgentBox(session: session, rows: connected, zoom: zoom) {
+                if let browser { Task { await session.launchConnected(in: browser, privateTab: privateTab) } }
+            }
                 .scaleEffect(zoom)
                 .position(scaled(agentCenter))
 
@@ -482,12 +642,12 @@ struct CanvasTabView: View {
                     zoom: zoom,
                     terminals: session.terminalNames(for: node, privateTab: privateTab),
                     move: { session.move(node.id, to: $0) },
-                    commit: { session.save() },
+                    commit: { session.commitMove() },
                     toggle: { session.toggleConnection(node.id) },
                     remove: { session.remove(node.id) },
-                    launch: { agent in
+                    launch: { agent, another in
                         if let browser {
-                            Task { await session.launch(node, agent: agent, in: browser, privateTab: privateTab) }
+                            Task { await session.launch(node, agent: agent, another: another, in: browser, privateTab: privateTab) }
                         }
                     }
                 )
@@ -624,7 +784,7 @@ private struct AgentChoices: View {
     @ObservedObject var session: CanvasSession
 
     var body: some View {
-        ForEach(CanvasAgent.allCases, id: \.self) { kind in
+        ForEach(CanvasAgent.offered, id: \.self) { kind in
             Button {
                 session.setAgent(kind)
             } label: {
@@ -694,6 +854,7 @@ private struct AgentBox: View {
     @ObservedObject var session: CanvasSession
     let rows: [CanvasNode]
     var zoom: CGFloat = 1
+    let runAll: () -> Void
     @State private var dragStart: CGPoint?
 
     var body: some View {
@@ -702,8 +863,19 @@ private struct AgentBox: View {
                 AgentIcon(size: 32)
                 CanvasAgentMenu(session: session)
                 Spacer(minLength: 0)
+                Button(action: runAll) {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 11))
+                        .frame(width: 24, height: 24)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .disabled(rows.isEmpty || session.agent.command.isEmpty)
+                .help(AppLocalization.format("Run %@ in every connected folder", session.agent.title))
+                .accessibilityLabel(AppLocalization.format("Run %@ in every connected folder", session.agent.title))
             }
-            .padding(.horizontal, 14)
+            .padding(.leading, 14)
+            .padding(.trailing, 10)
             .frame(height: CanvasStyle.headerHeight)
             .overlay(alignment: .bottom) { Divider().padding(.horizontal, 12) }
 
@@ -743,7 +915,7 @@ private struct AgentBox: View {
                 }
                 .onEnded { _ in
                     dragStart = nil
-                    session.commitAgent()
+                    session.commitMove()
                 }
         )
         .help(AppLocalization.text("Drag to move the agent on the canvas"))
@@ -763,7 +935,8 @@ private struct FolderBox: View {
     let commit: () -> Void
     let toggle: () -> Void
     let remove: () -> Void
-    let launch: (CanvasAgent) -> Void
+    /// The agent, and whether as a further terminal of its own.
+    let launch: (CanvasAgent, Bool) -> Void
     @State private var start: CGPoint?
     @State private var hovered = false
 
@@ -810,7 +983,7 @@ private struct FolderBox: View {
                 }
         )
         .onTapGesture(count: 2) {
-            launch(defaultAgent)
+            launch(defaultAgent, false)
         }
         .overlay {
             Button(action: toggle) {
@@ -825,12 +998,17 @@ private struct FolderBox: View {
         }
         .contextMenu {
             Button(AppLocalization.format("Run %@ here (main agent)", defaultAgent.title)) {
-                launch(defaultAgent)
+                launch(defaultAgent, false)
             }
             Divider()
-            ForEach(CanvasAgent.allCases, id: \.self) { kind in
+            ForEach(CanvasAgent.offered, id: \.self) { kind in
                 Button(AppLocalization.format("Run %@ here", kind.title)) {
-                    launch(kind)
+                    launch(kind, false)
+                }
+            }
+            Menu(AppLocalization.text("Run another here")) {
+                ForEach(CanvasAgent.offered, id: \.self) { kind in
+                    Button(kind.title) { launch(kind, true) }
                 }
             }
             Divider()
@@ -850,12 +1028,18 @@ private struct CanvasAgentLinks: View {
     let privateTab: Bool
 
     var body: some View {
-        ForEach(CanvasAgent.allCases, id: \.self) { agent in
-            if let name = terminals[agent.rawValue],
-               let tab = browser.tabs.first(where: { $0.shy == privateTab && $0.terminal?.name == name }),
-               let session = tab.terminal {
-                CanvasAgentLink(session: session, title: agent.tabLabel) { browser.focusPane(tab) }
+        let open = CanvasAgent.slots(in: terminals).compactMap { slot in
+            browser.tabs.first { $0.shy == privateTab && $0.terminal?.name == slot.name }.map { (slot: slot, tab: $0) }
+        }
+        // The box has room for two names; the rest are in the sidebar,
+        // under the canvas.
+        ForEach(open.prefix(2), id: \.slot.name) { slot, tab in
+            if let session = tab.terminal {
+                CanvasAgentLink(session: session, title: slot.label) { browser.focusPane(tab) }
             }
+        }
+        if open.count > 2 {
+            Text(verbatim: "+\(open.count - 2)").foregroundStyle(.secondary)
         }
     }
 }

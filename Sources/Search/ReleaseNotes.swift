@@ -19,6 +19,57 @@ enum ReleaseNotes {
     /// Newest first.
     static let all: [Note] = [
         Note(
+            version: "1.0.31", date: "28 December 2026",
+            headline: "Keeper and Google Sheets work again, busy tabs cost far less, and your fixes.",
+            new: [
+                "A video that floats when you scroll past it, pages translated by themselves and a limit on the memory of open pages, off until you turn them on.",
+                "Open on a finished download, and a key for the Extensions list.",
+                "A line to drag through a floating video.",
+                "Toggle Dark Mode in the View menu.",
+            ],
+            better: [
+                "Less work for tabs that keep changing in the background, and for switching between many tabs.",
+                "Tab icons that come as soon as the page names them.",
+                "Split View opens and closes in one smooth move.",
+            ],
+            fixed: [
+                "Keeper missing on websites since 1.0.30, and an error after every cell in Google Sheets.",
+                "Search closing when a coding agent hung up before its answer.",
+                "Bookmarks replaced by an old list from another device.",
+                "Emails written on darkened pages going out in pale text.",
+            ]
+        ),
+        Note(
+            version: "1.0.30", date: "21 December 2026",
+            headline: "An Arc-style sidebar, full screen in the window, your own sites in the side panel, and your fixes.",
+            new: [
+                "The Arc-style sidebar with Arc's address pill, off until you turn it on.",
+                "Full screen in this window, Mission Control for peeks and the address bar in the page's colour, off until you turn them on.",
+                "Your own sites in View › Side Panel, and a toolbar for the page beside it.",
+                "History › Select, to remove several pages at once.",
+            ],
+            better: [
+                "A redone Developer Mode bar, and an error page of its own for a page that never came.",
+                "Less work and memory for the column with many tabs, groups and spaces.",
+            ],
+            fixed: [
+                "Search stopping as it opened on macOS 15.0.",
+                "Wallet extensions such as MetaMask not connecting on some sites.",
+                "An extension's background staying stuck after it died.",
+                "Search quitting when a page's file chooser went away without an answer.",
+            ]
+        ),
+        Note(
+            version: "1.0.29", date: "13 December 2026",
+            headline: "The bookmarks bar back under the tabs across the top.",
+            new: [],
+            better: [],
+            fixed: [
+                "The bookmarks bar covering the tabs across the top and the window's buttons since 1.0.27.",
+                "With only the site in the address bar, the site pushed right and cut off at the bar's end.",
+            ]
+        ),
+        Note(
             version: "1.0.28", date: "9 December 2026",
             headline: "Search opens again on macOS 14 Sonoma, and your fixes.",
             new: [

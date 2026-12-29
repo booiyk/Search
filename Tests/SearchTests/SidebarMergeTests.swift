@@ -120,8 +120,9 @@ final class SidebarMergeTests: XCTestCase {
 
     func testTheSecondSwitchNeedsTheFirst() {
         let prefs = Shared.prefs
-        let previous = (prefs.splitsOnDrop, prefs.splitsSideBySide)
-        defer { (prefs.splitsOnDrop, prefs.splitsSideBySide) = previous }
+        let previous = (prefs.splitsOnDrop, prefs.splitsSideBySide, prefs.splitView)
+        defer { (prefs.splitsOnDrop, prefs.splitsSideBySide, prefs.splitView) = previous }
+        prefs.splitView = true
         // The second switch counts only with the first on.
         prefs.splitsOnDrop = false
         prefs.splitsSideBySide = true

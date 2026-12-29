@@ -175,14 +175,16 @@ def setup(**prefs):
     time.sleep(1); wipe()
     for k in ["bench", "welcomed"]: subprocess.run(["defaults", "write", SUITE, k, "-bool", "true"])
     for k, v in prefs.items(): subprocess.run(["defaults", "write", SUITE, k, "-bool", "true" if v else "false"])
-def launch(link=None, measure=False):
+def launch(link=None, measure=False, env=None):
     """Started hidden; with `link`, handed it to launch with, where the
     Apple Event would be (SEARCH_LINK, see Links.swift). With `measure`,
-    hidden pages are slowed as in the shipped browser (SEARCH_MEASURE)."""
+    hidden pages are slowed as in the shipped browser (SEARCH_MEASURE);
+    `env`, more of its test-run variables."""
     if os.path.exists(SOCK): os.remove(SOCK)
     before = running()
     handed = ["--env", f"SEARCH_LINK={link}"] if link else []
     if measure: handed += ["--env", "SEARCH_MEASURE=1"]
+    for k, v in (env or {}).items(): handed += ["--env", f"{k}={v}"]
     # The suite asserts English UI strings; the host Mac's language must
     # not decide them (the id catalog is Swift-tested).
     subprocess.run(["open", "-n", "-g", "-j", "--env", f"SEARCH_PROBE={W}", "--env", "SEARCH_LOCALE=en-US", *handed, APP])
@@ -469,10 +471,10 @@ def case_slice5a(t):
     a = page("apple-apple"); b = page("apple-apple-apple")
     sp("select", id=a); sp("pair", id=b, **{"with": a}, side="right"); sp("focus", id=a); time.sleep(0.8)
     r = cmd({"do": "find", "text": "apple"})
-    t.ok("find in the left page", r["status"].endswith("dari 2"), r)
+    t.ok("find in the left page", r["status"].endswith("of 2"), r)
     st = sp("focus", id=b); time.sleep(1.2); st = sp("state")
     t.ok("focus moves: find stays open with its words", st["finding"] and st["needle"] == "apple", (st["finding"], st["needle"]))
-    t.ok("…and looks in the other page", st["findStatus"].endswith("dari 3"), st["findStatus"])
+    t.ok("…and looks in the other page", st["findStatus"].endswith("of 3"), st["findStatus"])
     # moving a page to another space leaves its partner in front
     first = sp("state")["spaceID"]
     sp("space", spaceAction="new", name="Two"); time.sleep(1)

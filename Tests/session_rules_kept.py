@@ -49,7 +49,10 @@ def fnv(name):
     for c in name: h = ((h ^ ord(c)) * 16777619) & 0xFFFFFFFF
     return h
 H = fnv(b.W)
-CONTROLLER = Path(os.path.expanduser(f"~/Library/WebKit/com.officecommun.search/WebExtensions/5E4C{H >> 16:04X}-{H & 0xFFFF:04X}-4000-8000-000000000002"))
+# WebKit names its folder by the build's own bundle id.
+BUNDLE = subprocess.run(["plutil", "-extract", "CFBundleIdentifier", "raw", f"{b.APP}/Contents/Info.plist"],
+                        capture_output=True, text=True).stdout.strip()
+CONTROLLER = Path(os.path.expanduser(f"~/Library/WebKit/{BUNDLE}/WebExtensions/5E4C{H >> 16:04X}-{H & 0xFFFF:04X}-4000-8000-000000000002"))
 
 class Page(BaseHTTPRequestHandler):
     def do_GET(self):
