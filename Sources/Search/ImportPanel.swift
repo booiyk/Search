@@ -30,6 +30,8 @@ struct ImportPanel: View {
     @State private var wantsBookmarks = true
     @State private var wantsHistory = true
     @State private var wantsExtensions = false
+    @ObservedObject private var destinations = Profiles.shared
+    @State private var extensionDestination: UUID?
     /// A browser's open tabs and tab groups (see takeSession).
     /// Off unless asked for.
     @State private var wantsTabs = false
@@ -89,6 +91,16 @@ struct ImportPanel: View {
                             brought = nil
                         }
                     }
+                }
+            }
+
+            Card {
+                Line("Search settings", "Save or restore layout, tab, privacy and ad blocking choices") {
+                    HStack(spacing: 8) {
+                        Pill("Export…") { browser.exportSettings() }
+                        Pill("Import…") { browser.importSettings() }
+                    }
+                    .disabled(bringing)
                 }
             }
 
@@ -356,13 +368,13 @@ struct ImportPanel: View {
                 option($wantsPasswords, none: !source.importsPasswords || preview?.passwords == 0)
             }
             Rule()
-            Line(AppLocalization.text("Bookmarks"), preview?.bookmarks == 0 ? AppLocalization.format("None in %@", source.name) : AppLocalization.format("In a “%@” folder, or at the top if you have none yet", source.name)) {
-                option($wantsBookmarks, none: preview?.bookmarks == 0)
+            Line(AppLocalization.text("Bookmarks"), preview?.hasBookmarks == false ? AppLocalization.format("None in %@", source.name) : AppLocalization.format("In a “%@” folder, or at the top if you have none yet", source.name)) {
+                option($wantsBookmarks, none: preview?.hasBookmarks == false)
             }
             // Brought before: only what is new comes, unless what came from
             // it last time is to go first. An import from before this was
             // kept has nothing recorded, and nothing is guessed at.
-            if wantsBookmarks, preview?.bookmarks != 0, let record = ImportRecords.of(source.name) {
+            if wantsBookmarks, preview?.hasBookmarks != false, let record = ImportRecords.of(source.name) {
                 Rule()
                 let recorded = !record.bookmarkIDs.isEmpty
                 Line(AppLocalization.format("Replace what came from %@ before", source.name),
@@ -416,10 +428,17 @@ struct ImportPanel: View {
                     }
                 }
             }
-            if !extensions.isEmpty {
+            if #available(macOS 15.4, *), let preview, !preview.extensions.isEmpty,
+               Extensions.separate || !extensions.isEmpty {
                 Rule()
-                Line(AppLocalization.text("Extensions"), AppLocalization.format("%@ found — installed fresh from the Chrome Web Store, you say yes to each one", extensions.count)) {
+                Line(AppLocalization.text("Extensions"), extensions.isEmpty
+                     ? "No new extensions for this profile."
+                     : AppLocalization.format("%@ found — installed fresh from the Chrome Web Store, you say yes to each one", extensions.count)) {
                     Switch(on: $wantsExtensions)
+                }
+                if wantsExtensions {
+                    ExtensionImportProfile(profiles: destinations, current: browser.profileID, choice: $extensionDestination)
+                        .disabled(bringing)
                 }
             }
         }
@@ -443,7 +462,9 @@ struct ImportPanel: View {
         var parts: [String] = []
         if let choices = profiles[source.id], choices.count > 1 { parts.append(AppLocalization.format("%@ profiles", choices.count)) }
         // What it has; a kind it has none of isn't worth a word.
-        for (n, one) in [(preview.bookmarks, "bookmark"), (preview.places, "place"), (preview.passwords, "password")] where n > 0 {
+        if preview.hasEncryptedBookmarks { parts.append("Bookmarks") }
+        else if preview.bookmarks > 0 { parts.append(count(preview.bookmarks, "bookmark")) }
+        for (n, one) in [(preview.places, "place"), (preview.passwords, "password")] where n > 0 {
             parts.append(count(n, one))
         }
         if preview.session.found > 0 { parts.append(count(preview.session.found, "open tab")) }
@@ -479,7 +500,8 @@ struct ImportPanel: View {
     /// The store extensions it has that aren't here already.
     private func fresh(_ source: ImportSource) -> [String] {
         guard #available(macOS 15.4, *), let preview = previews[key(source, profile(of: source))] else { return [] }
-        let have = Set(Extensions.shared.installed.map(\.id))
+        guard let target = Extensions.importTarget(extensionDestination, from: browser.profileID) else { return [] }
+        let have = Set(target.installed.map(\.id))
         return preview.extensions.filter { !have.contains($0) }
     }
 
@@ -534,7 +556,7 @@ struct ImportPanel: View {
         // a browser with no passwords.
         let preview = previews[key(source, profile)]
         let passwords = wantsPasswords && source.importsPasswords && preview?.passwords != 0
-        let marks = wantsBookmarks && preview?.bookmarks != 0
+        let marks = wantsBookmarks && preview?.hasBookmarks != false
         let places = wantsHistory && preview?.places != 0
         bringing = true
         var said: [Int: Said] = [:]
@@ -583,9 +605,10 @@ struct ImportPanel: View {
                 group.leave()
             }
         }
-        if #available(macOS 15.4, *), !extensions.isEmpty {
-            // Each from the store, fresh and checked, one question at a time.
-            Task { for id in extensions { await Extensions.shared.install(id: id) } }
+        // Capture the destination once, before the first permission sheet.
+        if #available(macOS 15.4, *), !extensions.isEmpty,
+           let target = Extensions.importTarget(extensionDestination, from: browser.profileID) {
+            Task { for id in extensions { await target.install(id: id) } }
             said[3] = Said(ok: true, text: extensions.count == 1 ? AppLocalization.text("1 extension to confirm") : AppLocalization.format("%@ extensions to confirm", extensions.count))
         }
         func land(_ sidebar: ArcSidebar) {
