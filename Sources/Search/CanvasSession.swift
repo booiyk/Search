@@ -459,10 +459,6 @@ final class CanvasSession: ObservableObject {
             return
         }
     }
-
-    func isDetached(_ name: String, in node: CanvasNode) -> Bool {
-        folders.first(where: { $0.id == node.id })?.detached?.contains(name) == true
-    }
 }
 
 // MARK: - tampilan

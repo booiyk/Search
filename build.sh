@@ -192,6 +192,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 if [ -d Resources ]; then
   cp -R Resources/. "$APP/Contents/Resources/"
+  find "$APP/Contents/Resources" -name .DS_Store -delete
 fi
 cp "$BINARY" "$APP/Contents/MacOS/$NAME"
 # The binary says which SDK it was built with, and AppKit draws the app the
