@@ -113,7 +113,7 @@ def loads():
     tab = sv.cmd({"do": "open", "url": "https://www.example.com/"})["id"]
     for _ in range(40):
         time.sleep(0.25)
-        if sv.ev(tab, "document.readyState") == "complete":
+        if sv.ev(tab, "location.hostname + document.readyState") == "www.example.comcomplete":
             break
     sv.ev(tab, PROBE)
     time.sleep(6)

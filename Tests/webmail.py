@@ -105,7 +105,7 @@ try:
     seen = mail()["seen"]
     q = parse_qs(urlsplit(seen[-1].split(": ", 1)[1]).query) if seen[-1].startswith("feedback: ") else {}
     t.ok("Send Feedback opens Gmail's compose page", q.get("to") == ["hello@searchbrowser.app"]
-         and q.get("su", [""])[0].startswith("Search feedback"), seen[-1])
+         and q.get("su", [""])[0].startswith("x feedback"), seen[-1])
     sv.quit()
 
     # With private tabs in a window of their own: compose from a page there

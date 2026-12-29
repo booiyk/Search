@@ -148,7 +148,7 @@ try:
     sv.sp("sizes", split=split, sizes=[0.75, 0.25]); until(lambda: sizes(state()) == [[0.75, 0.25]])
     sv.cmd({"do": "space", "action": "new", "name": "Two"}); until(lambda: here() == "Two")
     go(1); sv.sp("select", id=f); until(lambda: state()["activeID"] == f)
-    y = row_offering("Keep in Every Space")
+    y, _ = row_offering(("Keep in Every Space",))
     t.ok("spaces: the pinned split offers Keep in Every Space", y is not None)
     if y is not None:
         menu(60, y, pick="Keep in Every Space"); until(lambda: shared(state()) == ["d", "e"])
@@ -168,7 +168,7 @@ try:
     go(1); st = state()
     t.ok("spaces: and here", shared(st) == ["d", "e"] and pairs(st) == [["d", "e"]], (shared(st), pairs(st)))
 
-    y = row_offering("Only in This Space")
+    y, _ = row_offering(("Only in This Space",))
     t.ok("spaces: kept in every space, it offers Only in This Space", y is not None)
     if y is not None:
         menu(60, y, pick="Only in This Space"); until(lambda: shared(state()) == [])

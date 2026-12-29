@@ -3,7 +3,7 @@
 in a hidden probe. Needs the network: the real extension, the real site.
 
 Build first (`./build.sh`), then `python3 Tests/extension_safari_name.py`.
-Same harness as external_messaging.py: a copy of build/Search.app under a
+Same harness as external_messaging.py: a copy of build/x.app under a
 bundle id of its own, in a world of its own, started hidden; all of it is
 removed afterwards. Nobody signs in, and what is sent is a message Recall
 doesn't know, which it answers all the same.

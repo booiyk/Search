@@ -24,7 +24,7 @@ FLAG = "--apple-passwords-keeper"
 
 def keepers():
     """Only this checkout's own build's keepers."""
-    out = subprocess.run(["pgrep", "-f", f"{sv.APP}/Contents/MacOS/Search {FLAG}"], capture_output=True, text=True).stdout
+    out = subprocess.run(["pgrep", "-f", f"{sv.APP}/Contents/MacOS/x {FLAG}"], capture_output=True, text=True).stdout
     return [int(p) for p in out.split()]
 
 

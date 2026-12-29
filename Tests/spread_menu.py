@@ -34,7 +34,7 @@ def spread_toggle():
 
 
 def is_spread_row(m):
-    return "Copy as Markdown Link" in m["items"] and not any(i.startswith("Close") for i in m["items"])
+    return "Copy as Markdown Link" in m.get("items", []) and not any(i.startswith("Close") for i in m["items"])
 
 
 def rows():
