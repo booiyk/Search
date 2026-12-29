@@ -591,6 +591,9 @@ final class DeveloperWorkflowTests: XCTestCase {
         XCTAssertTrue(pastedURL)
         XCTAssertEqual(Command.named("view.sendToTerminal")?.defaultKey, KeyCombo("return", shift: true))
         XCTAssertEqual(Command.all.filter { $0.defaultKey == KeyCombo("return", shift: true) }.count, 1)
+        // The key monitor's, not a menu item's, which would take ⌘↩ from the page too.
+        XCTAssertEqual(ShortcutStore.shared.customCommand(on: KeyCombo("return", shift: true))?.id, "view.sendToTerminal")
+        XCTAssertNil(ShortcutStore.shared.customCommand(on: KeyCombo("return")))
     }
 
     private func canvas(path: String? = nil, linkedTo name: String? = nil) throws -> CanvasSession {

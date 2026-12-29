@@ -572,9 +572,9 @@ final class ShortcutStore: ObservableObject {
     }
     var anyChanged: Bool { !changed.isEmpty }
 
-    /// Changed commands, and Space keys which have no menu to handle their defaults.
+    /// Changed commands, and those with no menu key to handle their defaults.
     func customCommand(on combo: KeyCombo) -> Command? {
-        Command.all.first { (changed[$0.id] != nil || $0.section == .spaces) && key(for: $0.id) == combo }
+        Command.all.first { (changed[$0.id] != nil || $0.section == .spaces || $0.id == Command.withoutMenuKey) && key(for: $0.id) == combo }
     }
 
     /// A key an extension may not have: one of the Mac's, or one of
@@ -799,6 +799,9 @@ extension Command {
     static let recentTabs = "tabs.recent"
     static let downloadsPanel = "history.toggleDownloadsPanel"
     static let floatingSidebar = "view.floatingSidebar"
+    /// Its menu item wears no key: AppKit answers a plain ⌘↩ with an item on
+    /// ⇧⌘↩, and the page behind never saw it. The key monitor runs it.
+    static let withoutMenuKey = "view.sendToTerminal"
     static let extensions = "view.extensions"
 
     /// Split View's commands: with it off, not listed, and their keys go on

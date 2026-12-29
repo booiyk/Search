@@ -377,8 +377,9 @@ struct SearchApp: App {
                 Button("Developer Mode") { browser.toggleDeveloperMode() }
                     .shortcut("view.developerMode")
                     .disabled(DevMode.host(of: browser.active?.pageAddress) == nil)
+                // Its key is the key monitor's (Command.withoutMenuKey): on a
+                // menu item, macOS gives ⇧⌘↩ a plain ⌘↩ too.
                 Button("Send Selection or URL to Terminal") { browser.sendPageToTerminal() }
-                    .shortcut("view.sendToTerminal")
                     .disabled(browser.terminalForWeb == nil)
                 // Only with a developer tools package installed (Settings ›
                 // About › Developer, see DevToolsPackages.swift).
@@ -2662,10 +2663,12 @@ struct ContentView: View {
             return true
         }
 
-        // Space keys have no menu; other commands arrive here when rebound.
-        // A key taken off a command goes back to the page.
-        if ShortcutStore.shared.anyChanged || browser.prefs.usesSpaces, let combo = KeyCombo(event: event) {
+        // Space keys and Send to Terminal have no menu key; other commands
+        // arrive here when rebound. A key taken off a command goes back to
+        // the page.
+        if ShortcutStore.shared.anyChanged || browser.prefs.usesSpaces || browser.terminalForWeb != nil, let combo = KeyCombo(event: event) {
             if let command = ShortcutStore.shared.customCommand(on: combo) {
+                if command.id == Command.withoutMenuKey, browser.terminalForWeb == nil { return false }
                 if command.section == .spaces, !browser.showsSpaces { return false }
                 if command.section == .profiles, !Profiles.shared.several { return false }
                 if Command.split.contains(command.id), !browser.prefs.splitView { return false }
