@@ -98,6 +98,14 @@ So anyone can read exactly what a browser handling their passwords and history i
 
 A build you make yourself won't be notarized or carry Office Commun's Developer ID, so the first launch needs a right-click → Open (or an allow in System Settings → Privacy & Security). That's expected — it's the same thing that happens with any app that isn't from the App Store or a notarized DMG. Your own build also keeps its passwords apart from a signed Search's: the keychain tells the two apart by their signatures.
 
+**The same signature every time.** An ad-hoc signature changes with every build, so macOS takes each one for a new app: the keychain asks again for saved passwords. A certificate of your own, free and only for this Mac, keeps them together. In Keychain Access choose Certificate Assistant › Create a Certificate…, name it `x Local`, Identity Type *Self Signed Root*, Certificate Type *Code Signing*; then build with
+
+```
+SEARCH_SIGN_IDENTITY="x Local" ./build.sh
+```
+
+Passkeys still need Apple's browser entitlement, which only comes with a paid Developer ID and Apple's approval.
+
 `./build.sh release dmg` also makes `x.dmg` / `x.zip`. `./build.sh release ship` additionally notarizes and staples — that step needs a Developer ID certificate and Apple credentials, so it only really does anything for Office Commun's own releases.
 
 ### How it's put together
