@@ -114,36 +114,6 @@ private struct CanvasFile: Codable {
     var name: String? = nil
 }
 
-// MARK: - gaya
-
-private enum CanvasStyle {
-    /// Urutan warna mengikuti indeks yang disimpan bersama folder.
-    static let palette: [Color] = [
-        Color(red: 0.00, green: 0.84, blue: 0.64), // hijau tosca
-        Color(red: 0.78, green: 0.63, blue: 0.86), // ungu muda
-        Color(red: 0.99, green: 0.65, blue: 0.25), // oranye
-        Color(red: 0.40, green: 0.65, blue: 1.00), // biru
-        Color(red: 0.95, green: 0.45, blue: 0.55), // merah muda
-        Color(red: 0.95, green: 0.85, blue: 0.35), // kuning
-        Color(red: 0.55, green: 0.85, blue: 0.40), // hijau muda
-        Color(red: 0.60, green: 0.60, blue: 0.95), // nila
-    ]
-
-    static let cornerRadius: CGFloat = 19
-    static let headerHeight: CGFloat = 54
-    static let bodyPad: CGFloat = 7
-    static let rowHeight: CGFloat = 27
-    static let socketSize: CGFloat = 10
-    static let folderWidth: CGFloat = 192
-    static let folderHeight: CGFloat = 78
-    static let agentWidth: CGFloat = 200
-    /// Jarak baris pertama di node agen dari sisi atas node.
-    static var agentRowsTop: CGFloat { headerHeight + bodyPad }
-    static func agentHeight(rows: Int) -> CGFloat {
-        agentRowsTop + CGFloat(max(rows, 1)) * rowHeight + bodyPad
-    }
-}
-
 @MainActor
 final class CanvasSession: ObservableObject {
     /// Nama berkas simpanannya. Sama setelah aplikasi dibuka lagi.
@@ -370,7 +340,7 @@ final class CanvasSession: ObservableObject {
         for url in urls where !folders.contains(where: { $0.path == url.path }) {
             // Tersebar melingkar di sekitar agen, tidak bertumpuk.
             let angle = Double(folders.count) * 2.399963
-            let radius = 210.0 + Double(folders.count) * 10.0
+            let radius = 270.0 + Double(folders.count) * 10.0
             folders.append(CanvasNode(name: url.lastPathComponent, path: url.path,
                                       x: cos(angle) * radius, y: sin(angle) * radius))
             assignColors()
@@ -563,6 +533,8 @@ struct CanvasTabView: View {
     @State private var repositories: [UUID: FolderGit] = [:]
     /// The task for every folder is being written.
     @State private var writing = false
+    /// What each agent is doing, on its cable and in the main card.
+    @ObservedObject private var watch = AgentWatch.shared
 
     var body: some View {
         ZStack {
@@ -576,6 +548,13 @@ struct CanvasTabView: View {
                     }
                     .defaultScrollAnchor(.center)
                     .scrollBounceBehavior(.basedOnSize)
+                    .background { CanvasGrid(zoom: 1).allowsHitTesting(false).accessibilityHidden(true) }
+                    // The way back to the others, where the card leaves room.
+                    .overlay(alignment: .topLeading) {
+                        if let browser, !privateTab, proxy.size.height > 420 {
+                            CanvasBar { CanvasMenu(session: session, browser: browser).padding(.horizontal, 6) }.padding(14)
+                        }
+                    }
                 }
             } else {
                 // Urutkan baris dari atas ke bawah untuk mengurangi persilangan garis.
@@ -585,6 +564,15 @@ struct CanvasTabView: View {
                     ScrollView([.horizontal, .vertical]) {
                         board(center: CGPoint(x: -area.minX, y: -area.minY), connected: connected)
                             .frame(width: area.width * session.zoom, height: area.height * session.zoom)
+                            // Over the whole room too, where a board made
+                            // smaller leaves some of it.
+                            .background {
+                                CanvasGrid(zoom: session.zoom)
+                                    .frame(width: max(proxy.size.width, area.width * session.zoom),
+                                           height: max(proxy.size.height, area.height * session.zoom))
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
+                            }
                     }
                     .defaultScrollAnchor(.center)
                     .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
@@ -601,95 +589,71 @@ struct CanvasTabView: View {
                             }
                     )
                 }
-                .overlay(alignment: .topLeading) {
-                    HStack(spacing: 12) {
-                        Button(action: session.addFolder) {
-                            Label(AppLocalization.text("Add folder"), systemImage: "plus")
-                                .font(.system(size: 13, weight: .medium))
-                                .frame(height: 36)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        if let browser, !privateTab {
-                            Divider().frame(height: 15)
-                            CanvasMenu(session: session, browser: browser)
-                        }
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 12) {
-                                Divider().frame(height: 15)
-                                Text(AppLocalization.format("%@ connected", connected.count))
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(.secondary)
-                            }
-                            EmptyView()
-                        }
-                        Divider().frame(height: 15)
-                        Button { writing = true } label: {
-                            Image(systemName: "text.bubble")
-                                .frame(width: 22, height: 22)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(connected.isEmpty || !session.agent.takesTask)
-                        .help(AppLocalization.text("One task for every connected folder"))
-                        .accessibilityLabel(AppLocalization.text("One task for every connected folder"))
-                        .popover(isPresented: $writing, arrowEdge: .bottom) {
-                            CanvasTask(session: session, folders: connected.count) { task in
-                                writing = false
-                                runAll(task: task)
-                            }
-                        }
-                        Button(action: { session.undo() }) {
-                            Image(systemName: "arrow.uturn.backward")
-                                .frame(width: 22, height: 22)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(!session.canUndo)
-                        .help(AppLocalization.text("Undo (⌘Z)"))
-                        Button(action: { session.zoomBy(0.8) }) {
-                            Image(systemName: "minus.magnifyingglass")
-                                .frame(width: 22, height: 22)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(session.zoom <= CanvasSession.zoomLimits.lowerBound)
-                        .help(AppLocalization.text("Zoom canvas out"))
-                        Button(action: session.resetZoom) {
-                            Text("\(Int((session.zoom * 100).rounded()))%")
-                                .font(.system(size: 12))
-                                .frame(width: 38)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(session.zoom == 1)
-                        .help(AppLocalization.text("Reset canvas zoom"))
-                        Button(action: { session.zoomBy(1.25) }) {
-                            Image(systemName: "plus.magnifyingglass")
-                                .frame(width: 22, height: 22)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(session.zoom >= CanvasSession.zoomLimits.upperBound)
-                        .help(AppLocalization.text("Zoom canvas in"))
-                    }
-                    .lineLimit(1)
-                    .padding(.horizontal, 15)
-                    .modifier(CanvasGlass(radius: 17))
-                    .padding(14)
-                }
+                .overlay(alignment: .topLeading) { mainBar(connected: connected.count).padding(14) }
+                .overlay(alignment: .bottomTrailing) { zoomBar.padding(14) }
             }
         }
         .overlay {
             if landing {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Color.accentColor, lineWidth: 3)
-                    .padding(6)
+                    .fill(.primary.opacity(0.04))
+                    .strokeBorder(.primary.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [7, 6]))
+                    .padding(8)
                     .allowsHitTesting(false)
             }
         }
         .dropDestination(for: URL.self) { urls, _ in session.drop(urls) } isTargeted: { landing = $0 }
         .task(id: session.folders.map(\.path)) { await followRepositories() }
+    }
+
+    /// Which canvas, and what to do with it.
+    private func mainBar(connected: Int) -> some View {
+        CanvasBar {
+            if let browser, !privateTab {
+                CanvasMenu(session: session, browser: browser).padding(.horizontal, 6)
+                CanvasBarRule()
+            }
+            Button(action: session.addFolder) {
+                Label(AppLocalization.text("Add folder"), systemImage: "plus")
+                    .padding(.horizontal, 8)
+                    .frame(height: 28)
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            CanvasBarRule()
+            CanvasBarButton(symbol: "text.bubble", label: AppLocalization.text("One task for every connected folder")) { writing = true }
+                .disabled(connected == 0 || !session.agent.takesTask)
+                .popover(isPresented: $writing, arrowEdge: .bottom) {
+                    CanvasTask(session: session, folders: connected) { task in
+                        writing = false
+                        runAll(task: task)
+                    }
+                }
+        }
+    }
+
+    /// How it is seen, out of the way of the rest.
+    private var zoomBar: some View {
+        CanvasBar {
+            CanvasBarButton(symbol: "arrow.uturn.backward", label: AppLocalization.text("Undo (⌘Z)")) { session.undo() }
+                .disabled(!session.canUndo)
+            CanvasBarRule()
+            CanvasBarButton(symbol: "minus", label: AppLocalization.text("Zoom canvas out")) { session.zoomBy(0.8) }
+                .disabled(session.zoom <= CanvasSession.zoomLimits.lowerBound)
+            Button(action: session.resetZoom) {
+                Text("\(Int((session.zoom * 100).rounded()))%")
+                    .font(.system(size: 11.5, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .frame(width: 38, height: 28)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(session.zoom == 1)
+            .help(AppLocalization.text("Reset canvas zoom"))
+            CanvasBarButton(symbol: "plus", label: AppLocalization.text("Zoom canvas in")) { session.zoomBy(1.25) }
+                .disabled(session.zoom >= CanvasSession.zoomLimits.upperBound)
+        }
     }
 
     /// The agent in every connected folder, with one task for all or none.
@@ -728,8 +692,9 @@ struct CanvasTabView: View {
                                      width: CanvasStyle.folderWidth, height: CanvasStyle.folderHeight))
         }
         area = area.insetBy(dx: -16, dy: -16)
+        // Room for the bars over it.
         area.origin.y -= 48
-        area.size.height += 48
+        area.size.height += 96
         let width = max(area.width, size.width)
         let depth = max(area.height, size.height)
         return CGRect(x: max(area.maxX - width, min(-width / 2, area.minX)),
@@ -748,6 +713,7 @@ struct CanvasTabView: View {
         func scaled(_ point: CGPoint) -> CGPoint {
             CGPoint(x: point.x * zoom, y: point.y * zoom)
         }
+        let states = Dictionary(uniqueKeysWithValues: session.folders.map { ($0.id, NodeState($0, in: session, privateTab: privateTab)) })
         return ZStack {
             ForEach(Array(connected.enumerated()), id: \.element.id) { index, node in
                 let side = (node.x - session.agentOffset.x) < 0 ? CGFloat(-1) : 1
@@ -757,18 +723,26 @@ struct CanvasTabView: View {
                 let port = node.folderPort
                 let to = scaled(CGPoint(x: center.x + node.x + port.x, y: center.y + node.y + port.y))
                 let bend = min(80, max(10, abs(to.x - from.x) * 0.5))
-                Path { path in
+                let cable = Path { path in
                     path.move(to: from)
                     let turn = port.y == 0 ? CGPoint(x: to.x + (port.x < 0 ? -bend : bend), y: to.y)
                                            : CGPoint(x: to.x, y: (from.y + to.y) / 2)
                     path.addCurve(to: to, control1: CGPoint(x: from.x + side * bend, y: from.y),
                                   control2: turn)
                 }
-                .stroke(session.color(for: node).opacity(0.8), lineWidth: max(1.5, 2 * zoom))
-                .allowsHitTesting(false)
+                let doing = states[node.id]?.activity
+                cable
+                    .stroke(doing?.cableColour.map { AnyShapeStyle($0.opacity(0.62)) } ?? AnyShapeStyle(.primary.opacity(0.2)),
+                            style: StrokeStyle(lineWidth: max(1.2, 1.6 * zoom), lineCap: .round))
+                    .allowsHitTesting(false)
+                if doing == .working, !Motion.reduced {
+                    CableLight(path: cable.cgPath, colour: .systemGreen)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
 
-            AgentBox(session: session, rows: connected, zoom: zoom) { runAll(task: nil) }
+            AgentBox(session: session, rows: connected, states: states, zoom: zoom) { runAll(task: nil) }
                 .scaleEffect(zoom)
                 .position(scaled(agentCenter))
 
@@ -782,6 +756,7 @@ struct CanvasTabView: View {
                     zoom: zoom,
                     terminals: session.terminalNames(for: node, privateTab: privateTab),
                     repository: repositories[node.id],
+                    doing: states[node.id]?.activity,
                     move: { session.move(node.id, to: $0) },
                     commit: { session.commitMove() },
                     toggle: { session.toggleConnection(node.id) },
@@ -799,72 +774,17 @@ struct CanvasTabView: View {
     }
 }
 
-private struct CanvasBackground: View {
-    @Environment(\.colorScheme) private var scheme
+/// What the agents of one folder are doing, said as one.
+@MainActor
+struct NodeState {
+    let activity: AgentActivity?
+    /// "At work", "Waiting for you"…; nil for a folder with no agent alive.
+    let title: String?
 
-    var body: some View {
-        let dark = scheme == .dark
-        ZStack {
-            Palette.frame
-            RadialGradient(colors: [.cyan.opacity(dark ? 0.12 : 0.13), .clear],
-                           center: UnitPoint(x: 0.3, y: 0.32), startRadius: 0, endRadius: 500)
-            RadialGradient(colors: [.indigo.opacity(dark ? 0.2 : 0.14), .clear],
-                           center: UnitPoint(x: 0.67, y: 0.68), startRadius: 0, endRadius: 540)
-            Canvas { context, size in
-                var dots = Path()
-                for y in stride(from: 12, to: size.height, by: 14) {
-                    for x in stride(from: 12, to: size.width, by: 14) {
-                        dots.addEllipse(in: CGRect(x: x, y: y, width: 1.5, height: 1.5))
-                    }
-                }
-                context.fill(dots, with: .color(.primary.opacity(dark ? 0.12 : 0.1)))
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-private struct CanvasGlass: ViewModifier {
-    var radius = CanvasStyle.cornerRadius
-    var hovered = false
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var solid
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        let dark = scheme == .dark
-        content
-            .background {
-                PanelGround(glassy: !solid, style: .liquid, cornerRadius: radius)
-                    .overlay(shape.fill(LinearGradient(
-                        colors: [.white.opacity(dark ? 0.095 : 0.38), .white.opacity(dark ? 0.025 : 0.1)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing)))
-                    .overlay(shape.strokeBorder(hovered ? Color.accentColor.opacity(0.75) :
-                                                Color.white.opacity(dark ? 0.18 : 0.65), lineWidth: 1))
-                    .shadow(color: .black.opacity(dark ? 0.24 : 0.09), radius: hovered ? 16 : 10, y: 5)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: hovered)
-                    .allowsHitTesting(false)
-            }
-            .contentShape(shape)
-    }
-}
-
-private struct AgentIcon: View {
-    let size: CGFloat
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-        Image(systemName: "chevron.left.forwardslash.chevron.right")
-            .font(.system(size: size * 0.44, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(LinearGradient(colors: [.cyan, .blue, .indigo], startPoint: .topLeading,
-                                       endPoint: .bottomTrailing), in: shape)
-            .overlay(shape.strokeBorder(.white.opacity(0.35), lineWidth: 1))
-            .shadow(color: .blue.opacity(0.24), radius: size * 0.16, y: size * 0.08)
-            .accessibilityHidden(true)
+    init(_ node: CanvasNode, in session: CanvasSession, privateTab: Bool) {
+        let names = session.terminalNames(for: node, privateTab: privateTab).values
+        activity = names.compactMap { TerminalSession.activity(of: $0) }.max { $0.weight < $1.weight }
+        title = activity?.title ?? (names.contains { TerminalSession.open($0)?.agentRunning == true } ? AppLocalization.text("Active") : nil)
     }
 }
 
@@ -876,11 +796,11 @@ private struct CanvasWelcome: View {
         VStack(spacing: 0) {
             if compact {
                 HStack {
-                    AgentIcon(size: 29)
+                    AgentIcon(agent: session.agent, size: 29)
                     Text(AppLocalization.text("Agent Canvas")).font(.headline)
                 }
             } else {
-                AgentIcon(size: 54)
+                AgentIcon(agent: session.agent, size: 54)
                 Text(AppLocalization.text("Agent Canvas"))
                     .font(.system(size: 23, weight: .semibold))
                     .padding(.top, 14)
@@ -904,11 +824,10 @@ private struct CanvasWelcome: View {
             Button(action: session.addFolder) {
                 Label(AppLocalization.text("Add folder"), systemImage: "plus")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Palette.ground)
                     .frame(maxWidth: .infinity)
                     .frame(height: 38)
-                    .background(Color(red: 0.03, green: 0.4, blue: 0.9).gradient, in: Capsule())
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.22)))
+                    .background(Palette.ink, in: Capsule())
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)
@@ -916,7 +835,7 @@ private struct CanvasWelcome: View {
         }
         .padding(compact ? 16 : 24)
         .frame(maxWidth: 326)
-        .modifier(CanvasGlass(radius: 28))
+        .modifier(CanvasCard(radius: 24))
         .contextMenu { AgentChoices(session: session) }
     }
 }
@@ -952,13 +871,9 @@ private struct CanvasAgentMenu: View {
         Menu {
             AgentChoices(session: session)
         } label: {
-            HStack(spacing: 6) {
-                Text(name).font(.system(size: 13, weight: .semibold))
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.secondary)
-            }
-            .frame(minHeight: 26)
+            Text("\(name) \(Text(Image(systemName: "chevron.up.chevron.down")).font(.system(size: 9, weight: .bold)).foregroundStyle(.tertiary))")
+                .font(.system(size: 13, weight: .semibold))
+                .frame(minHeight: 18)
             .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)
@@ -985,73 +900,91 @@ private extension CanvasNode {
     }
 }
 
-private struct Socket: View {
-    let color: Color
-    var filled = true
-
-    var body: some View {
-        Circle()
-            .fill(filled ? color : Palette.ground)
-            .overlay(Circle().strokeBorder(filled ? Palette.ground : color, lineWidth: 1.5))
-            .frame(width: CanvasStyle.socketSize, height: CanvasStyle.socketSize)
-    }
-}
-
 private struct AgentBox: View {
     @ObservedObject var session: CanvasSession
     let rows: [CanvasNode]
+    let states: [UUID: NodeState]
     var zoom: CGFloat = 1
     let runAll: () -> Void
     @State private var dragStart: CGPoint?
+    @State private var hovered = false
+    @State private var overRun = false
+
+    /// The one thing to know of them all: who waits, else who works.
+    private var summary: (text: String, asks: Bool) {
+        func count(_ activity: AgentActivity) -> Int { rows.filter { states[$0.id]?.activity == activity }.count }
+        let waiting = count(.waiting), working = count(.working)
+        if waiting > 0 { return (AppLocalization.format("%@ waiting for you", waiting), true) }
+        if working > 0 { return (AppLocalization.format("%@ at work", working), false) }
+        return (AppLocalization.format("%@ connected", rows.count), false)
+    }
 
     var body: some View {
+        let summary = summary, idle = rows.isEmpty || session.agent.command.isEmpty
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                AgentIcon(size: 28)
-                CanvasAgentMenu(session: session)
-                Spacer(minLength: 0)
+            HStack(spacing: 10) {
+                AgentIcon(agent: session.agent, size: 32)
+                VStack(alignment: .leading, spacing: 1) {
+                    // A menu's words start a little inside it.
+                    CanvasAgentMenu(session: session).padding(.leading, -3)
+                    Text(summary.text)
+                        .font(.system(size: 11))
+                        .foregroundStyle(summary.asks ? AnyShapeStyle(Color.asking) : AnyShapeStyle(.secondary))
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Button(action: runAll) {
                     Image(systemName: "play.fill")
-                        .font(.system(size: 11))
-                        .frame(width: 24, height: 24)
+                        .font(.system(size: 10.5))
+                        .frame(width: 28, height: 28)
+                        .background(.primary.opacity(overRun && !idle ? 0.16 : 0.08), in: Circle())
+                        .opacity(idle ? 0.35 : 1)
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .disabled(rows.isEmpty || session.agent.command.isEmpty)
+                .onHover { overRun = $0 }
+                .disabled(idle)
                 .help(AppLocalization.format("Run %@ in every connected folder", session.agent.title))
                 .accessibilityLabel(AppLocalization.format("Run %@ in every connected folder", session.agent.title))
             }
-            .padding(.leading, 14)
-            .padding(.trailing, 10)
+            .padding(.leading, 13)
+            .padding(.trailing, 12)
             .frame(height: CanvasStyle.headerHeight)
-            .overlay(alignment: .bottom) { Divider().padding(.horizontal, 12) }
+            .overlay(alignment: .bottom) { Rectangle().fill(.primary.opacity(0.07)).frame(height: 1) }
 
             VStack(spacing: 0) {
                 if rows.isEmpty {
                     Text(AppLocalization.text("No connections yet"))
+                        .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .frame(height: CanvasStyle.rowHeight)
                 } else {
                     ForEach(rows) { node in
-                        HStack(spacing: 7) {
-                            Image(systemName: "folder").foregroundStyle(.secondary)
-                            Text(node.name).lineLimit(1)
+                        let state = states[node.id], left = (node.x - session.agentOffset.x) < 0
+                        HStack(spacing: 8) {
+                            Text(node.name).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                            Spacer(minLength: 0)
+                            if let title = state?.title {
+                                Text(title)
+                                    .font(.system(size: 10.5))
+                                    .foregroundStyle(state?.activity == .waiting ? AnyShapeStyle(Color.asking) : AnyShapeStyle(.secondary))
+                                    .fixedSize()
+                            }
                         }
-                        .padding(.horizontal, 16)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 15)
                         .frame(height: CanvasStyle.rowHeight)
-                        .overlay(alignment: (node.x - session.agentOffset.x) < 0 ? .leading : .trailing) {
-                            Socket(color: session.color(for: node))
-                                .offset(x: ((node.x - session.agentOffset.x) < 0 ? -1 : 1) * CanvasStyle.socketSize / 2)
+                        .overlay(alignment: left ? .leading : .trailing) {
+                            Socket(colour: state?.activity?.cableColour)
+                                .offset(x: (left ? -1 : 1) * CanvasStyle.socketSize / 2)
                         }
                     }
                 }
             }
-            .font(.system(size: 12))
             .padding(.vertical, CanvasStyle.bodyPad)
         }
         .frame(width: CanvasStyle.agentWidth)
-        .modifier(CanvasGlass())
+        .modifier(CanvasCard(radius: 18, hovered: hovered))
+        .onHover { hovered = $0 }
         .gesture(
             DragGesture(minimumDistance: 2, coordinateSpace: .global)
                 .onChanged { value in
@@ -1151,6 +1084,7 @@ private struct FolderBox: View {
     var zoom: CGFloat = 1
     var terminals: [String: String] = [:]
     var repository: FolderGit?
+    var doing: AgentActivity?
     let move: (CGPoint) -> Void
     let commit: () -> Void
     let toggle: () -> Void
@@ -1161,13 +1095,10 @@ private struct FolderBox: View {
     @State private var hovered = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 9) {
-                Image(systemName: "folder.fill")
-                    .font(.system(size: 28))
-                    .foregroundStyle(LinearGradient(colors: [.cyan, .blue], startPoint: .top, endPoint: .bottom))
-                    .opacity(node.connected ? 1 : 0.55)
-                VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                FolderIcon(colour: accent)
+                VStack(alignment: .leading, spacing: 2) {
                     Text(node.name)
                         .font(.system(size: 13, weight: .semibold))
                     // A repository's branch says more than the path, which
@@ -1185,7 +1116,7 @@ private struct FolderBox: View {
                                         .foregroundStyle(.primary.opacity(0.8))
                                         .padding(.horizontal, 5)
                                         .padding(.vertical, 1)
-                                        .background(.primary.opacity(0.13), in: Capsule())
+                                        .background(.primary.opacity(0.10), in: Capsule())
                                         .fixedSize()
                                 }
                             }
@@ -1203,15 +1134,13 @@ private struct FolderBox: View {
                 .lineLimit(1)
             }
             if let browser, !terminals.isEmpty {
-                HStack(spacing: 2) {
-                    CanvasAgentLinks(browser: browser, terminals: terminals, privateTab: privateTab)
-                }
-                .font(.system(size: 10, weight: .medium))
+                CanvasAgentLinks(browser: browser, terminals: terminals, privateTab: privateTab)
             }
         }
-        .padding(.horizontal, 14)
+        .opacity(node.connected ? 1 : 0.65)
+        .padding(.horizontal, 13)
         .frame(width: CanvasStyle.folderWidth, height: CanvasStyle.folderHeight, alignment: .leading)
-        .modifier(CanvasGlass(hovered: hovered))
+        .modifier(CanvasCard(hovered: hovered, asks: doing == .waiting))
         .onHover { hovered = $0 }
         .help(AppLocalization.format("Double-click to run %@ in %@", defaultAgent.title, node.path))
         .gesture(
@@ -1232,7 +1161,7 @@ private struct FolderBox: View {
         }
         .overlay {
             Button(action: toggle) {
-                Socket(color: accent, filled: node.connected)
+                Socket(colour: doing?.cableColour, filled: node.connected)
                     .frame(width: 22, height: 22)
                     .contentShape(Circle())
             }
@@ -1281,13 +1210,19 @@ private struct CanvasAgentLinks: View {
         }
         // The box has room for two names; the rest are in the sidebar,
         // under the canvas.
-        ForEach(open.prefix(2), id: \.slot.name) { slot, tab in
-            if let session = tab.terminal {
-                CanvasAgentLink(session: session, title: slot.label) { browser.focusPane(tab) }
+        if !open.isEmpty {
+            HStack(spacing: 5) {
+                ForEach(open.prefix(2), id: \.slot.name) { slot, tab in
+                    if let session = tab.terminal {
+                        CanvasAgentLink(session: session, title: slot.label) { browser.focusPane(tab) }
+                    }
+                }
+                if open.count > 2 {
+                    Text(verbatim: "+\(open.count - 2)").foregroundStyle(.secondary)
+                }
             }
-        }
-        if open.count > 2 {
-            Text(verbatim: "+\(open.count - 2)").foregroundStyle(.secondary)
+            .font(.system(size: 10.5, weight: .medium))
+            .lineLimit(1)
         }
     }
 }
@@ -1308,23 +1243,26 @@ private struct CanvasAgentLink: View {
         return session.activity?.colour ?? (session.agentRunning == true ? .green.opacity(0.5) : .gray)
     }
     private var waiting: Bool { !ended && session.activity == .waiting }
+    @State private var hovered = false
 
     var body: some View {
         Button(action: focus) {
-            HStack(spacing: 3) {
+            HStack(spacing: 4) {
                 // Told apart without the colour too: a question is a shape.
                 if waiting {
                     Image(systemName: "questionmark.circle.fill").font(.system(size: 10)).foregroundStyle(colour)
                 } else {
-                    Circle().fill(colour).frame(width: 5, height: 5)
+                    Circle().fill(colour).frame(width: 5.5, height: 5.5)
                 }
                 Text(title)
             }
-            .padding(.horizontal, 3)
-            .padding(.vertical, 4)
-            .background(waiting ? AnyShapeStyle(Color.orange.opacity(0.2)) : AnyShapeStyle(.primary.opacity(0.06)), in: Capsule())
+            .padding(.horizontal, 7)
+            .frame(height: 19)
+            .background(waiting ? AnyShapeStyle(Color.orange.opacity(0.17)) : AnyShapeStyle(.primary.opacity(hovered ? 0.13 : 0.065)), in: Capsule())
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .onHover { hovered = $0 }
         .help(AppLocalization.format("%@: %@. Open terminal", title, status))
         .accessibilityLabel(AppLocalization.format("%@: %@. Open terminal", title, status))
         // Once: after that tmux says each change itself (TmuxTurnObserver).

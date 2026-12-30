@@ -104,4 +104,34 @@ final class CanvasInteractionTests: XCTestCase {
         XCTAssertEqual(moved.x, 230, accuracy: 1)
         XCTAssertEqual(moved.y, -10, accuracy: 1)
     }
+
+    /// The lights run by themselves, on the cable as SwiftUI drew it: from
+    /// the top left, whichever way up AppKit has the layer.
+    func testTheLightsGoAlongTheirCable() async throws {
+        _ = NSApplication.shared
+        let path = Path { $0.move(to: CGPoint(x: 20, y: 30)); $0.addLine(to: CGPoint(x: 180, y: 30)) }
+        let host = NSHostingView(rootView: CableLight(path: path.cgPath, colour: .systemGreen).frame(width: 200, height: 100))
+        let window = NSWindow(contentRect: CGRect(x: -20_000, y: -20_000, width: 200, height: 100),
+                              styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderFrontRegardless()
+        defer { window.contentView = nil; window.close() }
+        func view(in root: NSView) -> CableLight.LightView? {
+            root as? CableLight.LightView ?? root.subviews.lazy.compactMap { view(in: $0) }.first
+        }
+        try await Task.sleep(for: .milliseconds(200))
+        let lights = try XCTUnwrap(view(in: host)), layer = try XCTUnwrap(lights.layer)
+        let light = try XCTUnwrap(layer.sublayers?.first)
+        let first = try XCTUnwrap(light.presentation()).position
+        try await Task.sleep(for: .milliseconds(300))
+        let next = try XCTUnwrap(light.presentation()).position
+        XCTAssertGreaterThan(next.x, first.x)
+        XCTAssertEqual(next.y, 30, accuracy: 0.5)
+        // The same point, by the layer and by the view, from the window's top.
+        let root = try XCTUnwrap(host.layer), drawn = layer.convert(next, to: root), meant = lights.convert(next, to: host)
+        XCTAssertEqual(drawn.x, meant.x, accuracy: 0.5)
+        XCTAssertEqual(drawn.y, meant.y, accuracy: 0.5)
+        XCTAssertNil(lights.hitTest(NSPoint(x: 100, y: 30)), "a click goes to the board")
+    }
 }

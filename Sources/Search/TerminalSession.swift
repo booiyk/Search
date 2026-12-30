@@ -16,7 +16,7 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
 
     @Published private(set) var title = ""
     @Published private(set) var isRunning = true { didSet { AgentWatch.shared.changed() } }
-    @Published private(set) var agentRunning: Bool?
+    @Published private(set) var agentRunning: Bool? { didSet { AgentWatch.shared.changed() } }
     /// What the agent says it is doing; nil until it has said, or for a shell.
     @Published private(set) var activity: AgentActivity? { didSet { AgentWatch.shared.changed() } }
     private(set) var agent: CanvasAgent?
@@ -269,6 +269,17 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
     /// Which agent it says it is.
     static func agent(of name: String) -> CanvasAgent? {
         open(name)?.agent ?? left[name]?.log.agent
+    }
+
+    /// All that is shown of the sessions elsewhere, to tell whether a word
+    /// from an agent changed any of it.
+    static var said: [String: String] {
+        var said = left.mapValues { $0.log.activity?.rawValue ?? "" }
+        for session in live.allObjects where !session.released {
+            said[session.name] = [session.activity?.rawValue, session.agentRunning?.description, session.agent?.rawValue, "tab"]
+                .map { $0 ?? "" }.joined(separator: "|")
+        }
+        return said
     }
 
     /// The sessions whose agent waits for you, the longest wait first.

@@ -40,6 +40,7 @@ final class AgentWatch: ObservableObject {
     /// Sessions, the longest wait first. The number on the Dock icon.
     @Published private(set) var waiting: [String] = []
     private var due = false
+    private var said: [String: String] = [:]
 
     /// Agents left at work by an earlier run of x are heard again.
     func start() {
@@ -53,8 +54,12 @@ final class AgentWatch: ObservableObject {
         due = true
         DispatchQueue.main.async { [self] in
             due = false
-            let now = TerminalSession.waiting
-            guard now != waiting else { return objectWillChange.send() }
+            let now = TerminalSession.waiting, said = TerminalSession.said
+            defer { self.said = said }
+            guard now != waiting else {
+                if said != self.said { objectWillChange.send() }
+                return
+            }
             waiting = now
             NSApp?.dockTile.badgeLabel = now.isEmpty ? nil : String(now.count)
         }
@@ -260,7 +265,7 @@ struct AgentsPanel: View {
                 } else {
                     Text(status)
                         .font(.system(size: 11.5))
-                        .foregroundStyle(activity == .waiting ? AnyShapeStyle(.orange) : AnyShapeStyle(Palette.muted))
+                        .foregroundStyle(activity == .waiting ? AnyShapeStyle(Color.asking) : AnyShapeStyle(Palette.muted))
                         .lineLimit(1)
                 }
             }
