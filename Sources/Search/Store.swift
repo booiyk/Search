@@ -301,6 +301,8 @@ enum Store {
 ///     sync deleted the space (another device's list); the last 30 kept.
 ///   - Backups/deleted/<stem>.<stamp>.json: the same for a space you
 ///     deleted yourself, kept 7 days in case it was a slip.
+///   - Backups/<yyyy-MM-dd>/data: history, bookmarks and canvases, once a
+///     day (DailyCopies.swift).
 ///
 /// They hold the addresses of tabs, so they go with what they record:
 /// clearing history or signing out of everything empties Backups/ whole
@@ -338,7 +340,7 @@ enum Backups {
 
     static var folder: URL { Store.folder.appendingPathComponent("Backups", isDirectory: true) }
 
-    private static let lock = NSLock()
+    static let lock = NSLock()
 
     /// `file` is about to be replaced by `data`: the copies it calls for,
     /// made. Only for a file of the store's folder that Backups keeps.
@@ -438,7 +440,7 @@ enum Backups {
         for folder in dayFolders() where folder.lastPathComponent >= first {
             try? files.removeItem(at: folder)
         }
-        for sub in ["latest", "shrunk"] {
+        for sub in ["latest", "shrunk", "before-restore"] {
             try? files.removeItem(at: folder.appendingPathComponent(sub, isDirectory: true))
         }
     }
@@ -474,6 +476,7 @@ enum Backups {
         lock.lock()
         defer { lock.unlock() }
         for copy in bookmarkCopies(stem(fileName) + ".") { try? FileManager.default.removeItem(at: copy) }
+        DailyCopies.forget(fileName)
     }
 
     private static func bookmarkCopies(_ prefix: String) -> [URL] {
@@ -544,13 +547,13 @@ enum Backups {
         try? FileManager.default.copyItem(at: file, to: copy)
     }
 
-    private static func dayFolders() -> [URL] {
+    static func dayFolders() -> [URL] {
         let all = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         return all.filter { $0.lastPathComponent.count == 10 && $0.lastPathComponent.first?.isNumber == true }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 
-    private static func prune() {
+    static func prune() {
         let all = dayFolders()
         for old in all.dropLast(days) { try? FileManager.default.removeItem(at: old) }
         expire()
@@ -589,7 +592,7 @@ enum Backups {
     /// Milliseconds: two copies of one file in a second each keep a name.
     private static func stamp() -> String { String(Int(Date().timeIntervalSince1970 * 1000)) }
 
-    private static func today() -> String { day(of: Date()) }
+    static func today() -> String { day(of: Date()) }
 
     /// A day folder's name: 2026-11-30.
     static func day(of date: Date, calendar: Calendar = .current) -> String {

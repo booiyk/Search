@@ -1,0 +1,6 @@
+{
+  "name": "search-browser",
+  "version": "1.0.0",
+  "description": "Lets Claude Code ask to use the browser its terminal is in.",
+  "author": { "name": "Search" }
+}

@@ -4,7 +4,7 @@ import SwiftTerm
 
 /// A turn can finish many times before the command returns to the shell.
 struct TerminalNotice: Equatable {
-    enum Event { case done, error, exited }
+    enum Event { case done, error, exited, waiting }
     let agent: CanvasAgent?
     let event: Event
 
@@ -16,6 +16,41 @@ struct TerminalNotice: Equatable {
         case .done: return AppLocalization.text("Task finished.")
         case .error: return AppLocalization.text("Something went wrong. Check the Terminal.")
         case .exited: return AppLocalization.text("The agent session ended.")
+        case .waiting: return AppLocalization.text("Waiting for your answer.")
+        }
+    }
+}
+
+/// What an agent is doing, as it says itself. Nil where it hasn't said yet.
+enum AgentActivity: String {
+    /// At its prompt, nothing asked of it.
+    case ready
+    case working
+    /// Stopped until you answer: a permission, a question, a sign-in.
+    case waiting
+    case done, error
+
+    /// A Return typed for you is read as a new task, never as a yes to a
+    /// question that is up.
+    var takesTask: Bool { self != .waiting }
+
+    var title: String {
+        switch self {
+        case .ready: return AppLocalization.text("Ready")
+        case .working: return AppLocalization.text("At work")
+        case .waiting: return AppLocalization.text("Waiting for you")
+        case .done: return AppLocalization.text("Done")
+        case .error: return AppLocalization.text("Failed")
+        }
+    }
+
+    init(_ state: TerminalProgramStatusState) {
+        switch state {
+        case .idle: self = .ready
+        case .working: self = .working
+        case .blocked: self = .waiting
+        case .done: self = .done
+        case .error: self = .error
         }
     }
 }
@@ -26,6 +61,45 @@ struct TerminalTurns {
     private var states: [CanvasAgent: TerminalProgramStatusState] = [:]
     private var reported = false
     private var awaitingClaudeHook = false
+    /// What the pane's agent last said of itself.
+    private(set) var activity: AgentActivity?
+    /// Which one said it: launched from the canvas or typed at the prompt.
+    private(set) var agent: CanvasAgent?
+    /// Claude's own name for its conversation, to come back to it by.
+    private(set) var conversation: String?
+
+    /// Claude says nothing when you answer its question, only once the tool
+    /// has run: the key that answers is the sign it went back to work.
+    mutating func answered() {
+        guard states[.claude] == .blocked else { return }
+        states[.claude] = .working
+        activity = .working
+    }
+
+    /// Claude's hooks (Resources/search-terminal).
+    private mutating func claude(_ word: Substring) -> TerminalNotice? {
+        agent = .claude
+        switch word {
+        case "ready":
+            // Escape, or a conversation just opened: nothing to tell.
+            awaitingClaudeHook = false
+            states[.claude] = .idle
+        case "working":
+            awaitingClaudeHook = false
+            states[.claude] = .working
+        case "resumed":
+            // After every tool; only one that had been asked about counts.
+            guard states[.claude] == .blocked else { return nil }
+            states[.claude] = .working
+        case "waiting":
+            guard states.updateValue(.blocked, forKey: .claude) != .blocked else { return nil }
+            activity = .waiting
+            return TerminalNotice(agent: .claude, event: .waiting)
+        default: return nil
+        }
+        activity = states[.claude].map(AgentActivity.init)
+        return nil
+    }
 
     mutating func receive(_ payload: String, code: Int, launch: CanvasAgent?, onExit: () -> Void = {}) -> TerminalNotice? {
         if code == 777 {
@@ -34,10 +108,20 @@ struct TerminalTurns {
                 if awaitingClaudeHook { awaitingClaudeHook = false; return nil }
                 let failed = payload == "search-claude-error"
                 states[.claude] = failed ? .error : .done
+                activity = failed ? .error : .done
+                agent = .claude
                 reported = true
                 return TerminalNotice(agent: .claude, event: failed ? .error : .done)
             }
+            if payload.hasPrefix("search-claude-") {
+                let words = payload.dropFirst("search-claude-".count).split(separator: ":", maxSplits: 1)
+                if words.count == 2, UUID(uuidString: String(words[1])) != nil { conversation = String(words[1]) }
+                return words.first.flatMap { claude($0) }
+            }
             guard payload == "search-agent-finished" || payload == "search-agent-failed" else { return nil }
+            activity = nil
+            agent = nil
+            states.removeAll()
             onExit()
             guard !reported else { return nil }
             reported = true
@@ -56,14 +140,17 @@ struct TerminalTurns {
             }
         }
         guard let state else { return nil }
-        if state == "clear" { states.removeAll(); awaitingClaudeHook = false; return nil }
+        if state == "clear" { states.removeAll(); activity = nil; agent = nil; awaitingClaudeHook = false; return nil }
         guard let app, let agent = CanvasAgent(rawValue: app == "claude-code" ? "claude" : app),
               let next = TerminalProgramStatusState(rawValue: state) else { return nil }
         let previous = states.updateValue(next, forKey: agent)
+        activity = AgentActivity(next)
+        self.agent = agent
         guard previous != next else { return nil }
         if agent == .claude { awaitingClaudeHook = next == .done || next == .error }
         switch next {
         case .done, .error: break
+        case .blocked: return TerminalNotice(agent: agent, event: .waiting)
         case .idle where agent == .opencode && previous == .working: break
         default: return nil
         }
@@ -78,15 +165,21 @@ struct TerminalTurns {
 struct TmuxTurnStream {
     private var line = Data()
     private var pending: [Int: Data] = [:]
+    private static let subscribed = Data("%subscription-changed search ".utf8)
     private static let prefix = Data(#"\033]"#.utf8)
     // tmux passthrough doubles ESC in the string terminator.
     private static let endings = [Data(#"\007"#.utf8), Data(#"\033\134"#.utf8), Data(#"\033\033\134"#.utf8)]
 
-    mutating func feed(_ data: Data, receive: (Int, Int, String) -> Void) {
+    /// `status`: the value of the "search" subscription, each time it changes.
+    mutating func feed(_ data: Data, status: (String) -> Void = { _ in }, receive: (Int, Int, String) -> Void) {
         line.append(data)
         while let end = line.firstIndex(of: 10) {
             let row = line[..<end]
             line.removeSubrange(...end)
+            if row.starts(with: Self.subscribed) {
+                if let colon = row.range(of: Data(" : ".utf8)) { status(String(decoding: row[colon.upperBound...], as: UTF8.self)) }
+                continue
+            }
             guard row.starts(with: "%output %".utf8), let space = row.dropFirst(9).firstIndex(of: 32),
                   let pane = Int(String(decoding: row.dropFirst(9)[..<space], as: UTF8.self)) else { continue }
             var output = row[(space + 1)...]
@@ -123,13 +216,29 @@ struct TmuxTurnStream {
     }
 }
 
+/// What the panes of a session said so far, kept as long as its observer:
+/// the state belongs to the pane, even if the tab that launched it closes.
+@MainActor
+final class TerminalTurnLog {
+    var panes: [Int: TerminalTurns] = [:]
+    /// The pane that spoke last: the one whose question a key answers.
+    var last: Int?
+    var activity: AgentActivity? { last.flatMap { panes[$0]?.activity } }
+    nonisolated init() {}
+}
+
 /// One control client shared by all views of a session. It never writes to
-/// the shell or participates in choosing the size of its windows.
+/// the shell or participates in choosing the size of its windows. The one
+/// line it says is a subscription: tmux tells it, at most once a second and
+/// only on a change, whether the agent still runs and which folder the shell
+/// stands in, so nothing here has to ask.
 final class TmuxTurnObserver: Sendable {
+    let log = TerminalTurnLog()
     private let input = Pipe()
     private let pending: OSAllocatedUnfairLock<Process?>
 
     init(tmux: String, server: String, name: String,
+         status: @escaping @MainActor (TmuxTurnObserver, String) -> Void,
          receive: @escaping @MainActor (TmuxTurnObserver, Int, Int, String) -> Void) {
         let process = Process(), output = Pipe()
         // The terminal beside this one is forked with every descriptor left
@@ -139,10 +248,13 @@ final class TmuxTurnObserver: Sendable {
         for end in [input, output].flatMap({ [$0.fileHandleForReading, $0.fileHandleForWriting] }) {
             _ = fcntl(end.fileDescriptor, F_SETFD, FD_CLOEXEC)
         }
+        // Its session may be gone by the time the line below is written.
+        _ = fcntl(input.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
         process.executableURL = URL(fileURLWithPath: tmux)
         // A read-only client can also block unrelated tmux send-keys calls.
-        // The private input pipe stays empty until it closes on detach.
-        process.arguments = ["-L", server, "-C", "attach-session", "-E", "-f", "ignore-size", "-t", "=" + name + ":"]
+        // The private input pipe carries the subscription and closes on detach.
+        // -u: the folder's name as it is, whatever the app's locale.
+        process.arguments = ["-u", "-L", server, "-C", "attach-session", "-E", "-f", "ignore-size", "-t", "=" + name + ":"]
         process.standardInput = input
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice
@@ -152,7 +264,11 @@ final class TmuxTurnObserver: Sendable {
             let data = handle.availableData
             guard !data.isEmpty, let self else { handle.readabilityHandler = nil; return }
             stream.withLock { parser in
-                parser.feed(data) { pane, code, payload in
+                parser.feed(data, status: { value in
+                    DispatchQueue.main.async { [weak self] in
+                        if let self { status(self, value) }
+                    }
+                }) { pane, code, payload in
                     DispatchQueue.main.async { [weak self] in
                         if let self { receive(self, pane, code, payload) }
                     }
@@ -161,12 +277,18 @@ final class TmuxTurnObserver: Sendable {
         }
     }
 
+    private static let subscribe = "refresh-client -B 'search::#{@search-agent-state}|#{pane_current_path}'\n"
+
     // The first view to receive output attaches, even while the UI is busy.
     func attach() {
         pending.withLock { process in
             guard let client = process else { return }
             process = nil
-            DispatchQueue.global(qos: .userInitiated).async { try? client.run() }
+            let input = input
+            DispatchQueue.global(qos: .userInitiated).async {
+                guard (try? client.run()) != nil else { return }
+                try? input.fileHandleForWriting.write(contentsOf: Data(Self.subscribe.utf8))
+            }
         }
     }
 

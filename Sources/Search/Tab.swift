@@ -1552,6 +1552,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
 
     /// x: kanvas yang hidup di tab ini (lihat CanvasSession.swift).
     @Published private(set) var canvas: CanvasSession?
+    private var canvasWatch: AnyCancellable?
 
     /// Mengubah tab kosong ini menjadi kanvas. `id` yang sama membuka kanvas yang sama.
     @discardableResult
@@ -1559,19 +1560,22 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
         guard canvas == nil, terminal == nil, address == nil, page == nil, markdown == nil else { return false }
         if built != nil { discard(closing: true) }
         draft = ""
-        canvas = CanvasSession(id: id, privateTab: shy)
+        let session = CanvasSession(id: id, privateTab: shy)
+        // Its name is the tab's.
+        canvasWatch = session.$name.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.objectWillChange.send() }
+        canvas = session
         icon = NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: AppLocalization.text("Canvas"))
         return true
     }
 
     /// Mengubah tab kosong ini menjadi terminal. Jawab false kalau tab sudah berisi sesuatu.
     @discardableResult
-    func openTerminal(session name: String? = nil, directory: String? = nil, command: String? = nil, title: String? = nil) -> Bool {
+    func openTerminal(session name: String? = nil, directory: String? = nil, command: String? = nil, title: String? = nil, prompt: String? = nil) -> Bool {
         guard terminal == nil, address == nil, page == nil, markdown == nil else { return false }
         // Tab kosong kadang sudah punya web view yang dibuat lebih awal: dilepas dulu.
         if built != nil { discard(closing: true) }
         draft = ""
-        let session = TerminalSession(name: name, directory: directory, command: command, title: title)
+        let session = TerminalSession(name: name, directory: directory, command: command, title: title, prompt: prompt, remembers: !shy)
         session.onNotice = { [weak self, weak session] notice in
             guard let self, self.terminal === session else { return }
             if !SiteNotifications.seen(self) { agentFinishedUnseen = true }
@@ -1742,7 +1746,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     var label: String {
         if let name, !name.isEmpty { return name }
         if let terminal { return terminal.title.isEmpty ? "Terminal" : terminal.title }
-        if canvas != nil { return AppLocalization.text("Canvas") }
+        if let canvas { return canvas.title }
         if let page { return page.title }
         if atPinnedPage, let pinTitle, !pinTitle.isEmpty { return pinTitle }
         if popup, let host = address?.host(), !host.isEmpty {
@@ -2227,6 +2231,11 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
         // Only a site let reach servers on this Mac (see LocalServers.swift).
         if let local = LocalServers.script(for: url ?? pageAddress, shy: shy) {
             add(local, .atDocumentStart, mainFrameOnly: true, in: .page)
+        }
+        // Only a site in Developer Mode: what goes wrong on it, to send to an
+        // agent in a terminal (see PageToTerminal.swift).
+        if DevMode.shared.isOn(url ?? pageAddress, shy: shy) {
+            add(PageErrors.script, .atDocumentStart, mainFrameOnly: true, in: .page)
         }
         // Every frame, in the page's own world: a page an extension lists
         // reaches it as chrome.runtime (see ExtensionExternal.swift).

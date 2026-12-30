@@ -905,6 +905,11 @@ struct SettingsPanel: View {
                 Pill("Export…") { browser.exportSettings() }
                 Pill("Import…") { browser.importSettings() }
             }
+        case "general.dailyCopies":
+            HStack(spacing: 8) {
+                Pill(AppLocalization.text("Show in Finder")) { DailyCopies.show() }
+                Pill(AppLocalization.text("Restore…")) { DailyCopies.choose(announcing: browser) }
+            }
         case "general.exportSpaces":
             Pill("Export Spaces…") { browser.exportSpaces() }
         case "general.exportBookmarks":

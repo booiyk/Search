@@ -1,5 +1,88 @@
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "id=$(sed -n 's/.*\"session_id\" *: *\"\\([0-9A-Fa-f-]*\\)\".*/\\1/p' | head -n 1); printf '{\"terminalSequence\":\"\\\\u001b]777;search-claude-ready:%s\\\\u0007\"}\\n' \"$id\""
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "id=$(sed -n 's/.*\"session_id\" *: *\"\\([0-9A-Fa-f-]*\\)\".*/\\1/p' | head -n 1); printf '{\"terminalSequence\":\"\\\\u001b]777;search-claude-working:%s\\\\u0007\"}\\n' \"$id\""
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "AskUserQuestion|ExitPlanMode",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' '{\"terminalSequence\":\"\\u001b]777;search-claude-waiting\\u0007\"}'"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' '{\"terminalSequence\":\"\\u001b]777;search-claude-waiting\\u0007\"}'"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt|elicitation_dialog|elicitation_url_dialog",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' '{\"terminalSequence\":\"\\u001b]777;search-claude-waiting\\u0007\"}'"
+          }
+        ]
+      }
+    ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' '{\"terminalSequence\":\"\\u001b]777;search-claude-resumed\\u0007\"}'"
+          }
+        ]
+      }
+    ],
+    "PermissionDenied": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' '{\"terminalSequence\":\"\\u001b]777;search-claude-resumed\\u0007\"}'"
+          }
+        ]
+      }
+    ],
+    "ElicitationResult": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' '{\"terminalSequence\":\"\\u001b]777;search-claude-resumed\\u0007\"}'"
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [
@@ -16,6 +99,16 @@
           {
             "type": "command",
             "command": "printf '%s\\n' '{\"terminalSequence\":\"\\u001b]777;search-claude-error\\u0007\"}'"
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' '{\"terminalSequence\":\"\\u001b]777;search-claude-ready\\u0007\"}'"
           }
         ]
       }

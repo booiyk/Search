@@ -12,7 +12,8 @@ final class TerminalNotificationTests: XCTestCase {
         XCTAssertNil(send("state=idle:app=codex"))
         XCTAssertNil(send("state=working:app=codex"))
         XCTAssertNil(send("state=done:id=child:app=codex"))
-        XCTAssertNil(send("state=blocked:kind=permission:app=codex"))
+        XCTAssertEqual(send("state=blocked:kind=permission:app=codex"), TerminalNotice(agent: .codex, event: .waiting))
+        XCTAssertNil(send("state=blocked:kind=permission:app=codex"), "one question, one notice")
         XCTAssertNil(send("state=working:app=codex"))
         XCTAssertEqual(send("state=done:app=codex"), TerminalNotice(agent: .codex, event: .done))
         XCTAssertNil(send("state=done:app=codex"))
@@ -71,6 +72,95 @@ final class TerminalNotificationTests: XCTestCase {
         XCTAssertNil(turns.receive("state=clear", code: 7501, launch: nil))
         XCTAssertEqual(turns.receive("search-claude-error", code: 777, launch: nil),
                        TerminalNotice(agent: .claude, event: .error))
+    }
+
+    func testActivityFollowsEachAgentsOwnWords() {
+        var turns = TerminalTurns()
+        func send(_ value: String) { _ = turns.receive(value, code: 7501, launch: nil) }
+        XCTAssertNil(turns.activity)
+        for (state, activity) in [("idle", AgentActivity.ready), ("working", .working), ("blocked", .waiting),
+                                  ("done", .done), ("error", .error)] {
+            send("state=\(state):app=codex")
+            XCTAssertEqual(turns.activity, activity)
+            XCTAssertEqual(turns.activity?.takesTask, activity != .waiting)
+        }
+        XCTAssertEqual(turns.agent, .codex)
+        send("state=clear")
+        XCTAssertNil(turns.activity)
+        XCTAssertNil(turns.agent)
+    }
+
+    func testClaudesHooksSayWhenItWaitsAndWhenItGoesOn() {
+        var turns = TerminalTurns()
+        func hook(_ word: String) -> TerminalNotice? { turns.receive("search-claude-" + word, code: 777, launch: nil) }
+        let id = "11111111-2222-4333-8444-555555555555"
+        XCTAssertNil(hook("ready:" + id))
+        XCTAssertEqual(turns.activity, .ready)
+        XCTAssertEqual(turns.conversation, id)
+        XCTAssertNil(hook("working:; rm -rf ~"))
+        XCTAssertEqual(turns.conversation, id, "only an id is ever kept")
+        XCTAssertNil(hook("resumed"), "a tool nobody was asked about changes nothing")
+        XCTAssertEqual(turns.activity, .working)
+        // The permission's own hook, then the notification six seconds on.
+        XCTAssertEqual(hook("waiting"), TerminalNotice(agent: .claude, event: .waiting))
+        XCTAssertNil(hook("waiting"))
+        XCTAssertEqual(turns.activity, .waiting)
+        turns.answered()
+        XCTAssertEqual(turns.activity, .working)
+        XCTAssertEqual(hook("waiting"), TerminalNotice(agent: .claude, event: .waiting))
+        XCTAssertNil(hook("resumed"))
+        XCTAssertEqual(turns.activity, .working)
+        XCTAssertEqual(hook("stop"), TerminalNotice(agent: .claude, event: .done))
+        XCTAssertEqual(turns.activity, .done)
+        turns.answered()
+        XCTAssertEqual(turns.activity, .done, "a key at its prompt answers nothing")
+        XCTAssertNil(hook("unknown"))
+    }
+
+    func testBundledHooksSayOnlyWordsTheTerminalKnows() throws {
+        let folder = try XCTUnwrap(TerminalSession.bundled("search-terminal", holding: "hooks/hooks.json"))
+        struct File: Decodable {
+            struct Group: Decodable { struct Hook: Decodable { let command: String }; let hooks: [Hook] }
+            let hooks: [String: [Group]]
+        }
+        let file = try JSONDecoder().decode(File.self, from: Data(contentsOf: URL(fileURLWithPath: folder + "/hooks/hooks.json")))
+        let said = ["SessionStart": AgentActivity.ready, "UserPromptSubmit": .working, "PermissionRequest": .waiting,
+                    "Notification": .waiting, "PreToolUse": .waiting, "Stop": .done, "StopFailure": .error, "Interrupt": .ready]
+        for (event, activity) in said {
+            let command = try XCTUnwrap(file.hooks[event]?.first?.hooks.first?.command)
+            let process = Process(), input = Pipe(), output = Pipe()
+            process.executableURL = URL(fileURLWithPath: "/bin/sh")
+            process.arguments = ["-c", command]
+            process.standardInput = input
+            process.standardOutput = output
+            try process.run()
+            input.fileHandleForWriting.write(Data(#"{"cwd":"/a \"b\"","session_id":"11111111-2222-4333-8444-555555555555"}"#.utf8))
+            try input.fileHandleForWriting.close()
+            let answer = try JSONDecoder().decode([String: String].self, from: output.fileHandleForReading.readDataToEndOfFile())
+            let sequence = try XCTUnwrap(answer["terminalSequence"])
+            XCTAssertTrue(sequence.hasPrefix("\u{1b}]777;") && sequence.hasSuffix("\u{7}"), event)
+            var turns = TerminalTurns()
+            _ = turns.receive(String(sequence.dropFirst(6).dropLast()), code: 777, launch: nil)
+            XCTAssertEqual(turns.activity, activity, event)
+            if event == "SessionStart" { XCTAssertNotNil(turns.conversation) }
+        }
+    }
+
+    func testTheSubscriptionsLineIsReadApartFromOutput() {
+        var stream = TmuxTurnStream()
+        var values: [String] = [], records: [String] = []
+        let input = """
+        %begin 1 2 0
+        %end 1 2 0
+        %subscription-changed search $0 - - - : running|/tmp/a : b
+        %output %1 %subscription-changed search : no
+        %subscription-changed other $0 - - - : no
+        %output %1 \\033]7501;state=done:app=codex\\007
+
+        """
+        for byte in input.utf8 { stream.feed(Data([byte]), status: { values.append($0) }) { records.append($2) } }
+        XCTAssertEqual(values, ["running|/tmp/a : b"])
+        XCTAssertEqual(records, ["state=done:app=codex"])
     }
 
     func testOnlyRecognizedRootReportsOrLaunchExitNotify() {

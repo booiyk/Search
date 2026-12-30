@@ -9941,19 +9941,29 @@ final class Browser: NSObject, ObservableObject {
 
     /// x: tab terminal baru, di baris sidebar seperti tab lain.
     @discardableResult
-    func newTerminalTab() -> Tab {
-        let tab = newTab()
-        tab.openTerminal()
+    func newTerminalTab() -> Tab { newTerminalTab(in: terminalFolder) }
+
+    /// A shell in FOLDER, or in your home folder.
+    @discardableResult
+    func newTerminalTab(in folder: String?, shy: Bool = false) -> Tab {
+        let tab = shy ? newShyTab() : newTab()
+        tab.openTerminal(directory: folder)
         editing = false
         return tab
+    }
+
+    /// Where the terminal in front stands: one opened beside it starts there
+    /// too, as in Terminal. Nil with a page in front, or the folder gone.
+    private var terminalFolder: String? {
+        active?.terminal?.directory.flatMap { FileManager.default.isExecutableFile(atPath: $0) ? $0 : nil }
     }
 
     /// x: tab terminal di sebuah folder yang langsung menjalankan agen
     /// (dipakai node folder di kanvas).
     @discardableResult
-    func startAgent(in path: String, command: String, label: String, shy: Bool = false) -> Tab {
+    func startAgent(in path: String, command: String, label: String, shy: Bool = false, prompt: String? = nil) -> Tab {
         let tab = shy ? newShyTab() : newTab()
-        tab.openTerminal(directory: path, command: command, title: label)
+        tab.openTerminal(directory: path, command: command, title: label, prompt: prompt)
         editing = false
         return tab
     }
@@ -10282,6 +10292,7 @@ final class Browser: NSObject, ObservableObject {
                 let tab = Tab(space: space)
                 prepare(tab)
                 tab.openTerminal(session: name)
+                tab.name = entry.name
                 tab.groupID = groups.contains(where: { $0.id == entry.groupID }) ? entry.groupID : nil
                 row.append(tab)
                 bySavedIndex[savedIndex] = tab
@@ -12072,11 +12083,44 @@ final class Browser: NSObject, ObservableObject {
         editing = false
     }
 
+    /// A saved canvas by its id: the tab that has it, in whichever window,
+    /// or a new one. Two tabs of one canvas would write over each other.
+    func openCanvas(_ id: String) {
+        for browser in [self] + Browsers.all.filter({ $0 !== self && $0.profileID == profileID }) {
+            guard let tab = browser.tabs.first(where: { !$0.shy && $0.canvas?.id == id }) else { continue }
+            if browser !== self { browser.window?.makeKeyAndOrderFront(nil) }
+            browser.editing = false
+            browser.select(tab, taking: true)
+            return
+        }
+        let tab = newTab()
+        // From a private canvas or window there is no saved one to show.
+        guard !tab.shy else { return }
+        tab.openCanvas(id: id)
+        editing = false
+    }
+
+    /// Another canvas, empty, in a tab of its own.
+    func newCanvas() {
+        if privateWindow || active?.shy == true { return openCanvasFromMenu() }
+        openCanvas(CanvasSession.create())
+    }
+
+    /// The canvas goes to the Trash; the folders on it, and the terminals
+    /// opened from it, are left as they are.
+    func deleteCanvas(_ canvas: CanvasSession) {
+        guard canvas.discard() else { return }
+        for browser in [self] + Browsers.all.filter({ $0 !== self }) {
+            for tab in browser.tabs where tab.canvas === canvas { browser.close(tab) }
+        }
+    }
+
     /// x: "Open Terminal" di daftar saran New tab.
     func openTerminalFromMenu() {
         if let group = launchGroup {
+            let folder = terminalFolder
             newTab(inGroup: group, allowFloating: false)
-            active?.openTerminal()
+            active?.openTerminal(directory: folder)
             editing = false
         } else {
             newTerminalTab()

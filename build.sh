@@ -193,6 +193,9 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 if [ -d Resources ]; then
   cp -R Resources/. "$APP/Contents/Resources/"
   find "$APP/Contents/Resources" -name .DS_Store -delete
+  # A link to the checkout's own in the repository; the file itself in the app.
+  rm -f "$APP/Contents/Resources/search-browser/search-mcp"
+  cp search-mcp "$APP/Contents/Resources/search-browser/search-mcp"
 fi
 cp "$BINARY" "$APP/Contents/MacOS/$NAME"
 # The binary says which SDK it was built with, and AppKit draws the app the

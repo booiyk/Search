@@ -596,6 +596,114 @@ final class DeveloperWorkflowTests: XCTestCase {
         XCTAssertNil(ShortcutStore.shared.customCommand(on: KeyCombo("return")))
     }
 
+    func testTheCanvasKnowsAnAgentThatWaitsAndGivesItNoTask() async throws {
+        let project = try XCTUnwrap(try canvas().folders.first)
+        let command = #"""
+        printf '\033]7501;state=blocked:kind=permission:app=codex\007'
+        read -r line
+        printf '\033]7501;state=idle:app=codex\007'
+        read -r line; print -r -- "$line" > "$ZDOTDIR/task"
+        """#
+        let tab = browser.startAgent(in: project.path, command: command, label: "Agent")
+        let session = try XCTUnwrap(tab.terminal)
+        sessions.append(session)
+        browser.newTab()
+        XCTAssertFalse(session.give(task: "too early"), "nothing heard from it yet")
+        let waiting = await eventually { session.activity == .waiting }
+        XCTAssertTrue(waiting)
+        XCTAssertFalse(session.give(task: "yes"), "Return would answer its question")
+        XCTAssertEqual(SiteNotifications.shared.recorded.last { $0["tab"] == tab.id.uuidString }?["body"],
+                       AppLocalization.text("Waiting for your answer."))
+        session.view.send(txt: "\r")
+        let ready = await eventually { session.activity == .ready }
+        XCTAssertTrue(ready)
+        XCTAssertTrue(session.give(task: "tidy up"))
+        let task = URL(fileURLWithPath: project.path + "/task")
+        let given = await eventually { (try? String(contentsOf: task, encoding: .utf8)) == "tidy up\n" }
+        XCTAssertTrue(given)
+        let ended = await eventually { session.agentRunning == false }
+        XCTAssertTrue(ended)
+        XCTAssertNil(session.activity)
+        XCTAssertFalse(session.give(task: "rm -rf"), "a shell is never given a task")
+    }
+
+    func testOneTaskStartsTheAgentInEveryConnectedFolder() async throws {
+        let session = try canvas()
+        let node = try XCTUnwrap(session.folders.first)
+        let task = "Fix 'it' && $HOME\n--now"
+        let opened = await session.launchConnected(task: task, in: browser)
+        sessions += opened.compactMap(\.terminal)
+        XCTAssertEqual(opened.count, 1)
+        let started = URL(fileURLWithPath: node.path + "/started")
+        let ran = await eventually { (try? String(contentsOf: started, encoding: .utf8))?.hasSuffix("--now\n") == true }
+        XCTAssertTrue(ran)
+        XCTAssertEqual(try String(contentsOf: started, encoding: .utf8), "\(node.path)\n--cd\n\(node.path)\n--\n\(task)\n")
+        // Found again, and silent so far: named, not typed at.
+        _ = await session.launchConnected(task: task, in: browser)
+        XCTAssertTrue(browser.announcement?.contains(node.name) == true)
+    }
+
+    func testASessionLostToARestartComesBackInItsFolderAndOffersTheConversation() async throws {
+        guard let tmux = TerminalSession.tmuxPath else { throw XCTSkip("tmux required") }
+        let fixture = try canvas()
+        let node = try XCTUnwrap(fixture.folders.first)
+        let launched = await fixture.launch(node, agent: .codex, in: browser)
+        let first = try XCTUnwrap(launched?.terminal)
+        sessions.append(first)
+        let started = URL(fileURLWithPath: node.path + "/started")
+        let ran = await eventually { FileManager.default.fileExists(atPath: started.path) }
+        XCTAssertTrue(ran)
+        XCTAssertEqual(TerminalRecords[first.name]?.agent, .codex)
+        let real = URL(fileURLWithPath: node.path).resolvingSymlinksInPath().path
+        let followed = await eventually {
+            TerminalRecords[first.name].map { URL(fileURLWithPath: $0.directory).resolvingSymlinksInPath().path } == real
+        }
+        XCTAssertTrue(followed)
+        // What a restart of the Mac does to it: tmux's session gone, x's record not.
+        first.terminate(preservingSession: true)
+        let kill = try Process.run(URL(fileURLWithPath: tmux), arguments: ["-L", TerminalSession.tmuxServer, "kill-session", "-t", "=" + first.name])
+        kill.waitUntilExit()
+        try FileManager.default.removeItem(at: started)
+        let back = TerminalSession(name: first.name)
+        sessions.append(back)
+        let offered = await eventually { back.view.visibleRowsText(0..<6).joined().contains("Codex") }
+        XCTAssertTrue(offered)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: started.path), "nothing runs before you say so")
+        back.view.send(txt: "\r")
+        let resumed = await eventually { FileManager.default.fileExists(atPath: started.path) }
+        XCTAssertTrue(resumed)
+        let words = try String(contentsOf: started, encoding: .utf8).split(separator: "\n").map(String.init)
+        XCTAssertEqual(words.first.map { URL(fileURLWithPath: $0).resolvingSymlinksInPath().path }, real)
+        XCTAssertEqual(Array(words.dropFirst().prefix(2)), ["resume", "--last"])
+        let running = await eventually { back.agentRunning == true }
+        XCTAssertTrue(running)
+    }
+
+    func testAPrivateTerminalIsNeverWrittenDown() async throws {
+        let tab = browser.newTerminalTab(in: TestWorld.home.path, shy: true)
+        let session = try XCTUnwrap(tab.terminal)
+        sessions.append(session)
+        if TerminalSession.tmuxPath != nil {
+            let known = await eventually { session.directory != nil }
+            XCTAssertTrue(known)
+        }
+        XCTAssertNil(TerminalRecords[session.name])
+    }
+
+    func testATerminalOpenedBesideAnotherStartsInItsFolder() async throws {
+        guard TerminalSession.tmuxPath != nil else { throw XCTSkip("tmux required") }
+        let folder = TestWorld.home.appendingPathComponent("beside")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let first = try XCTUnwrap(browser.newTerminalTab(in: folder.path).terminal)
+        sessions.append(first)
+        let known = await eventually { first.directory?.hasSuffix("/beside") == true }
+        XCTAssertTrue(known)
+        let second = try XCTUnwrap(browser.newTerminalTab().terminal)
+        sessions.append(second)
+        let same = await eventually { second.directory == first.directory }
+        XCTAssertTrue(same)
+    }
+
     private func canvas(path: String? = nil, linkedTo name: String? = nil) throws -> CanvasSession {
         let id = UUID().uuidString.lowercased()
         let folder = Store.file("canvas")

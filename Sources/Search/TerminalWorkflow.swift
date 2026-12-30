@@ -6,7 +6,52 @@ import WebKit
 @MainActor
 final class SearchTerminalView: LocalProcessTerminalView {
     var openWeb: ((URL) -> Void)?
+    /// What you type, on its way to the shell.
+    var typed: ((ArraySlice<UInt8>) -> Void)?
     private var localPress: (point: CGPoint, url: URL)?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        registerForDraggedTypes([.fileURL])
+    }
+
+    required init?(coder: NSCoder) { fatalError("made in code") }
+
+    override func send(source: TerminalView, data: ArraySlice<UInt8>) {
+        super.send(source: source, data: data)
+        typed?(data)
+    }
+
+    // MARK: files dropped: their paths, typed, as Terminal does
+
+    private func files(in drag: NSDraggingInfo) -> [URL] {
+        drag.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        files(in: sender).isEmpty ? [] : .copy
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { draggingEntered(sender) }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let paths = files(in: sender).compactMap { Self.typedPath($0.path) }
+        guard !paths.isEmpty else { return false }
+        pasteText(paths.joined(separator: " ") + " ")
+        window?.makeFirstResponder(self)
+        return true
+    }
+
+    /// A path as a shell reads it back, every other character behind a
+    /// backslash. Nil for a name with a line break or another control
+    /// character, which a shell would take for a key.
+    static func typedPath(_ path: String) -> String? {
+        guard !path.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) || CharacterSet.newlines.contains($0) }) else { return nil }
+        return path.map { character in
+            let plain = !character.isASCII || character.isLetter || character.isNumber || "/._-+,:@%".contains(character)
+            return plain ? String(character) : "\\" + String(character)
+        }.joined()
+    }
 
     override func requestOpenLink(source: TerminalView, request: TerminalLinkRequest) {
         if let url = Self.webURL(request.link, explicit: request.isExplicit), let openWeb {
@@ -92,24 +137,5 @@ extension Browser {
         guard let source = tabInFront, source.isWeb, source.page == nil else { return nil }
         return tabs.filter { $0.shy == source.shy && $0.terminal?.isRunning == true }
             .max { $0.touched < $1.touched }
-    }
-
-    /// Selection when there is one, otherwise the page address; one explicit paste.
-    func sendPageToTerminal() {
-        guard let source = tabInFront, let target = terminalForWeb, let session = target.terminal,
-              let url = source.address else { return }
-        let send: (String) -> Void = { [weak self, weak source, weak target, weak session] selection in
-            guard let self, let source, let target, let session,
-                  self.tabInFront === source, source.address == url, target.terminal === session,
-                  self.tabs.contains(where: { $0 === target }) else { return }
-            let text = selection.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? url.absoluteString : selection
-            guard session.pasteWebText(text) else { return }
-            self.focusPane(target)
-            self.announce(AppLocalization.text("Sent to ") + target.label)
-        }
-        guard let web = source.built else { return send("") }
-        web.evaluateJavaScript(PageView.selected, in: nil, in: .defaultClient) { result in
-            send((try? result.get()) as? String ?? "")
-        }
     }
 }

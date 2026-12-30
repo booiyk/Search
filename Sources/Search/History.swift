@@ -564,6 +564,8 @@ final class History: ObservableObject {
     /// and bookmarks wear it, so it stays.
     private func removeVisits(_ doomed: [Visit], iconless: Set<String> = []) {
         guard !doomed.isEmpty else { return }
+        // Written without them, then the copies that still have them go.
+        defer { DispatchQueue.global(qos: .utility).async { DailyCopies.forgetHistory() } }
         if doomed.count == 1 {
             let visit = doomed[0]
             if !iconless.contains(visit.key), let url = URL(string: visit.url) { Favicons.shared.forget(url) }

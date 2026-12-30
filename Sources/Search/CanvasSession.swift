@@ -110,6 +110,8 @@ private struct CanvasFile: Codable {
     /// Geseran kotak agen dari tengah papan. Kosong untuk berkas lama: di tengah.
     var agentX: Double? = nil
     var agentY: Double? = nil
+    /// Nama kanvas. Kosong untuk kanvas pertama dan berkas lama.
+    var name: String? = nil
 }
 
 // MARK: - gaya
@@ -156,6 +158,10 @@ final class CanvasSession: ObservableObject {
     /// dikali zoom): diseret seperti foldernya.
     @Published private(set) var agentOffset: CGPoint = .zero
     @Published private var privateTerminals: [UUID: [String: String]] = [:]
+    /// Nama yang diberikan; kosong untuk kanvas pertama sebelum dinamai.
+    @Published private(set) var name: String?
+    var title: String { name ?? AppLocalization.text("Canvas") }
+    var isPrivate: Bool { file == nil }
 
     /// The board as it was before a change, for ⌘Z and ⇧⌘Z; this run only.
     private struct Board: Equatable {
@@ -211,6 +217,8 @@ final class CanvasSession: ObservableObject {
 
     static let zoomLimits: ClosedRange<CGFloat> = 0.4...2.5
     private let file: URL?
+    /// In the Trash: nothing still on screen may write it back.
+    private var gone = false
 
     init(id: String? = nil, privateTab: Bool = false) {
         let key = id ?? String(UUID().uuidString.prefix(8)).lowercased()
@@ -227,6 +235,7 @@ final class CanvasSession: ObservableObject {
             if let raw = saved.agent, let kind = CanvasAgent(rawValue: raw) {
                 agent = kind
             }
+            name = saved.name
             if let zoom = saved.zoom {
                 self.zoom = min(max(CGFloat(zoom), Self.zoomLimits.lowerBound), Self.zoomLimits.upperBound)
             }
@@ -256,11 +265,68 @@ final class CanvasSession: ObservableObject {
     }
 
     func save() {
-        guard let file else { return }
+        guard let file, !gone else { return }
         let snapshot = CanvasFile(folders: folders, agent: agent.rawValue, zoom: Double(zoom),
-                                  agentX: Double(agentOffset.x), agentY: Double(agentOffset.y))
+                                  agentX: Double(agentOffset.x), agentY: Double(agentOffset.y),
+                                  name: name)
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         try? data.write(to: file, options: .atomic)
+    }
+
+    // MARK: several canvases
+
+    /// The one "Open Canvas" opens.
+    static let main = "utama"
+
+    struct Saved: Identifiable, Equatable {
+        let id: String
+        let title: String
+    }
+
+    /// Every canvas kept on this Mac, the first one first, then by name.
+    static func saved() -> [Saved] {
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory(), includingPropertiesForKeys: nil)) ?? []
+        let found = files.compactMap { file -> Saved? in
+            let stem = file.deletingPathExtension().lastPathComponent
+            guard file.pathExtension == "json", stem.hasPrefix("canvas-"), let data = try? Data(contentsOf: file),
+                  let canvas = try? JSONDecoder().decode(CanvasFile.self, from: data) else { return nil }
+            return Saved(id: String(stem.dropFirst("canvas-".count)), title: canvas.name ?? AppLocalization.text("Canvas"))
+        }
+        return found.sorted {
+            if ($0.id == main) != ($1.id == main) { return $0.id == main }
+            return $0.title.localizedStandardCompare($1.title) == .orderedAscending
+        }
+    }
+
+    /// A new, empty canvas on disk, with the first free "Canvas 2" for a name.
+    static func create() -> String {
+        let taken = Set(saved().map(\.title))
+        var number = 2
+        while taken.contains(AppLocalization.format("Canvas %@", number)) { number += 1 }
+        let canvas = CanvasSession()
+        canvas.name = AppLocalization.format("Canvas %@", number)
+        canvas.save()
+        return canvas.id
+    }
+
+    func rename(_ text: String) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text != name else { return }
+        name = text
+        save()
+    }
+
+    /// Its file to the Trash. False, and nothing changed, where that failed.
+    func discard() -> Bool {
+        guard let file else { return false }
+        if FileManager.default.fileExists(atPath: file.path) {
+            // A test world's canvases never reach the person's Trash.
+            let moved = Store.testing ? (try? FileManager.default.removeItem(at: file)) != nil
+                                      : (try? FileManager.default.trashItem(at: file, resultingItemURL: nil)) != nil
+            guard moved else { return false }
+        }
+        gone = true
+        return true
     }
 
     /// Memberi tiap folder warna yang belum dipakai folder lain.
@@ -289,6 +355,13 @@ final class CanvasSession: ObservableObject {
         panel.message = AppLocalization.text("Choose a folder to add to the canvas")
         guard panel.runModal() == .OK else { return }
         add(panel.urls)
+    }
+
+    /// Dropped from the Finder: the folders among them. False if none was.
+    func drop(_ urls: [URL]) -> Bool {
+        let dropped = urls.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true }
+        add(dropped)
+        return !dropped.isEmpty
     }
 
     func add(_ urls: [URL]) {
@@ -359,15 +432,31 @@ final class CanvasSession: ObservableObject {
     /// The cables: the main agent, started in every folder joined to it (or
     /// found again where it is still at work), one after another. The canvas
     /// stays in front.
+    /// `task`: given to each, one just started or one already there. An agent
+    /// that is asking you something, or hasn't said what it is doing, isn't
+    /// sent it (TerminalSession.give), and is named afterwards.
     @discardableResult
-    func launchConnected(in browser: Browser, privateTab: Bool = false) async -> [Tab] {
+    func launchConnected(task: String? = nil, in browser: Browser, privateTab: Bool = false) async -> [Tab] {
         let board = browser.activeID
-        var opened: [Tab] = []
+        var opened: [Tab] = [], missed: [String] = []
         for node in folders.filter(\.connected).sorted(by: { $0.y < $1.y }) {
-            if let tab = await launch(node, agent: agent, in: browser, privateTab: privateTab) { opened.append(tab) }
+            let before = terminalNames(for: node, privateTab: privateTab)[agent.rawValue]
+            let tab = await launch(node, agent: agent, task: task, in: browser, privateTab: privateTab)
+            if let tab { opened.append(tab) }
+            if let task {
+                // A new terminal was started with it; one found again is told.
+                let started = tab != nil && tab?.terminal?.name != before
+                if !started, tab?.terminal?.give(task: task) != true { missed.append(node.name) }
+            }
             // Back here before the next: launch stops where another tab was
             // picked meanwhile.
             if let home = browser.tabs.first(where: { $0.id == board }) { browser.focusPane(home) }
+        }
+        if !missed.isEmpty {
+            browser.announce(AppLocalization.format("Not sent to %@: the agent there is waiting for you or can't be read. Open its terminal.",
+                                                    missed.joined(separator: ", ")))
+        } else if task != nil {
+            browser.announce(AppLocalization.format("Task sent to %@ folders", opened.count))
         }
         return opened
     }
@@ -385,7 +474,7 @@ final class CanvasSession: ObservableObject {
 
     /// `another`: a further terminal beside the ones the folder has.
     @discardableResult
-    func launch(_ node: CanvasNode, agent: CanvasAgent, another: Bool = false, in browser: Browser, privateTab: Bool = false) async -> Tab? {
+    func launch(_ node: CanvasNode, agent: CanvasAgent, another: Bool = false, task: String? = nil, in browser: Browser, privateTab: Bool = false) async -> Tab? {
         guard !agent.command.isEmpty else { return nil }
         var isFolder: ObjCBool = false
         guard node.path.hasPrefix("/"), FileManager.default.fileExists(atPath: node.path, isDirectory: &isFolder),
@@ -421,7 +510,7 @@ final class CanvasSession: ObservableObject {
                 }
             }
         }
-        let tab = browser.startAgent(in: node.path, command: agent.command, label: node.name + " · " + CanvasAgent.Slot(agent: agent, number: number, name: "").label, shy: privateTab)
+        let tab = browser.startAgent(in: node.path, command: agent.command, label: node.name + " · " + CanvasAgent.Slot(agent: agent, number: number, name: "").label, shy: privateTab, prompt: task)
         if let index = folders.firstIndex(where: { $0.id == node.id }), let name = tab.terminal?.name {
             if privateTab {
                 if privateTerminals[node.id] == nil { privateTerminals[node.id] = [:] }
@@ -469,6 +558,11 @@ struct CanvasTabView: View {
     var privateTab = false
     /// The zoom a pinch started from, while it runs.
     @State private var magnifyBase: CGFloat?
+    /// A folder from the Finder is over the board.
+    @State private var landing = false
+    @State private var repositories: [UUID: FolderGit] = [:]
+    /// The task for every folder is being written.
+    @State private var writing = false
 
     var body: some View {
         ZStack {
@@ -516,6 +610,10 @@ struct CanvasTabView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        if let browser, !privateTab {
+                            Divider().frame(height: 15)
+                            CanvasMenu(session: session, browser: browser)
+                        }
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: 12) {
                                 Divider().frame(height: 15)
@@ -526,6 +624,21 @@ struct CanvasTabView: View {
                             EmptyView()
                         }
                         Divider().frame(height: 15)
+                        Button { writing = true } label: {
+                            Image(systemName: "text.bubble")
+                                .frame(width: 22, height: 22)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(connected.isEmpty || !session.agent.takesTask)
+                        .help(AppLocalization.text("One task for every connected folder"))
+                        .accessibilityLabel(AppLocalization.text("One task for every connected folder"))
+                        .popover(isPresented: $writing, arrowEdge: .bottom) {
+                            CanvasTask(session: session, folders: connected.count) { task in
+                                writing = false
+                                runAll(task: task)
+                            }
+                        }
                         Button(action: { session.undo() }) {
                             Image(systemName: "arrow.uturn.backward")
                                 .frame(width: 22, height: 22)
@@ -566,6 +679,39 @@ struct CanvasTabView: View {
                     .padding(14)
                 }
             }
+        }
+        .overlay {
+            if landing {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Color.accentColor, lineWidth: 3)
+                    .padding(6)
+                    .allowsHitTesting(false)
+            }
+        }
+        .dropDestination(for: URL.self) { urls, _ in session.drop(urls) } isTargeted: { landing = $0 }
+        .task(id: session.folders.map(\.path)) { await followRepositories() }
+    }
+
+    /// The agent in every connected folder, with one task for all or none.
+    private func runAll(task: String?) {
+        guard let browser else { return }
+        Task { await session.launchConnected(task: task, in: browser, privateTab: privateTab) }
+    }
+
+    /// The branches, read while the board is on screen and x is in front:
+    /// four times a minute, and less often where a repository is slow to read.
+    private func followRepositories() async {
+        while !Task.isCancelled {
+            let began = Date()
+            if NSApp.isActive || repositories.isEmpty {
+                var read: [UUID: FolderGit] = [:]
+                for node in session.folders {
+                    read[node.id] = await FolderGit.read(node.path)
+                    if Task.isCancelled { return }
+                }
+                if read != repositories { repositories = read }
+            }
+            do { try await Task.sleep(for: .seconds(max(15, Date().timeIntervalSince(began) * 10))) } catch { return }
         }
     }
 
@@ -622,9 +768,7 @@ struct CanvasTabView: View {
                 .allowsHitTesting(false)
             }
 
-            AgentBox(session: session, rows: connected, zoom: zoom) {
-                if let browser { Task { await session.launchConnected(in: browser, privateTab: privateTab) } }
-            }
+            AgentBox(session: session, rows: connected, zoom: zoom) { runAll(task: nil) }
                 .scaleEffect(zoom)
                 .position(scaled(agentCenter))
 
@@ -637,6 +781,7 @@ struct CanvasTabView: View {
                     privateTab: privateTab,
                     zoom: zoom,
                     terminals: session.terminalNames(for: node, privateTab: privateTab),
+                    repository: repositories[node.id],
                     move: { session.move(node.id, to: $0) },
                     commit: { session.commitMove() },
                     toggle: { session.toggleConnection(node.id) },
@@ -919,6 +1064,78 @@ private struct AgentBox: View {
     }
 }
 
+/// One task, written once and given to the agent in every connected folder.
+private struct CanvasTask: View {
+    @ObservedObject var session: CanvasSession
+    let folders: Int
+    let send: (String) -> Void
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    private var task: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var tooLong: Bool { task.utf8.count > CanvasAgent.taskLimit }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(AppLocalization.format("Task for %@ in %@ folders", session.agent.title, folders))
+                .font(.system(size: 13, weight: .semibold))
+            TextEditor(text: $text)
+                .font(.system(size: 13))
+                .focused($focused)
+                .frame(width: 340, height: 120)
+                .accessibilityLabel(AppLocalization.text("One task for every connected folder"))
+            HStack {
+                Text(AppLocalization.text(tooLong ? "Too long. Put it in a file and name the file here."
+                                                  : "Each agent works on its own, in its own folder."))
+                    .font(.system(size: 11))
+                    .foregroundStyle(tooLong ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                Spacer(minLength: 8)
+                Button(AppLocalization.text("Send")) { send(task) }
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(task.isEmpty || tooLong)
+            }
+        }
+        .padding(14)
+        .frame(width: 368)
+        .onAppear { focused = true }
+    }
+}
+
+/// The canvas's name, and the way to the others.
+private struct CanvasMenu: View {
+    @ObservedObject var session: CanvasSession
+    let browser: Browser
+
+    var body: some View {
+        Menu {
+            ForEach(CanvasSession.saved()) { canvas in
+                Button { browser.openCanvas(canvas.id) } label: {
+                    if canvas.id == session.id { Label(canvas.title, systemImage: "checkmark") } else { Text(canvas.title) }
+                }
+            }
+            Divider()
+            Button(AppLocalization.text("New Canvas")) { browser.newCanvas() }
+            Button(AppLocalization.text("Rename Canvas…")) {
+                Ask.name(AppLocalization.text("Rename Canvas"), placeholder: AppLocalization.text("Name"), initial: session.title,
+                         confirm: AppLocalization.text("Rename")) { session.rename($0) }
+            }
+            // The first is what "Open Canvas" opens: it stays.
+            if session.id != CanvasSession.main {
+                Button(AppLocalization.text("Delete Canvas…"), role: .destructive) {
+                    Ask.sure(AppLocalization.format("Delete “%@”?", session.title),
+                             detail: AppLocalization.text("It goes to the Trash. The project folders on it, and the terminals open now, stay as they are."),
+                             confirm: AppLocalization.text("Delete")) { browser.deleteCanvas(session) }
+                }
+            }
+        } label: {
+            Text(session.title).font(.system(size: 13, weight: .medium))
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .help(AppLocalization.text("Go to another canvas, or make one"))
+    }
+}
+
 private struct FolderBox: View {
     let node: CanvasNode
     let accent: Color
@@ -927,6 +1144,7 @@ private struct FolderBox: View {
     var privateTab = false
     var zoom: CGFloat = 1
     var terminals: [String: String] = [:]
+    var repository: FolderGit?
     let move: (CGPoint) -> Void
     let commit: () -> Void
     let toggle: () -> Void
@@ -946,10 +1164,19 @@ private struct FolderBox: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(node.name)
                         .font(.system(size: 13, weight: .semibold))
-                    Text((node.path as NSString).abbreviatingWithTildeInPath)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .truncationMode(.head)
+                    // A repository's branch says more than the path, which
+                    // the box's help still has.
+                    Group {
+                        if let repository {
+                            Text("\(Image(systemName: "arrow.triangle.branch")) \(repository.line)")
+                                .truncationMode(.middle)
+                        } else {
+                            Text((node.path as NSString).abbreviatingWithTildeInPath)
+                                .truncationMode(.head)
+                        }
+                    }
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
                 }
                 .lineLimit(1)
             }
@@ -1009,6 +1236,9 @@ private struct FolderBox: View {
             }
             Divider()
             Button(AppLocalization.text(node.connected ? "Disconnect from agent" : "Connect to agent"), action: toggle)
+            if let browser {
+                Button(AppLocalization.text("Open Terminal Here")) { browser.newTerminalTab(in: node.path, shy: privateTab) }
+            }
             Button(AppLocalization.text("Show in Finder")) {
                 NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: node.path)])
             }
@@ -1044,29 +1274,44 @@ private struct CanvasAgentLink: View {
     @ObservedObject var session: TerminalSession
     let title: String
     let focus: () -> Void
-    private var running: Bool { session.isRunning && session.agentRunning == true }
+    private var ended: Bool { !session.isRunning || session.agentRunning == false }
     private var status: String {
-        !session.isRunning || session.agentRunning == false ? AppLocalization.text("Done") : running ? AppLocalization.text("Active") : AppLocalization.text("Status unknown")
+        if ended { return AppLocalization.text("Ended") }
+        if let activity = session.activity { return activity.title }
+        // Running, and nothing heard since x opened.
+        return session.agentRunning == true ? AppLocalization.text("Active") : AppLocalization.text("Status unknown")
     }
+    private var colour: Color {
+        guard !ended else { return .gray }
+        switch session.activity {
+        case .working: return .green
+        case .waiting: return .orange
+        case .done, .ready: return .blue
+        case .error: return .red
+        case nil: return session.agentRunning == true ? .green.opacity(0.5) : .gray
+        }
+    }
+    private var waiting: Bool { !ended && session.activity == .waiting }
 
     var body: some View {
         Button(action: focus) {
             HStack(spacing: 3) {
-                Circle().fill(running ? Color.green : Color.gray).frame(width: 5, height: 5)
+                // Told apart without the colour too: a question is a shape.
+                if waiting {
+                    Image(systemName: "questionmark.circle.fill").font(.system(size: 10)).foregroundStyle(colour)
+                } else {
+                    Circle().fill(colour).frame(width: 5, height: 5)
+                }
                 Text(title)
             }
             .padding(.horizontal, 3)
             .padding(.vertical, 4)
-            .background(.primary.opacity(0.06), in: Capsule())
+            .background(waiting ? AnyShapeStyle(Color.orange.opacity(0.2)) : AnyShapeStyle(.primary.opacity(0.06)), in: Capsule())
         }
         .buttonStyle(.plain)
         .help(AppLocalization.format("%@: %@. Open terminal", title, status))
         .accessibilityLabel(AppLocalization.format("%@: %@. Open terminal", title, status))
-        .task(id: session.name) {
-            while !Task.isCancelled {
-                await session.refreshAgentStatus()
-                do { try await Task.sleep(for: .seconds(1)) } catch { return }
-            }
-        }
+        // Once: after that tmux says each change itself (TmuxTurnObserver).
+        .task(id: session.name) { await session.refreshAgentStatus() }
     }
 }

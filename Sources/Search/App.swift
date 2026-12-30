@@ -11,6 +11,7 @@ import Combine
 enum Start {
     static func main() {
         if #available(macOS 15.4, *) { AppleKeeper.runIfAsked() }
+        DailyCopies.finishRestore()
         SearchApp.main()
     }
 }
@@ -381,6 +382,12 @@ struct SearchApp: App {
                 // menu item, macOS gives ⇧⌘↩ a plain ⌘↩ too.
                 Button("Send Selection or URL to Terminal") { browser.sendPageToTerminal() }
                     .disabled(browser.terminalForWeb == nil)
+                Button("Send Page Picture to Terminal") { browser.sendPictureToTerminal() }
+                    .shortcut("view.sendPictureToTerminal")
+                    .disabled(!browser.canSendPicture)
+                Button("Send Page Errors to Terminal") { browser.sendErrorsToTerminal() }
+                    .shortcut("view.sendErrorsToTerminal")
+                    .disabled(!browser.canSendErrors)
                 // Only with a developer tools package installed (Settings ›
                 // About › Developer, see DevToolsPackages.swift).
                 if let package = DevToolsPackages.shared.primary, DevToolsPackages.shared.usable(package.offer.id) {
@@ -640,6 +647,8 @@ private struct QuitAndHelp: Commands {
                 .shortcut("file.newTerminal")
             Button("Open Canvas") { browser.openCanvasFromMenu() }
                 .shortcut("file.openCanvas")
+            Button("New Canvas") { browser.newCanvas() }
+                .shortcut("file.newCanvas")
             // This window's alone: the pins stay in the others.
             if offersPinless {
                 Button(Browser.pinlessTitle(pinless)) { browser.togglePinless() }

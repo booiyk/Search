@@ -47,7 +47,7 @@ enum AddressCommand: Equatable {
         case .newTab: return ["new tab"]
         case .openBlankTab: return ["open blank tab"]
         case .openTerminal: return ["open terminal", "new terminal"]
-        case .openCanvas: return ["open canvas", "new canvas"]
+        case .openCanvas: return ["open canvas"]
         case .newPrivateTab: return ["new private tab", "private tab"]
         case .newSpace: return ["new space"]
         case .bookmarks: return ["bookmarks"]
@@ -218,6 +218,8 @@ enum AddressCommand: Equatable {
         if Command.styles.contains(id), !prefs.sitesStyles || browser.active?.shy == true { return false }
         if id == "view.sitePanel", !prefs.sitesInPanel { return false }
         if id == "view.sendToTerminal", browser.terminalForWeb == nil { return false }
+        if id == "view.sendPictureToTerminal", !browser.canSendPicture { return false }
+        if id == "view.sendErrorsToTerminal", !browser.canSendErrors { return false }
         if id == "tabs.pinRow", !prefs.showsPinRows { return false }
         if id == "tabs.pinHome", browser.active?.awayFromPin != true { return false }
         if id == "tabs.sleep", browser.activeSplit != nil { return false }

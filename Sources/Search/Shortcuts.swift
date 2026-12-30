@@ -248,6 +248,7 @@ struct Command: Identifiable {
         // Both in the Window menu; no key until you give one.
         Command("file.newTerminal", "New Terminal", .file, nil) { $0.newTerminalTab() },
         Command("file.openCanvas", "Open Canvas", .file, nil) { $0.openCanvasFromMenu() },
+        Command("file.newCanvas", "New Canvas", .file, nil) { $0.newCanvas() },
         Command("file.reopen", "Reopen Closed Tab", .file, KeyCombo("t", shift: true)) { $0.reopen() },
         Command("file.openAddress", "Open Address…", .file, KeyCombo("l")) { $0.edit() },
         Command("file.openFile", "Open File…", .file, KeyCombo("o")) { $0.openFile() },
@@ -314,6 +315,8 @@ struct Command: Identifiable {
         Command("view.console", "JavaScript Console", .view, KeyCombo("j", option: true)) { $0.showConsole() },
         Command("view.inspect", "Inspect Element", .view, KeyCombo("c", option: true)) { $0.inspectElement() },
         Command("view.sendToTerminal", "Send Selection or URL to Terminal", .view, KeyCombo("return", shift: true)) { $0.sendPageToTerminal() },
+        Command("view.sendPictureToTerminal", "Send Page Picture to Terminal", .view, nil) { $0.sendPictureToTerminal() },
+        Command("view.sendErrorsToTerminal", "Send Page Errors to Terminal", .view, nil) { $0.sendErrorsToTerminal() },
         // Not ⌃D, Cra's: in a page's text field that deletes forward.
         Command("view.developerMode", "Developer Mode", .view, KeyCombo("i", shift: true, option: true)) {
             $0.toggleDeveloperMode()

@@ -114,7 +114,11 @@ final class DevMode: ObservableObject {
         if sites.isEmpty { store.removeObject(forKey: Self.sitesKey) } else { store.set(sites, forKey: Self.sitesKey) }
     }
 
-    func toggle(_ tab: Tab) { set(!isOn(tab), for: tab.pageAddress, shy: tab.shy) }
+    func toggle(_ tab: Tab) {
+        set(!isOn(tab), for: tab.pageAddress, shy: tab.shy)
+        // The page's next load is watched for errors, or no longer (PageErrors).
+        tab.rearm()
+    }
 
     /// Whether reloads of the site at `url` skip the cache.
     func skipsCache(_ url: URL?) -> Bool {
