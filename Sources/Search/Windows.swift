@@ -423,6 +423,7 @@ enum Browsers {
         browser.shut = false
         if !browser.isPopup, !browser.tucked, browser.window?.isVisible == true { everShown = true }
         Front.shared.set(browser)
+        browser.agentsSeen()
         // A private window's space is only its profile's home: new pages
         // stay in the space of the regular window you were in.
         if !browser.privateWindow { Spaces.current = browser.spaceID }

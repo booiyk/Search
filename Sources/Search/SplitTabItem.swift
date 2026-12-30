@@ -301,9 +301,9 @@ private struct SplitTabHalf: View {
             .help(title)
             .tabMemoryTitle(tab, enabled: prefs.showsTabMemory && interactive && !editing && !narrow,
                             hovering: hovering, memory: $memory)
-            // An agent finished in this half while it wasn't watched: it
-            // blinks until the half is picked, as a loose row's does.
-            .modifier(AgentFinishedBlink(unseen: tab.agentFinishedUnseen))
+            // An agent in this half waits for you, unseen: it blinks until
+            // the half is picked, as a loose row's does.
+            .modifier(AgentWaitingBlink(waits: tab.agentWaitsUnseen))
     }
 
     /// The grey's shape: each sidebar page keeps its own round corners.
@@ -385,6 +385,9 @@ private struct SplitTabHalf: View {
                     Mark(icon: prefs.glyph == .icons ? tab.icon : nil, letter: tab.monogram, size: stacked ? 15 : 13, dim: tab.looksAsleep)
                         .modifier(SleepMoon(visible: interactive && tab.showsSleepMoon, size: stacked ? 11 : 10))
                         .frame(width: stacked ? 15 : 13, height: stacked ? 15 : 13)
+                        .overlay(alignment: .bottomTrailing) {
+                            if tab.agentSign != nil { AgentMark(tab: tab) }
+                        }
                 }
                 if tab.shy {
                     Image(systemName: "eye.slash")

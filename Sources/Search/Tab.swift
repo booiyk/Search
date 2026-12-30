@@ -1546,9 +1546,10 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     /// x: sesi terminal yang hidup di tab ini (lihat TerminalSession.swift).
     @Published private(set) var terminal: TerminalSession?
     private var terminalWatch: AnyCancellable?
-    /// An agent in this tab finished while the tab wasn't being looked at:
-    /// its row blinks until the tab is picked (AgentFinishedBlink, Design.swift).
-    @Published var agentFinishedUnseen = false
+    /// What an agent in this tab last did while the tab wasn't being looked
+    /// at, until it is picked: its icon says so (Tab.agentSign), and the row
+    /// blinks where it waits for you (AgentWaitingBlink, Design.swift).
+    @Published var agentNews: TerminalNotice.Event?
 
     /// x: kanvas yang hidup di tab ini (lihat CanvasSession.swift).
     @Published private(set) var canvas: CanvasSession?
@@ -1578,7 +1579,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
         let session = TerminalSession(name: name, directory: directory, command: command, title: title, prompt: prompt, remembers: !shy)
         session.onNotice = { [weak self, weak session] notice in
             guard let self, self.terminal === session else { return }
-            if !SiteNotifications.seen(self) { agentFinishedUnseen = true }
+            if !SiteNotifications.seen(self) { agentNews = notice.event }
             SiteNotifications.shared.postTerminal(notice, from: self)
         }
         (session.view as? SearchTerminalView)?.openWeb = { [weak self] url in

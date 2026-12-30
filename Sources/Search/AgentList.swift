@@ -104,7 +104,28 @@ extension AgentActivity {
     }
 }
 
+extension Tab {
+    /// What the icon says of the terminal's agent: at work, waiting or
+    /// failed as long as it is; done only until you have looked.
+    var agentSign: AgentActivity? {
+        guard let terminal else { return nil }
+        if terminal.isRunning, let now = terminal.activity, now == .working || now == .waiting || now == .error { return now }
+        switch agentNews {
+        case .error: return .error
+        case .done, .exited: return .done
+        case .waiting, nil: return nil
+        }
+    }
+
+    var agentWaitsUnseen: Bool { agentNews == .waiting && agentSign == .waiting }
+}
+
 extension Browser {
+    /// The window is in front: what is on screen in it has been looked at.
+    func agentsSeen() {
+        for tab in tabs where tab.agentNews != nil && (tab.id == activeID || activeSplit?.contains(tab.id) == true) { tab.agentNews = nil }
+    }
+
     /// The agent that has waited longest, or the one after the one in front.
     func showNextWaitingAgent() {
         let waiting = TerminalSession.waiting
@@ -234,12 +255,14 @@ struct AgentsPanel: View {
                 }
                 .lineLimit(1)
                 Spacer(minLength: 8)
-                Text(status)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(activity == .waiting ? AnyShapeStyle(.orange) : AnyShapeStyle(Palette.muted))
-                    .lineLimit(1)
-                Quick("Stop", tint: .red.opacity(0.75), act: stop)
-                    .opacity(hovering ? 1 : 0)
+                if hovering {
+                    Quick("Stop", tint: .red.opacity(0.75), act: stop)
+                } else {
+                    Text(status)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(activity == .waiting ? AnyShapeStyle(.orange) : AnyShapeStyle(Palette.muted))
+                        .lineLimit(1)
+                }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
@@ -249,6 +272,7 @@ struct AgentsPanel: View {
             .onHover { hovering = $0 }
             .accessibilityElement(children: .contain)
             .accessibilityAction(named: Text(AppLocalization.text("Open terminal")), go)
+            .accessibilityAction(named: Text(AppLocalization.text("Stop")), stop)
             .help(AppLocalization.text("Open its terminal"))
         }
     }

@@ -897,26 +897,30 @@ struct Shake: GeometryEffect {
     }
 }
 
-/// An agent in this tab finished and the tab hasn't been opened since
-/// (Tab.agentFinishedUnseen): the row pulses until it is picked. With Reduce
-/// Motion nothing moves — a still dot says the same.
-struct AgentFinishedBlink: ViewModifier {
-    let unseen: Bool
-    @State private var dim = false
+/// An agent in this tab waits for you and the tab hasn't been opened since
+/// (Tab.agentWaitsUnseen): orange comes and goes behind the row until it is
+/// picked, its name as readable as before. With Reduce Motion it stays.
+struct AgentWaitingBlink: ViewModifier {
+    let waits: Bool
+    /// A row set in under its canvas has its ground start further left.
+    var inset: CGFloat = 0
+    @State private var bright = false
 
     func body(content: Content) -> some View {
-        if unseen && Motion.reduced {
-            content.overlay(alignment: .topTrailing) {
-                Circle().fill(Color.accentColor).frame(width: 7, height: 7).padding(4)
-            }
-        } else {
-            content.opacity(unseen && dim ? 0.35 : 1)
-                .task(id: unseen) {
-                    guard unseen, !Motion.reduced else { return }
-                    dim = false
-                    withAnimation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true)) { dim = true }
+        content
+            .background {
+                if waits {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(Color.orange.opacity(bright || Motion.reduced ? 0.3 : 0.08))
+                        .padding(.leading, -inset)
+                        .allowsHitTesting(false)
                 }
-        }
+            }
+            .task(id: waits) {
+                bright = false
+                guard waits, !Motion.reduced else { return }
+                withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { bright = true }
+            }
     }
 }
 

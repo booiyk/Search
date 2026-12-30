@@ -2517,7 +2517,7 @@ struct SideBar: View {
         return rowItem(tab, tabs: browser.tabs, splits: browser.splits,
                        activeID: browser.activeID, interactive: true, pill: pill,
                        close: { browser.close(tab) })
-            .padding(.leading, underCanvas ? 14 : 0)
+            .padding(.leading, underCanvas ? SideRow.underCanvas : 0)
             .background {
                 if underCanvas {
                     RoundedRectangle(cornerRadius: 9, style: .continuous).fill(greys.tile)
@@ -3807,6 +3807,8 @@ enum RowCross {
 }
 
 private struct SideRow: View, Equatable {
+    /// How far a canvas's terminals are set in under it.
+    static let underCanvas: CGFloat = 14
     @Environment(\.liquidTabs) private var liquid
     @Environment(\.greys) private var greys
     @Environment(\.colorScheme) private var scheme
@@ -3985,7 +3987,7 @@ private struct SideRow: View, Equatable {
                             .overlay(alignment: .bottomTrailing) {
                                 if interactive, CornerSpeaker.shows(for: tab) {
                                     CornerSpeaker(tab: tab, size: 11)
-                                } else if tab.agent || tab.agentWorking {
+                                } else if tab.agent || tab.agentWorking || tab.agentSign != nil {
                                     AgentMark(tab: tab)
                                 }
                             }
@@ -4156,7 +4158,8 @@ private struct SideRow: View, Equatable {
         content
         .modifier(Shake(travel: shake))
         .modifier(Give(pressed: pressed && prefs.tabsGive))
-        .modifier(AgentFinishedBlink(unseen: tab.agentFinishedUnseen))
+        .modifier(AgentWaitingBlink(waits: tab.agentWaitsUnseen,
+                                    inset: tab.agentWaitsUnseen && browser.canvasHead(of: tab) != nil ? Self.underCanvas : 0))
         .contentShape(RoundedRectangle(cornerRadius: rowCorner, style: .continuous))
         .modifier(OneClick(double: false, standsAside: { CornerSpeaker.hovered.contains(tab.id) }) {
             guard !selectedOnPress, TabClick.flags.intersection([.command, .shift, .option]).isEmpty else { return }

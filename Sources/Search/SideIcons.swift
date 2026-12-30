@@ -478,6 +478,9 @@ struct IconTile: View {
                      backdrop: tab.pin != nil)
                     .modifier(SleepMoon(visible: interactive && tab.showsSleepMoon))
                     .opacity(live || hovering ? 1 : 0.85)
+                    .overlay(alignment: .bottomTrailing) {
+                        if tab.agentSign != nil, !speaker { AgentMark(tab: tab) }
+                    }
             }
         }
         .frame(width: Metrics.iconTile, height: Metrics.iconTile)
@@ -520,7 +523,7 @@ struct IconTile: View {
             }
         }
         .modifier(Give(pressed: pressed && prefs.tabsGive))
-        .modifier(AgentFinishedBlink(unseen: tab.agentFinishedUnseen))
+        .modifier(AgentWaitingBlink(waits: tab.agentWaitsUnseen))
         .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         .modifier(TabPress(enabled: interactive && !browser.isPickedAmongOthers(tab), active: live, selected: $selectedOnPress, pressing: $pressed) {
             browser.clearTabSelection()

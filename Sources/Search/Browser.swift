@@ -93,7 +93,7 @@ final class Browser: NSObject, ObservableObject {
             }
             guard oldValue != activeID else { return }
             // The tab just picked was opened: its agent-finished blink ends.
-            if let id = activeID { tabs.first(where: { $0.id == id })?.agentFinishedUnseen = false }
+            if let id = activeID { tabs.first(where: { $0.id == id })?.agentNews = nil }
             if prefs.usesTabGroups {
                 let folded = Set(tabGroups.filter(\.collapsed).map(\.id))
                 if !folded.isEmpty, tabs.contains(where: { tab in
@@ -3586,7 +3586,7 @@ final class Browser: NSObject, ObservableObject {
     /// `card`: nil for a click on the tab, which follows the setting.
     func beginTabEdit(_ tab: Tab, card: Bool? = nil) {
         // Clicked while already on screen: its agent-finished blink ends.
-        tab.agentFinishedUnseen = false
+        tab.agentNews = nil
         // The tab you're on clicked while its video is full screen in a
         // Space of its own: all this window has of it is WebKit's
         // placeholder, so the video comes front (FullScreenReturn.swift).
@@ -6448,7 +6448,7 @@ final class Browser: NSObject, ObservableObject {
     func focusPane(_ tab: Tab) {
         guard tabs.contains(where: { $0.id == tab.id }) else { return }
         // Focused, even if it already had the keys: its blink ends.
-        tab.agentFinishedUnseen = false
+        tab.agentNews = nil
         if let pair = split(for: tab), activeSplit?.id == pair.id {
             guard activeID != tab.id else { return }
             // Both pages of the pair are on screen: a peek that stays with
@@ -7175,7 +7175,7 @@ final class Browser: NSObject, ObservableObject {
 
     func select(_ tab: Tab, floatPrevious: Bool = true, unfoldGroup: Bool = true, taking: Bool = false) {
         // Picked, even again while already on screen: its agent-finished blink ends.
-        tab.agentFinishedUnseen = false
+        tab.agentNews = nil
         // Picked, `taking`, its page awake in another window, with Move the
         // page to the window you're using on: that page comes here, and is
         // the one picked. Only a pick (its row, the keys, Bring here, Move to

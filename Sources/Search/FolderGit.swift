@@ -58,12 +58,16 @@ struct FolderGit: Equatable {
         return found
     }
 
+    /// "↑1 ↓2": commits its remote hasn't, and those it hasn't.
+    var away: String {
+        [ahead > 0 ? "↑\(ahead)" : nil, behind > 0 ? "↓\(behind)" : nil].compactMap { $0 }.joined(separator: " ")
+    }
+
     /// "main · 3 changed · ↑1 ↓2"
     var line: String {
         var parts = [branch]
         if changed > 0 { parts.append(AppLocalization.format("%@ changed", changed)) }
-        let away = [ahead > 0 ? "↑\(ahead)" : nil, behind > 0 ? "↓\(behind)" : nil].compactMap { $0 }
-        if !away.isEmpty { parts.append(away.joined(separator: " ")) }
+        if !away.isEmpty { parts.append(away) }
         return parts.joined(separator: " · ")
     }
 }

@@ -136,7 +136,7 @@ private enum CanvasStyle {
     static let socketSize: CGFloat = 10
     static let folderWidth: CGFloat = 192
     static let folderHeight: CGFloat = 78
-    static let agentWidth: CGFloat = 188
+    static let agentWidth: CGFloat = 200
     /// Jarak baris pertama di node agen dari sisi atas node.
     static var agentRowsTop: CGFloat { headerHeight + bodyPad }
     static func agentHeight(rows: Int) -> CGFloat {
@@ -941,13 +941,19 @@ private struct AgentChoices: View {
 
 private struct CanvasAgentMenu: View {
     @ObservedObject var session: CanvasSession
+    /// The menu takes the room its words need: a long command of your own is
+    /// cut here, or it would push the card's icon and button over its edges.
+    private var name: String {
+        let title = session.agent.title
+        return title.count > 12 ? title.prefix(11) + "…" : title
+    }
 
     var body: some View {
         Menu {
             AgentChoices(session: session)
         } label: {
             HStack(spacing: 6) {
-                Text(session.agent.title).font(.system(size: 13, weight: .semibold))
+                Text(name).font(.system(size: 13, weight: .semibold))
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(.secondary)
@@ -1000,8 +1006,8 @@ private struct AgentBox: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                AgentIcon(size: 32)
+            HStack(spacing: 8) {
+                AgentIcon(size: 28)
                 CanvasAgentMenu(session: session)
                 Spacer(minLength: 0)
                 Button(action: runAll) {
@@ -1168,8 +1174,24 @@ private struct FolderBox: View {
                     // the box's help still has.
                     Group {
                         if let repository {
-                            Text("\(Image(systemName: "arrow.triangle.branch")) \(repository.line)")
-                                .truncationMode(.middle)
+                            HStack(spacing: 5) {
+                                Text("\(Image(systemName: "arrow.triangle.branch")) \(repository.branch)")
+                                    .truncationMode(.middle)
+                                if !repository.away.isEmpty { Text(repository.away).fixedSize() }
+                                if repository.changed > 0 {
+                                    Text(verbatim: "\(repository.changed)")
+                                        .font(.system(size: 9.5, weight: .semibold))
+                                        .monospacedDigit()
+                                        .foregroundStyle(.primary.opacity(0.8))
+                                        .padding(.horizontal, 5)
+                                        .padding(.vertical, 1)
+                                        .background(.primary.opacity(0.13), in: Capsule())
+                                        .fixedSize()
+                                }
+                            }
+                            .help(repository.line)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(repository.line)
                         } else {
                             Text((node.path as NSString).abbreviatingWithTildeInPath)
                                 .truncationMode(.head)

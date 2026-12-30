@@ -374,10 +374,13 @@ final class DeveloperWorkflowTests: XCTestCase {
         XCTAssertEqual(notes, ["Codex", "Codex", "Claude Code"].map {
             ["kind": "terminal", "tab": tab.id.uuidString, "title": "\($0) — \(place)", "body": AppLocalization.text("Task finished.")]
         })
-        // Behind another tab, its row blinks until the tab is picked.
-        XCTAssertTrue(tab.agentFinishedUnseen)
+        // Behind another tab, its icon says so until the tab is picked.
+        XCTAssertEqual(tab.agentSign, .done)
+        XCTAssertFalse(tab.agentWaitsUnseen, "only a question blinks")
+        browser.agentsSeen()
+        XCTAssertEqual(tab.agentSign, .done, "the window in front shows another tab")
         browser.select(tab)
-        XCTAssertFalse(tab.agentFinishedUnseen)
+        XCTAssertNil(tab.agentSign)
         // tmux may select the most recently attached client for send-keys.
         if let tmux = TerminalSession.tmuxPath {
             let input = try Process.run(URL(fileURLWithPath: tmux), arguments: [
@@ -413,7 +416,7 @@ final class DeveloperWorkflowTests: XCTestCase {
         let exited = await eventually { session.agentRunning == false }
         XCTAssertTrue(exited)
         XCTAssertTrue(SiteNotifications.shared.recorded.filter { $0["tab"] == tab.id.uuidString }.isEmpty)
-        XCTAssertFalse(tab.agentFinishedUnseen)
+        XCTAssertNil(tab.agentNews)
     }
 
     func testFailedAgentLaunchNotifiesOnceAndLeavesTheShellRunning() async throws {
@@ -612,6 +615,13 @@ final class DeveloperWorkflowTests: XCTestCase {
         let waiting = await eventually { session.activity == .waiting }
         XCTAssertTrue(waiting)
         XCTAssertFalse(session.give(task: "yes"), "Return would answer its question")
+        XCTAssertEqual(tab.agentSign, .waiting)
+        XCTAssertTrue(tab.agentWaitsUnseen)
+        browser.activeID = tab.id
+        tab.agentNews = .waiting
+        browser.agentsSeen()
+        XCTAssertFalse(tab.agentWaitsUnseen)
+        XCTAssertEqual(tab.agentSign, .waiting, "looked at, and still not answered")
         XCTAssertEqual(SiteNotifications.shared.recorded.last { $0["tab"] == tab.id.uuidString }?["body"],
                        AppLocalization.text("Waiting for your answer."))
         session.view.send(txt: "\r")

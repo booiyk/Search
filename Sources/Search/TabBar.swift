@@ -1339,7 +1339,7 @@ private struct TabPill: View, Equatable {
         }
         .modifier(Shake(travel: shake))
         .modifier(Give(pressed: pressed && prefs.tabsGive))
-        .modifier(AgentFinishedBlink(unseen: tab.agentFinishedUnseen))
+        .modifier(AgentWaitingBlink(waits: tab.agentWaitsUnseen))
         .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         // The press brings the tab forward, as a row down the column's does:
         // on the release it was half a click late, which read as a pause on

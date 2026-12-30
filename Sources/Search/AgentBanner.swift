@@ -229,12 +229,30 @@ struct AgentTabName: View {
 /// for it: while the agent works there, a small dot in the accent colour;
 /// otherwise, for as long as the tab is open, a fainter hollow ring, so a
 /// tab an agent opened is always told from yours. Each ringed with the row's
-/// ground so it reads on any icon.
+/// ground so it reads on any icon. A terminal's agent wears its own there
+/// (Tab.agentSign): what it is doing, a question as a shape and not only a
+/// colour.
 struct AgentMark: View {
     @ObservedObject var tab: Tab
 
     var body: some View {
-        if tab.agentWorking {
+        if let sign = tab.agentSign {
+            Group {
+                if sign == .waiting {
+                    Image(systemName: "questionmark.circle.fill")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(sign.colour)
+                } else {
+                    Circle().fill(sign.colour).frame(width: 6, height: 6)
+                }
+            }
+            .padding(1.5)
+            .background(Circle().fill(Palette.ground))
+            .offset(x: 3, y: 3)
+            .allowsHitTesting(false)
+            .accessibilityLabel(sign.title)
+            .transition(.opacity)
+        } else if tab.agentWorking {
             Circle()
                 .fill(Color.accentColor)
                 .frame(width: 6, height: 6)
