@@ -25,6 +25,8 @@ enum TerminalRecords {
         return (try? JSONDecoder().decode([String: TerminalRecord].self, from: data)) ?? [:]
     }()
 
+    static var folders: Set<String> { Set(kept.values.map(\.directory)) }
+
     static subscript(name: String) -> TerminalRecord? { kept[name] }
 
     static func keep(_ record: TerminalRecord, for name: String) {

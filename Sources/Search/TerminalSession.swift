@@ -292,6 +292,11 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
     /// Sessions a private tab has: never listed or counted.
     static var privateNames: Set<String> { Set(live.allObjects.filter { !$0.remembers }.map(\.name)) }
 
+    /// Where the open terminals stand, and those kept for another launch.
+    static var folders: Set<String> {
+        Set(live.allObjects.filter { !$0.released && $0.remembers }.map(\.folder)).union(TerminalRecords.folders)
+    }
+
     static func isDiscarded(_ name: String) -> Bool { discarded.contains(name) }
 
     /// The tab's session of that name, if one is open.

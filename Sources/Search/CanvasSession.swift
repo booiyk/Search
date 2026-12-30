@@ -278,6 +278,15 @@ final class CanvasSession: ObservableObject {
         }
     }
 
+    /// The folders on every canvas kept on this Mac, and on those open.
+    static func folders() -> Set<String> {
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory(), includingPropertiesForKeys: nil)) ?? []
+        return Set(files.filter { $0.pathExtension == "json" && $0.lastPathComponent.hasPrefix("canvas-") }
+            .compactMap { try? Data(contentsOf: $0) }
+            .compactMap { try? JSONDecoder().decode(CanvasFile.self, from: $0) }
+            .flatMap { $0.folders.map(\.path) })
+    }
+
     /// A new, empty canvas on disk, with the first free "Canvas 2" for a name.
     static func create() -> String {
         let taken = Set(saved().map(\.title))
@@ -1105,6 +1114,8 @@ private struct FolderBox: View {
     @State private var start: CGPoint?
     @State private var hovered = false
 
+    private func showChanges() { browser?.showChanges(in: node.path) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
@@ -1121,18 +1132,11 @@ private struct FolderBox: View {
                                     .truncationMode(.middle)
                                 if !repository.away.isEmpty { Text(repository.away).fixedSize() }
                                 if repository.changed > 0 {
-                                    Text(verbatim: "\(repository.changed)")
-                                        .font(.system(size: 9.5, weight: .semibold))
-                                        .monospacedDigit()
-                                        .foregroundStyle(.primary.opacity(0.8))
-                                        .padding(.horizontal, 5)
-                                        .padding(.vertical, 1)
-                                        .background(.primary.opacity(0.10), in: Capsule())
-                                        .fixedSize()
+                                    ChangesBadge(count: repository.changed, open: browser == nil || privateTab ? nil : showChanges)
                                 }
                             }
                             .help(repository.line)
-                            .accessibilityElement(children: .ignore)
+                            .accessibilityElement(children: .contain)
                             .accessibilityLabel(repository.line)
                         } else {
                             Text((node.path as NSString).abbreviatingWithTildeInPath)
@@ -1200,6 +1204,7 @@ private struct FolderBox: View {
             Button(AppLocalization.text(node.connected ? "Disconnect from agent" : "Connect to agent"), action: toggle)
             if let browser {
                 Button(AppLocalization.text("Open Terminal Here")) { browser.newTerminalTab(in: node.path, shy: privateTab) }
+                if repository != nil, !privateTab { Button(AppLocalization.text("View Changes"), action: showChanges) }
             }
             Button(AppLocalization.text("Show in Finder")) {
                 NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: node.path)])
@@ -1207,6 +1212,36 @@ private struct FolderBox: View {
             Divider()
             Button(AppLocalization.text("Remove from canvas"), role: .destructive, action: remove)
         }
+    }
+}
+
+/// How many files changed, and the way to what changed in them.
+private struct ChangesBadge: View {
+    let count: Int
+    /// Nil where there is no page to open: a private canvas's.
+    let open: (() -> Void)?
+    @State private var hovered = false
+
+    var body: some View {
+        Button { open?() } label: {
+            Text(verbatim: "\(count)")
+                .font(.system(size: 9.5, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(.primary.opacity(hovered ? 1 : 0.8))
+                .padding(.horizontal, 5)
+                .padding(.vertical, 1)
+                .background(.primary.opacity(hovered ? 0.22 : 0.10), in: Capsule())
+                // Larger to hit than to look at.
+                .padding(4)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(-4)
+        .fixedSize()
+        .disabled(open == nil)
+        .onHover { hovered = $0 && open != nil }
+        .help(AppLocalization.format("%@ changed", count) + (open == nil ? "" : ". " + AppLocalization.text("View Changes")))
+        .accessibilityLabel(AppLocalization.text("View Changes"))
     }
 }
 

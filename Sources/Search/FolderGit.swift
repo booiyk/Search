@@ -18,6 +18,14 @@ struct FolderGit: Equatable {
 
     /// Nil for a folder in no repository, or with no git on this Mac.
     static func read(_ folder: String) async -> FolderGit? {
+        guard let said = await run(["status", "--porcelain=v2", "--branch", "--ignore-submodules=dirty"], in: folder),
+              said.status == 0 else { return nil }
+        return parse(String(decoding: said.data, as: UTF8.self))
+    }
+
+    /// What git answers in FOLDER, and nothing typed to it. At most `most`
+    /// bytes: past them it is ended there.
+    static func run(_ words: [String], in folder: String, most: Int = .max) async -> (status: Int32, data: Data, cut: Bool)? {
         guard let tool else { return nil }
         return await withCheckedContinuation { reply in
             DispatchQueue.global(qos: .utility).async {
@@ -25,15 +33,18 @@ struct FolderGit: Equatable {
                 process.executableURL = URL(fileURLWithPath: tool)
                 // No lock taken, so an agent's own git never finds it in the
                 // way, and no monitor the repository's settings name is run.
-                process.arguments = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-C", folder,
-                                     "status", "--porcelain=v2", "--branch", "--ignore-submodules=dirty"]
+                process.arguments = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-C", folder] + words
                 process.standardOutput = output
                 process.standardError = FileHandle.nullDevice
                 process.standardInput = FileHandle.nullDevice
                 guard (try? process.run()) != nil else { return reply.resume(returning: nil) }
-                let data = output.fileHandleForReading.readDataToEndOfFile()
+                let reader = output.fileHandleForReading
+                var data = Data()
+                while data.count < most, let more = try? reader.read(upToCount: min(1 << 16, most - data.count)), !more.isEmpty { data.append(more) }
+                let cut = data.count >= most
+                if cut { process.terminate() }
                 process.waitUntilExit()
-                reply.resume(returning: process.terminationStatus == 0 ? parse(String(decoding: data, as: UTF8.self)) : nil)
+                reply.resume(returning: (process.terminationStatus, data, cut))
             }
         }
     }

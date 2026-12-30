@@ -155,6 +155,8 @@ struct TerminalMenu: View {
             }
         }
         Button(AppLocalization.text("Open Terminal Here")) { browser.newTerminalTab(in: terminal.folder, shy: tab.shy) }
+        // Kept out of a private tab: the page is never private.
+        if !tab.shy { Button(AppLocalization.text("View Changes")) { browser.showChanges(in: terminal.folder) } }
         Button(AppLocalization.text("Show in Finder")) {
             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: terminal.folder)])
         }

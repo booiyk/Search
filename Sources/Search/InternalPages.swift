@@ -15,18 +15,21 @@ import SwiftUI
 /// Which of Search's own pages, and where inside it.
 struct InternalPage: Equatable {
     enum Kind: String, CaseIterable {
-        case settings, history, downloads, bookmarks, passwords, archive, agents
+        case settings, history, downloads, bookmarks, passwords, archive, agents, changes
         case importing = "import"
         case notes = "release-notes"
     }
 
     var kind: Kind
-    /// Settings' section, or the browser Bring Things Over starts at.
+    /// Settings' section, the browser Bring Things Over starts at, or the
+    /// folder whose changes are shown.
     var detail: String?
 
     init(_ kind: Kind, _ detail: String? = nil) {
         self.kind = kind
         self.detail = detail?.isEmpty == true ? nil : detail
+        // A folder's path, whose first slash the address goes without.
+        if kind == .changes, let folder = self.detail, !folder.hasPrefix("/") { self.detail = "/" + folder }
     }
 
     static let scheme = "search"
@@ -49,7 +52,7 @@ struct InternalPage: Equatable {
     var url: URL {
         var text = "\(InternalPage.scheme)://\(kind.rawValue)"
         if let detail, let path = detail.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) {
-            text += "/" + path
+            text += path.hasPrefix("/") ? path : "/" + path
         }
         return URL(string: text) ?? URL(string: "\(InternalPage.scheme)://\(kind.rawValue)")!
     }
@@ -63,6 +66,9 @@ struct InternalPage: Equatable {
         case .passwords: return AppLocalization.text("Passwords")
         case .archive: return AppLocalization.text("Archived Tabs")
         case .agents: return AppLocalization.text("Terminal Agents")
+        case .changes:
+            guard let detail else { return AppLocalization.text("Changes") }
+            return AppLocalization.format("Changes in %@", (detail as NSString).lastPathComponent)
         case .importing: return AppLocalization.text("Bring Things Over")
         case .notes: return AppLocalization.text("What's New")
         }
@@ -77,6 +83,7 @@ struct InternalPage: Equatable {
         case .passwords: return "key"
         case .archive: return "archivebox"
         case .agents: return "person.2"
+        case .changes: return "plus.forwardslash.minus"
         case .importing: return "square.and.arrow.down"
         case .notes: return "sparkles"
         }
@@ -203,6 +210,8 @@ struct InternalPageView: View {
             ArchivePanel(browser: browser, archive: browser.archive)
         case .agents:
             AgentsPanel(browser: browser)
+        case .changes:
+            ChangesPanel(folder: page.detail ?? "")
         case .importing:
             ImportPanel(browser: browser)
         case .notes:
