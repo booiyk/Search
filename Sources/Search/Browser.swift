@@ -3897,7 +3897,12 @@ final class Browser: NSObject, ObservableObject {
     /// a short fade, which moves nothing.
     static var lineMotion: Animation { Motion.settle ?? .easeOut(duration: 0.2) }
 
-    func announce(_ text: String, file: URL? = nil, tab: Tab.ID? = nil, symbol: String? = nil, seconds: Double? = nil) {
+    /// The agents the line can stop: their tabs were just closed.
+    @Published private(set) var announcedAgents: [String] = []
+    /// Those closed in this turn, not yet said (leftRunning).
+    var leftAgents: [(name: String, title: String, symbol: String)] = []
+
+    func announce(_ text: String, file: URL? = nil, tab: Tab.ID? = nil, symbol: String? = nil, seconds: Double? = nil, agents: [String] = []) {
         // Its coming and going animated here, where it is put up and taken
         // away: an animation on the line itself began only once it was
         // there, so it came in half-animated, juddering, and went with none.
@@ -3907,6 +3912,7 @@ final class Browser: NSObject, ObservableObject {
             announcedFile = file
             announcedTab = tab
             announcedSymbol = symbol
+            announcedAgents = agents
         }
         hush?.cancel()
         let work = DispatchWorkItem { [weak self] in
@@ -3915,6 +3921,7 @@ final class Browser: NSObject, ObservableObject {
                 self?.announcedFile = nil
                 self?.announcedTab = nil
                 self?.announcedSymbol = nil
+                self?.announcedAgents = []
             }
         }
         hush = work
@@ -8078,6 +8085,7 @@ final class Browser: NSObject, ObservableObject {
                             partner: partner, onLeft: onLeft, was: tab.id, batch: batching?.id,
                             kind: batching?.kind ?? .clear, muted: tab.muted,
                             keepsake: tab.keepsake.map(Keepsake.init), name: tab.name))
+        if let terminal = tab.terminal { leftRunning(terminal) }
         // ⌘Z's to undo, while it stays the last thing done. The row is read
         // once the close is through: a tab in front still to be chosen, a
         // bulk close's other tabs still to go.

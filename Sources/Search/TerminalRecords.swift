@@ -5,14 +5,16 @@ import Foundation
 /// comes back then is a new session under the old name, and this is how it
 /// starts in the folder it stood in and offers the agent's conversation again.
 ///
-/// Folder, agent and the conversation's id only: never what was typed or
-/// shown. Private terminals are never written here.
+/// Folder, agent, the conversation's id and what the agent was last doing
+/// only: never what was typed or shown. Private terminals are never written here.
 struct TerminalRecord: Codable, Equatable {
     var directory: String
     /// The agent at work when last heard of; nil for a plain shell.
     var agent: CanvasAgent?
     /// Claude's id for the conversation, to come back to that very one.
     var conversation: String?
+    /// What it last said it was doing, for x opened again while it lives on.
+    var activity: AgentActivity?
 }
 
 @MainActor

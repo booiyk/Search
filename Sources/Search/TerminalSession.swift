@@ -231,6 +231,7 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
             if !value.hasPrefix("running|"), let front = value.split(separator: "|", omittingEmptySubsequences: false).dropFirst().first,
                shells.contains(String(front)) {
                 observer.log.forget()
+                note(name, observer.log)
                 for client in clients where client.activity != nil { client.activity = nil }
             }
             for client in clients { client.status(value) }
@@ -253,12 +254,34 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
             }
             observer.log.spoke(pane)
             for client in clients { client.heard(observer.log) }
+            note(name, observer.log)
             AgentWatch.shared.changed()
             if let notice {
                 let owner = owner?.tmuxEvents === observer ? owner : nil
                 (owner?.onNotice ?? clients.compactMap(\.onNotice).first)?(notice)
             }
         }
+    }
+
+    /// What an agent says is kept with its session, tab or no tab. A private
+    /// one has no record, and gets none here.
+    private static func note(_ name: String, _ log: TerminalTurnLog) {
+        guard var record = TerminalRecords[name], record.activity != log.activity else { return }
+        record.activity = log.activity
+        TerminalRecords.keep(record, for: name)
+    }
+
+    /// x opened again: an agent alive all along is where it was. One that
+    /// waited or was done still is; one at work may have finished with
+    /// nobody listening, and is only taken at its word while its pane moves
+    /// (`moving`; nil before that can be told).
+    static func recall(_ name: String, pane: Int, moving: Bool?) {
+        guard let record = TerminalRecords[name], let said = record.activity, activity(of: name) == nil,
+              said != .working || moving == true,
+              let observer = open(name)?.tmuxEvents ?? left[name] else { return }
+        observer.log.recall(record, pane: pane)
+        for client in clients(of: observer) { client.heard(observer.log) }
+        AgentWatch.shared.changed()
     }
 
     private static let shells: Set<String> = ["zsh", "bash", "fish", "sh", "dash", "ksh", "tcsh", "nu",
@@ -330,6 +353,7 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
             // Its tab stays, and starts a shell there next time.
             record.agent = nil
             record.conversation = nil
+            record.activity = nil
             TerminalRecords.keep(record, for: name)
         } else {
             TerminalRecords.forget([name])
@@ -383,6 +407,7 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
               key == 13 || (49...57).contains(key), let log = tmuxEvents?.log ?? plainTurns, let pane = log.last else { return }
         log.panes[pane]?.answered()
         log.spoke(pane)
+        Self.note(name, log)
         for client in tmuxEvents.map(Self.clients) ?? [self] { client.heard(log) }
     }
 

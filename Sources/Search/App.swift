@@ -1710,6 +1710,9 @@ struct ContentView: View {
                     // A long file name gives way, not what follows it.
                     .lineLimit(symbol == nil ? nil : 1)
                     .truncationMode(.middle)
+                if !browser.announcedAgents.isEmpty {
+                    Quick("Stop", tint: .red.opacity(0.75)) { browser.stopAnnouncedAgents() }
+                }
                 // A file just saved: the line shows it in the Finder.
                 if let file = browser.announcedFile, symbol != nil {
                     Quick(AppLocalization.text("Open")) { NSWorkspace.shared.open(file) }

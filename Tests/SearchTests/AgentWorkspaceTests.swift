@@ -48,20 +48,22 @@ final class AgentWorkspaceTests: XCTestCase {
 
     func testTheListKnowsAnAgentStartedHereAndOneTypedAtThePrompt() {
         let text = """
-        t-a|running|zsh|/tmp/one
-        t-b||claude|/tmp/two | three
-        t-c||zsh|/tmp
-        t-d|finished|zsh|/tmp
-        t-e|finished|codex|/tmp
-        t-b||codex|/tmp/another pane
-        t-f||node|/tmp
+        t-a|running|%1|100|zsh|/tmp/one
+        t-b||%2|200|claude|/tmp/two | three
+        t-c||%3|100|zsh|/tmp
+        t-d|finished|%4|100|zsh|/tmp
+        t-e|finished|%5|100|codex|/tmp
+        t-b||%6|100|codex|/tmp/another pane
+        t-f||%7|100|node|/tmp
         broken
         """
         let listed = LiveAgent.parse(text)
-        XCTAssertEqual(listed, [LiveAgent(name: "t-a", agent: nil, folder: "/tmp/one"),
+        XCTAssertEqual(listed[1].id, 2)
+        XCTAssertEqual(listed[1].moved, 200)
+        XCTAssertEqual(listed.map(\.agent), [LiveAgent(name: "t-a", agent: nil, folder: "/tmp/one"),
                                 LiveAgent(name: "t-b", agent: .claude, folder: "/tmp/two | three"),
                                 LiveAgent(name: "t-e", agent: .codex, folder: "/tmp")])
-        XCTAssertEqual(LiveAgent.parse(text, heard: { $0 == "t-f" }).last, LiveAgent(name: "t-f", agent: nil, folder: "/tmp"))
+        XCTAssertEqual(LiveAgent.parse(text, heard: { $0 == "t-f" }).last?.agent, LiveAgent(name: "t-f", agent: nil, folder: "/tmp"))
     }
 
     func testAWaitIsTimedFromWhenItBegan() {

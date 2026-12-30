@@ -4893,3 +4893,11 @@
 "Stop Agent…" = "Hentikan Agen…";
 "%@ hidden. %@ brings it back" = "%@ disembunyikan. Tekan %@ untuk menampilkannya lagi";
 "Tab bar" = "Bilah tab";
+"%@ keeps running" = "%@ masih berjalan";
+"%@ agents keep running" = "%@ agen masih berjalan";
+"Agent stopped" = "Agen dihentikan";
+"%@ agents stopped" = "%@ agen dihentikan";
+"Stop %@ With Closed Tabs" = "Hentikan %@ yang Tabnya Ditutup";
+"Stop %@ agents whose tabs are closed?" = "Hentikan %@ agen yang tabnya sudah ditutup?";
+"%@ of them at work or waiting for you." = "%@ di antaranya sedang bekerja atau menunggu Anda.";
+"They end where they are, and their terminals with them. The files they changed stay as they are." = "Agen-agen itu berhenti di tempatnya, dan terminalnya ikut berakhir. File yang sudah diubah tetap seperti adanya.";

@@ -738,20 +738,112 @@ final class DeveloperWorkflowTests: XCTestCase {
         XCTAssertEqual(browser.announcement, AppLocalization.text("No agent is waiting for you"))
     }
 
+    func testAnAgentIsWhereItWasOnceXOpensAgain() async throws {
+        guard TerminalSession.tmuxPath != nil else { throw XCTSkip("tmux required") }
+        let project = try XCTUnwrap(try canvas().folders.first)
+        // Waits, then works in sight, then works without a sign of it.
+        let command = #"""
+        printf '\033]7501;state=blocked:kind=permission:app=codex\007'
+        until [ -e "$ZDOTDIR/go" ]; do sleep 0.05; done
+        printf '\033]7501;state=working:app=codex\007'
+        until [ -e "$ZDOTDIR/quiet" ]; do printf .; sleep 0.2; done
+        read -r line
+        """#
+        let tab = browser.startAgent(in: project.path, command: command, label: "Agent")
+        let session = try XCTUnwrap(tab.terminal), name = session.name
+        sessions.append(session)
+        let asked = await eventually { TerminalRecords[name]?.activity == .waiting }
+        XCTAssertTrue(asked)
+        browser.newTab()
+        browser.close(tab)
+        // Nobody listens, as with x closed; the agent lives on.
+        func reopen(settled: Bool) async {
+            TerminalSession.follow([])
+            XCTAssertNil(TerminalSession.activity(of: name))
+            await AgentWatch.shared.refresh(recalling: true, settled: settled)
+        }
+        await reopen(settled: false)
+        XCTAssertEqual(TerminalSession.activity(of: name), .waiting)
+        XCTAssertEqual(TerminalSession.agent(of: name), .codex)
+        XCTAssertTrue(TerminalSession.waiting.contains(name))
+        // What it says next is heard as ever, and written down with no tab.
+        try await Task.sleep(for: .milliseconds(600))
+        FileManager.default.createFile(atPath: project.path + "/go", contents: nil)
+        let works = await eventually { TerminalRecords[name]?.activity == .working }
+        XCTAssertTrue(works)
+        await reopen(settled: false)
+        XCTAssertNil(TerminalSession.activity(of: name), "it may have finished since")
+        await reopen(settled: true)
+        XCTAssertEqual(TerminalSession.activity(of: name), .working, "its pane still moves")
+        FileManager.default.createFile(atPath: project.path + "/quiet", contents: nil)
+        try await Task.sleep(for: .seconds(3.5))
+        await reopen(settled: true)
+        XCTAssertNil(TerminalSession.activity(of: name))
+        browser.forgetClosedTerminal(name)
+        AgentWatch.shared.stop(name)
+    }
+
+    func testClosingATabSaysItsAgentGoesOnAndStopsItIfAsked() async throws {
+        guard TerminalSession.tmuxPath != nil else { throw XCTSkip("tmux required") }
+        let project = try XCTUnwrap(try canvas().folders.first)
+        let place = (project.path as NSString).lastPathComponent
+        let tabs = (0..<3).map { _ in browser.startAgent(in: project.path, command: "read -r line", label: "Agent") }
+        let made = tabs.compactMap(\.terminal)
+        sessions += made
+        let alive = await eventually { made.allSatisfy { Self.lives($0.name) } }
+        XCTAssertTrue(alive)
+        let shell = browser.newTerminalTab()
+        sessions.append(try XCTUnwrap(shell.terminal))
+        // A shell with no agent goes without a word.
+        browser.close(shell)
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertTrue(browser.announcedAgents.isEmpty)
+        browser.close(tabs[0])
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(browser.announcedAgents, [made[0].name])
+        XCTAssertTrue(browser.announcement?.contains(place) == true)
+        XCTAssertTrue(Self.lives(made[0].name), "it goes on until told")
+        browser.stopAnnouncedAgents()
+        let first = await eventually { !Self.lives(made[0].name) }
+        XCTAssertTrue(first)
+        XCTAssertFalse(browser.closedTerminalSessions.contains(made[0].name))
+        XCTAssertTrue(browser.announcedAgents.isEmpty)
+        // Closed together, said once.
+        browser.close(tabs[1])
+        browser.close(tabs[2])
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(browser.announcedAgents, [made[1].name, made[2].name])
+        await AgentWatch.shared.refresh()
+        XCTAssertTrue(Set(AgentWatch.shared.withoutTab.map(\.name)).isSuperset(of: [made[1].name, made[2].name]))
+        let was = Ask.testing
+        defer { Ask.testing = was }
+        Ask.testing = false
+        AgentWatch.shared.askToStopWithoutTab()
+        XCTAssertTrue(Self.lives(made[1].name))
+        Ask.testing = true
+        AgentWatch.shared.askToStopWithoutTab()
+        let rest = await eventually { !Self.lives(made[1].name) && !Self.lives(made[2].name) }
+        XCTAssertTrue(rest)
+        XCTAssertTrue(AgentWatch.shared.withoutTab.isEmpty)
+    }
+
     func testACanvasFoldsItsTerminalsAwayAndNamesThemByFolder() async throws {
         let wasSidebar = Shared.prefs.sidebar, wasGroups = Shared.prefs.usesTabGroups
         defer { Shared.prefs.sidebar = wasSidebar; Shared.prefs.usesTabGroups = wasGroups }
         Shared.prefs.sidebar = true
         Shared.prefs.usesTabGroups = true
         // The canvas the terminals belong to, open in a tab of this window.
-        let made = try canvas()
+        let board = try canvas()
         let head = browser.newTab()
-        XCTAssertTrue(head.openCanvas(id: made.id))
+        XCTAssertTrue(head.openCanvas(id: board.id))
         let session = try XCTUnwrap(head.canvas), node = try XCTUnwrap(session.folders.first)
         let one = await session.launch(node, agent: .codex, in: browser)
         let two = await session.launch(node, agent: .codex, another: true, in: browser)
         let first = try XCTUnwrap(one), second = try XCTUnwrap(two)
         sessions += [first, second].compactMap(\.terminal)
+        // One ended before tmux had made it would be made after all.
+        let made = await eventually { self.sessions.allSatisfy { Self.lives($0.name) } }
+        XCTAssertTrue(made || TerminalSession.tmuxPath == nil)
         let place = (node.path as NSString).lastPathComponent
         XCTAssertEqual(first.label, place, "its folder, not the program's words")
         XCTAssertEqual(second.label, place + " 2")
@@ -791,12 +883,12 @@ final class DeveloperWorkflowTests: XCTestCase {
             .intersection([first, second].compactMap { $0.terminal?.name }).count, 2)
         XCTAssertEqual(browser.canvasTerminals()[head.id]?.count, 2)
         // Remembered with the canvas, and only the sidebar folds.
-        XCTAssertTrue(CanvasSession(id: made.id).rowsFolded)
+        XCTAssertTrue(CanvasSession(id: board.id).rowsFolded)
         Shared.prefs.sidebar = false
         XCTAssertTrue(browser.foldedAway.isEmpty)
         Shared.prefs.sidebar = true
         browser.foldCanvas(head)
-        XCTAssertFalse(CanvasSession(id: made.id).rowsFolded)
+        XCTAssertFalse(CanvasSession(id: board.id).rowsFolded)
         XCTAssertTrue(browser.looseRow.contains { $0 === first })
     }
 

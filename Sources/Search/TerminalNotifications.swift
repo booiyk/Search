@@ -22,7 +22,7 @@ struct TerminalNotice: Equatable {
 }
 
 /// What an agent is doing, as it says itself. Nil where it hasn't said yet.
-enum AgentActivity: String {
+enum AgentActivity: String, Codable {
     /// At its prompt, nothing asked of it.
     case ready
     case working
@@ -41,6 +41,16 @@ enum AgentActivity: String {
         case .waiting: return AppLocalization.text("Waiting for you")
         case .done: return AppLocalization.text("Done")
         case .error: return AppLocalization.text("Failed")
+        }
+    }
+
+    var state: TerminalProgramStatusState {
+        switch self {
+        case .ready: return .idle
+        case .working: return .working
+        case .waiting: return .blocked
+        case .done: return .done
+        case .error: return .error
         }
     }
 
@@ -67,6 +77,16 @@ struct TerminalTurns {
     private(set) var agent: CanvasAgent?
     /// Claude's own name for its conversation, to come back to it by.
     private(set) var conversation: String?
+
+    init() {}
+
+    /// As it was when x was last open (TerminalRecord).
+    init(recalling record: TerminalRecord) {
+        activity = record.activity
+        agent = record.agent
+        conversation = record.conversation
+        if let agent, let activity { states[agent] = activity.state }
+    }
 
     /// Claude says nothing when you answer its question, only once the tool
     /// has run: the key that answers is the sign it went back to work.
@@ -237,6 +257,13 @@ final class TerminalTurnLog {
         guard activity != was else { return }
         was = activity
         since = Date()
+    }
+
+    /// Only where nothing has been heard since.
+    func recall(_ record: TerminalRecord, pane: Int) {
+        guard last == nil else { return }
+        panes[pane] = TerminalTurns(recalling: record)
+        spoke(pane)
     }
 
     /// The agent is gone, and what it said last with it.

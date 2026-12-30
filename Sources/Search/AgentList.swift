@@ -17,19 +17,27 @@ struct LiveAgent: Identifiable, Equatable {
         return (kind?.title ?? AppLocalization.text("Agent")) + (folder.isEmpty ? "" : " · " + folder)
     }
 
-    static let format = "#{session_name}|#{@search-agent-state}|#{pane_current_command}|#{pane_current_path}"
+    /// Where tmux has it, and when that last showed something.
+    struct Pane: Equatable {
+        let agent: LiveAgent
+        let id: Int
+        let moved: TimeInterval
+    }
+
+    static let format = "#{session_name}|#{@search-agent-state}|#{pane_id}|#{window_activity}|#{pane_current_command}|#{pane_current_path}"
 
     /// One started here says so in its session's option; one typed at the
     /// prompt is known by the command in front, or by what it said of itself
     /// (`heard`), whatever its command is called.
-    static func parse(_ text: String, heard: (String) -> Bool = { _ in false }) -> [LiveAgent] {
-        var found: [LiveAgent] = []
+    static func parse(_ text: String, heard: (String) -> Bool = { _ in false }) -> [Pane] {
+        var found: [Pane] = []
         for line in text.split(separator: "\n") {
-            let fields = line.split(separator: "|", maxSplits: 3, omittingEmptySubsequences: false).map(String.init)
-            guard fields.count == 4, !found.contains(where: { $0.name == fields[0] }) else { continue }
-            let agent = CanvasAgent(rawValue: fields[2]).flatMap { $0 == .custom ? nil : $0 }
+            let fields = line.split(separator: "|", maxSplits: 5, omittingEmptySubsequences: false).map(String.init)
+            guard fields.count == 6, let pane = Int(fields[2].dropFirst()),
+                  !found.contains(where: { $0.agent.name == fields[0] }) else { continue }
+            let agent = CanvasAgent(rawValue: fields[4]).flatMap { $0 == .custom ? nil : $0 }
             guard agent != nil || fields[1] == "running" || heard(fields[0]) else { continue }
-            found.append(LiveAgent(name: fields[0], agent: agent, folder: fields[3]))
+            found.append(Pane(agent: LiveAgent(name: fields[0], agent: agent, folder: fields[5]), id: pane, moved: TimeInterval(fields[3]) ?? 0))
         }
         return found
     }
@@ -51,7 +59,11 @@ final class AgentWatch: ObservableObject {
     /// Agents left at work by an earlier run of x are heard again.
     func start() {
         guard !Store.testing else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { Task { await self.refresh() } }
+        // Drawn again as their windows come up: only after that does a pane
+        // that moves mean an agent at work.
+        for (wait, settled) in [(1.5, false), (7.0, true)] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { Task { await self.refresh(recalling: true, settled: settled) } }
+        }
     }
 
     /// Something was heard, opened or closed. Once a turn, however much was.
@@ -71,12 +83,32 @@ final class AgentWatch: ObservableObject {
         }
     }
 
-    func refresh() async {
+    func refresh(recalling: Bool = false, settled: Bool = false) async {
         guard let text = await Self.panes() else { return }
         let hidden = TerminalSession.privateNames
-        let now = LiveAgent.parse(text, heard: { TerminalSession.activity(of: $0) != nil }).filter { !hidden.contains($0.name) && !TerminalSession.isDiscarded($0.name) }
+        let panes = LiveAgent.parse(text, heard: { TerminalSession.activity(of: $0) != nil })
+            .filter { !hidden.contains($0.agent.name) && !TerminalSession.isDiscarded($0.agent.name) }
+        let now = panes.map(\.agent)
         TerminalSession.follow(Set(now.map(\.name).filter { TerminalSession.open($0) == nil }))
+        if recalling {
+            for pane in panes {
+                TerminalSession.recall(pane.agent.name, pane: pane.id, moving: settled ? Date().timeIntervalSince1970 - pane.moved <= 2 : nil)
+            }
+        }
         if now != agents { agents = now }
+    }
+
+    /// The agents whose tabs were closed and that went on without one.
+    var withoutTab: [LiveAgent] { agents.filter { TerminalSession.open($0.name) == nil } }
+
+    func askToStopWithoutTab() {
+        let going = withoutTab
+        guard !going.isEmpty else { return }
+        let busy = going.filter { [.working, .waiting].contains(TerminalSession.activity(of: $0.name)) }.count
+        let ends = AppLocalization.text("They end where they are, and their terminals with them. The files they changed stay as they are.")
+        Ask.sure(AppLocalization.format("Stop %@ agents whose tabs are closed?", going.count),
+                 detail: busy == 0 ? ends : AppLocalization.format("%@ of them at work or waiting for you.", busy) + " " + ends,
+                 confirm: AppLocalization.text("Stop")) { for agent in going { self.stop(agent.name) } }
     }
 
     func stop(_ name: String) {
@@ -138,6 +170,34 @@ extension Tab {
 }
 
 extension Browser {
+    /// A terminal's tab closed with an agent alive in it, which goes on:
+    /// said once for all closed together, with the way to stop them.
+    func leftRunning(_ terminal: TerminalSession) {
+        guard terminal.agentAlive else { return }
+        if leftAgents.isEmpty {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, !self.leftAgents.isEmpty else { return }
+                let left = self.leftAgents
+                self.leftAgents = []
+                self.announce(left.count == 1 ? AppLocalization.format("%@ keeps running", left[0].title)
+                                              : AppLocalization.format("%@ agents keep running", left.count),
+                              symbol: left.count == 1 ? left[0].symbol : "person.2", seconds: 7, agents: left.map(\.name))
+            }
+        }
+        leftAgents.append((terminal.name, LiveAgent.title(terminal.liveAgent, folder: terminal.folder), terminal.liveAgent?.symbol ?? "terminal"))
+    }
+
+    func stopAnnouncedAgents() {
+        let names = announcedAgents
+        guard !names.isEmpty else { return }
+        for name in names {
+            // Its own window's list may not be among Browsers.all (a test's).
+            forgetClosedTerminal(name)
+            AgentWatch.shared.stop(name)
+        }
+        announce(names.count == 1 ? AppLocalization.text("Agent stopped") : AppLocalization.format("%@ agents stopped", names.count))
+    }
+
     /// The window is in front: what is on screen in it has been looked at.
     func agentsSeen() {
         for tab in tabs where tab.agentNews != nil && (tab.id == activeID || activeSplit?.contains(tab.id) == true) { tab.agentNews = nil }
@@ -219,6 +279,10 @@ struct AgentsPanel: View {
                     .font(.system(size: 12))
                     .foregroundStyle(Palette.muted)
                 Spacer()
+                let left = watch.withoutTab.count
+                if left > 0 {
+                    Pill(AppLocalization.format("Stop %@ With Closed Tabs", left)) { watch.askToStopWithoutTab() }
+                }
                 if !watch.waiting.isEmpty {
                     Pill(AppLocalization.text("Next")) { browser.showNextWaitingAgent() }
                 }
