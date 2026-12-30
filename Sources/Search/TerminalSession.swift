@@ -15,10 +15,10 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
     let name: String
 
     @Published private(set) var title = ""
-    @Published private(set) var isRunning = true
+    @Published private(set) var isRunning = true { didSet { AgentWatch.shared.changed() } }
     @Published private(set) var agentRunning: Bool?
     /// What the agent says it is doing; nil until it has said, or for a shell.
-    @Published private(set) var activity: AgentActivity?
+    @Published private(set) var activity: AgentActivity? { didSet { AgentWatch.shared.changed() } }
     private(set) var agent: CanvasAgent?
     private(set) var agentDirectory: String?
     /// Where the shell stands now.
@@ -29,9 +29,16 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
     private var agentEvents: TerminalOscObservation?
     private var tmuxEvents: TmuxTurnObserver?
     private var released = false
+    /// Its observer was kept from before this tab (`left`).
+    private var tookOver = false
     /// What the view wears now (TerminalStyle.swift); nil as SwiftTerm made it.
     var style: TerminalStyle?
     private static let live = NSHashTable<TerminalSession>.weakObjects()
+    /// Agents still at work with no tab: closing one keeps its session for
+    /// ⇧⌘T, and what it says is still heard here (AgentList.swift).
+    private static var left: [String: TmuxTurnObserver] = [:]
+    /// Sessions told to end: tmux may still list one for a moment.
+    private static var discarded = Set<String>()
 
     nonisolated static let tmuxPath: String? = [
         "/opt/homebrew/bin/tmux", "/usr/local/bin/tmux", "/usr/bin/tmux",
@@ -74,6 +81,7 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
         view = SearchTerminalView(frame: NSRect(x: 0, y: 0, width: 820, height: 520))
         super.init()
         TerminalSession.live.add(self)
+        TerminalSession.discarded.remove(sessionName)
         if let title { self.title = title }
         view.processDelegate = self
         (view as? SearchTerminalView)?.typed = { [weak self] in self?.typed($0) }
@@ -105,11 +113,7 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
             args += [";", "set-option", "-t", target, "status", "off",
                      ";", "set-option", "-t", target, "mouse", "on"]
             observeTmux(tmux, agent: agent)
-            // First output means the interactive client has created the session.
-            view.setProcessOutputHandler { [weak self, weak tmuxEvents] in
-                tmuxEvents?.attach()
-                DispatchQueue.main.async { self?.view.setProcessOutputHandler(nil) }
-            }
+            attachOnOutput()
             view.startProcess(executable: tmux, args: args, currentDirectory: start)
         } else {
             let turns = TerminalTurnLog()
@@ -120,7 +124,7 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
                     guard let self, self.isRunning else { return }
                     let notice = turns.panes[0, default: TerminalTurns()]
                         .receive(payload, code: event.code, launch: agent, onExit: { self.agentRunning = false })
-                    turns.last = 0
+                    turns.spoke(0)
                     self.heard(turns)
                     if let notice { self.onNotice?(notice) }
                 }
@@ -187,20 +191,126 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
             self.agent = existing.agent
             return
         }
-        tmuxEvents = TmuxTurnObserver(tmux: tmux, server: Self.tmuxServer, name: name) { observer, value in
-            for client in Self.clients(of: observer) { client.status(value) }
-        } receive: { [weak self] observer, pane, code, payload in
-            let clients = Self.clients(of: observer)
+        // Heard all along without a tab: this one takes over what it knows.
+        if let kept = Self.left.removeValue(forKey: name) {
+            tmuxEvents = kept
+            tookOver = true
+            if let value = kept.log.status { status(value) }
+            heard(kept.log)
+            return
+        }
+        tmuxEvents = Self.observer(tmux, name: name, agent: agent, owner: self)
+    }
+
+    /// First output means the interactive client has created the session.
+    private func attachOnOutput() {
+        view.setProcessOutputHandler { [weak self, weak tmuxEvents] in
+            tmuxEvents?.attach()
+            DispatchQueue.main.async { self?.view.setProcessOutputHandler(nil) }
+        }
+    }
+
+    private static func observer(_ tmux: String, name: String, agent: CanvasAgent?, owner: TerminalSession? = nil) -> TmuxTurnObserver {
+        TmuxTurnObserver(tmux: tmux, server: tmuxServer, name: name) { observer, value in
+            observer.log.status = value
+            let clients = clients(of: observer)
+            // One typed at the prompt says nothing as it leaves: the shell in
+            // front again does. One started here has its own last word.
+            if !value.hasPrefix("running|"), let front = value.split(separator: "|", omittingEmptySubsequences: false).dropFirst().first,
+               shells.contains(String(front)) {
+                observer.log.forget()
+                for client in clients where client.activity != nil { client.activity = nil }
+            }
+            for client in clients { client.status(value) }
+            AgentWatch.shared.changed()
+        } ended: { observer in
+            for (name, kept) in left where kept === observer { left[name] = nil }
+            // Taken over from a session that had just died: this tab's is a
+            // new one under its name, and is heard from the start.
+            for client in clients(of: observer) where client.tookOver {
+                client.tookOver = false
+                client.activity = nil
+                client.tmuxEvents = Self.observer(tmux, name: name, agent: agent, owner: client)
+                client.attachOnOutput()
+            }
+            AgentWatch.shared.changed()
+        } receive: { [weak owner] observer, pane, code, payload in
+            let clients = clients(of: observer)
             let notice = observer.log.panes[pane, default: TerminalTurns()].receive(payload, code: code, launch: agent) {
                 for client in clients { client.agentRunning = false }
             }
-            observer.log.last = pane
+            observer.log.spoke(pane)
             for client in clients { client.heard(observer.log) }
+            AgentWatch.shared.changed()
             if let notice {
-                let owner = self?.tmuxEvents === observer ? self : nil
+                let owner = owner?.tmuxEvents === observer ? owner : nil
                 (owner?.onNotice ?? clients.compactMap(\.onNotice).first)?(notice)
             }
         }
+    }
+
+    private static let shells: Set<String> = ["zsh", "bash", "fish", "sh", "dash", "ksh", "tcsh", "nu",
+                                              ((ProcessInfo.processInfo.environment["SHELL"] ?? "zsh") as NSString).lastPathComponent]
+
+    // MARK: the agents of every session (AgentList.swift)
+
+    /// Sessions a private tab has: never listed or counted.
+    static var privateNames: Set<String> { Set(live.allObjects.filter { !$0.remembers }.map(\.name)) }
+
+    static func isDiscarded(_ name: String) -> Bool { discarded.contains(name) }
+
+    /// The tab's session of that name, if one is open.
+    static func open(_ name: String) -> TerminalSession? { live.allObjects.first { $0.name == name && !$0.released } }
+
+    static func activity(of name: String) -> AgentActivity? {
+        open(name)?.activity ?? left[name]?.log.activity
+    }
+
+    /// Which agent it says it is.
+    static func agent(of name: String) -> CanvasAgent? {
+        open(name)?.agent ?? left[name]?.log.agent
+    }
+
+    /// The sessions whose agent waits for you, the longest wait first.
+    static var waiting: [String] {
+        var logs = left.mapValues(\.log)
+        for session in live.allObjects where !session.released && session.remembers {
+            logs[session.name] = session.isRunning ? session.tmuxEvents?.log ?? session.plainTurns : nil
+        }
+        return logs.filter { $0.value.activity == .waiting }.sorted { $0.value.since < $1.value.since }.map(\.key)
+    }
+
+    /// Hear the agents that have no tab, and no others.
+    static func follow(_ names: Set<String>) {
+        for name in left.keys where !names.contains(name) { left[name] = nil }
+        guard let tmux = tmuxPath else { return }
+        for name in names where left[name] == nil && open(name) == nil {
+            let observer = observer(tmux, name: name, agent: TerminalRecords[name]?.agent)
+            left[name] = observer
+            observer.attach()
+        }
+    }
+
+    /// End a session and what runs in it, whoever shows it.
+    static func stop(_ name: String) {
+        discarded.insert(name)
+        left[name] = nil
+        if var record = TerminalRecords[name], open(name) != nil {
+            // Its tab stays, and starts a shell there next time.
+            record.agent = nil
+            record.conversation = nil
+            TerminalRecords.keep(record, for: name)
+        } else {
+            TerminalRecords.forget([name])
+        }
+        AgentWatch.shared.changed()
+        guard let tmux = tmuxPath else { open(name)?.view.process.terminate(); return }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: tmux)
+        process.arguments = ["-L", tmuxServer, "kill-session", "-t", "=" + name]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try? process.run()
     }
 
     private static func clients(of observer: TmuxTurnObserver) -> [TerminalSession] {
@@ -219,11 +329,11 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
         TerminalRecords.keep(record, for: name)
     }
 
-    /// The subscription's line: "running|/folder", "|/folder" for a shell.
+    /// The subscription's line: "running|claude|/folder", "|zsh|/folder" for a shell.
     private func status(_ value: String) {
-        let fields = value.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
-        guard fields.count == 2, fields[1].hasPrefix("/") else { return }
-        let folder = String(fields[1])
+        let fields = value.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false)
+        guard fields.count == 3, fields[2].hasPrefix("/") else { return }
+        let folder = String(fields[2])
         directory = folder
         if fields[0] == "running" || fields[0] == "finished" {
             agentDirectory = folder
@@ -241,6 +351,7 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
         guard activity == .waiting, agent == .claude, bytes.count == 1, let key = bytes.first,
               key == 13 || (49...57).contains(key), let log = tmuxEvents?.log ?? plainTurns, let pane = log.last else { return }
         log.panes[pane]?.answered()
+        log.spoke(pane)
         for client in tmuxEvents.map(Self.clients) ?? [self] { client.heard(log) }
     }
 
@@ -323,6 +434,9 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
     /// Sesi hanya ditinggalkan hidup jika masih disimpan untuk pemulihan.
     func terminate(preservingSession: Bool = false) {
         released = true
+        if preservingSession, remembers, isRunning, activity != nil || agentRunning == true, let tmuxEvents {
+            Self.left[name] = tmuxEvents
+        }
         stopObserving()
         if isRunning {
             isRunning = false
@@ -336,8 +450,10 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
     static func discardSessions(_ names: Set<String>, keeping: Set<String> = []) {
         let used = Set(live.allObjects.filter { !$0.released }.map(\.name)).union(keeping)
         let gone = names.subtracting(used)
-        for name in gone { killSession(name) }
+        for name in gone { left[name] = nil; killSession(name) }
+        discarded.formUnion(gone)
         TerminalRecords.forget(gone)
+        AgentWatch.shared.changed()
     }
 
     nonisolated static func killSession(_ name: String) {

@@ -15,7 +15,7 @@ import SwiftUI
 /// Which of Search's own pages, and where inside it.
 struct InternalPage: Equatable {
     enum Kind: String, CaseIterable {
-        case settings, history, downloads, bookmarks, passwords, archive
+        case settings, history, downloads, bookmarks, passwords, archive, agents
         case importing = "import"
         case notes = "release-notes"
     }
@@ -62,6 +62,7 @@ struct InternalPage: Equatable {
         case .bookmarks: return AppLocalization.text("Bookmarks")
         case .passwords: return AppLocalization.text("Passwords")
         case .archive: return AppLocalization.text("Archived Tabs")
+        case .agents: return AppLocalization.text("Terminal Agents")
         case .importing: return AppLocalization.text("Bring Things Over")
         case .notes: return AppLocalization.text("What's New")
         }
@@ -75,6 +76,7 @@ struct InternalPage: Equatable {
         case .bookmarks: return "book"
         case .passwords: return "key"
         case .archive: return "archivebox"
+        case .agents: return "person.2"
         case .importing: return "square.and.arrow.down"
         case .notes: return "sparkles"
         }
@@ -199,6 +201,8 @@ struct InternalPageView: View {
                 .onAppear { browser.relist() }
         case .archive:
             ArchivePanel(browser: browser, archive: browser.archive)
+        case .agents:
+            AgentsPanel(browser: browser)
         case .importing:
             ImportPanel(browser: browser)
         case .notes:

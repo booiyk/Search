@@ -649,6 +649,10 @@ private struct QuitAndHelp: Commands {
                 .shortcut("file.openCanvas")
             Button("New Canvas") { browser.newCanvas() }
                 .shortcut("file.newCanvas")
+            Button("Terminal Agents") { browser.show(InternalPage(.agents)) }
+                .shortcut("file.terminalAgents")
+            Button("Next Agent Waiting for You") { browser.showNextWaitingAgent() }
+                .shortcut("file.nextWaitingAgent")
             // This window's alone: the pins stay in the others.
             if offersPinless {
                 Button(Browser.pinlessTitle(pinless)) { browser.togglePinless() }

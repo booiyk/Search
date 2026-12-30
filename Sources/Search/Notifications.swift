@@ -267,13 +267,19 @@ final class SiteNotifications: NSObject {
 
     private func bringForward(_ info: [AnyHashable: Any], from store: WKWebsiteDataStore?) {
         guard let (browser, tab) = SiteNotifications.tabToBringForward(info, from: store, among: Browsers.all) else { return }
-        if tab.terminal != nil, let space = browser.parked.first(where: { $0.value.tabs.contains { $0 === tab } })?.key {
-            browser.switchSpace(to: space)
-            guard browser.tabs.contains(where: { $0 === tab }) else { return }
-        }
-        browser.select(tab, taking: true)
+        guard Self.select(tab, in: browser) else { return }
         Browsers.show(browser)
         NSApp.activate()
+    }
+
+    /// That tab in front of its window, whichever space of it it is in.
+    static func select(_ tab: Tab, in browser: Browser) -> Bool {
+        if tab.terminal != nil, let space = browser.parked.first(where: { $0.value.tabs.contains { $0 === tab } })?.key {
+            browser.switchSpace(to: space)
+            guard browser.tabs.contains(where: { $0 === tab }) else { return false }
+        }
+        browser.select(tab, taking: true)
+        return true
     }
 
     /// The tab showing the site to bring to the front: the one that sent the

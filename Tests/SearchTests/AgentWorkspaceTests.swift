@@ -44,6 +44,43 @@ final class AgentWorkspaceTests: XCTestCase {
         XCTAssertTrue(odd.contains(#"["/a \"b\"/c"]"#))
     }
 
+    // MARK: the list of agents
+
+    func testTheListKnowsAnAgentStartedHereAndOneTypedAtThePrompt() {
+        let text = """
+        t-a|running|zsh|/tmp/one
+        t-b||claude|/tmp/two | three
+        t-c||zsh|/tmp
+        t-d|finished|zsh|/tmp
+        t-e|finished|codex|/tmp
+        t-b||codex|/tmp/another pane
+        t-f||node|/tmp
+        broken
+        """
+        let listed = LiveAgent.parse(text)
+        XCTAssertEqual(listed, [LiveAgent(name: "t-a", agent: nil, folder: "/tmp/one"),
+                                LiveAgent(name: "t-b", agent: .claude, folder: "/tmp/two | three"),
+                                LiveAgent(name: "t-e", agent: .codex, folder: "/tmp")])
+        XCTAssertEqual(LiveAgent.parse(text, heard: { $0 == "t-f" }).last, LiveAgent(name: "t-f", agent: nil, folder: "/tmp"))
+    }
+
+    func testAWaitIsTimedFromWhenItBegan() {
+        let log = TerminalTurnLog()
+        func say(_ word: String) {
+            _ = log.panes[1, default: TerminalTurns()].receive("search-claude-" + word, code: 777, launch: nil)
+            log.spoke(1)
+        }
+        say("waiting")
+        let began = log.since
+        say("waiting")
+        XCTAssertEqual(log.since, began, "still the same wait")
+        say("resumed")
+        XCTAssertEqual(log.activity, .working)
+        XCTAssertGreaterThan(log.since, began)
+        log.forget()
+        XCTAssertNil(log.activity)
+    }
+
     // MARK: git
 
     func testAFoldersRepositoryIsReadWithoutTouchingIt() async throws {

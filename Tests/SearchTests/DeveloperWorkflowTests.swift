@@ -679,6 +679,82 @@ final class DeveloperWorkflowTests: XCTestCase {
         XCTAssertTrue(running)
     }
 
+    func testAnAgentWhoseTabIsClosedIsHeardFoundAndStopped() async throws {
+        guard TerminalSession.tmuxPath != nil else { throw XCTSkip("tmux required") }
+        let project = try XCTUnwrap(try canvas().folders.first)
+        let command = #"""
+        printf '\033]7501;state=working:app=codex\007'
+        until [ -e "$ZDOTDIR/ask" ]; do sleep 0.05; done
+        printf '\033]7501;state=blocked:kind=permission:app=codex\007'
+        read -r line
+        """#
+        let tab = browser.startAgent(in: project.path, command: command, label: "Agent")
+        let first = try XCTUnwrap(tab.terminal), name = first.name
+        sessions.append(first)
+        let working = await eventually { first.activity == .working }
+        XCTAssertTrue(working)
+        browser.newTab()
+        browser.close(tab)
+        XCTAssertNil(TerminalSession.open(name))
+        XCTAssertEqual(TerminalSession.activity(of: name), .working, "what it said is kept")
+        XCTAssertEqual(TerminalSession.agent(of: name), .codex)
+        XCTAssertFalse(TerminalSession.waiting.contains(name))
+        // It asks with no tab to ask in.
+        FileManager.default.createFile(atPath: project.path + "/ask", contents: nil)
+        let asked = await eventually { AgentWatch.shared.waiting.contains(name) }
+        XCTAssertTrue(asked)
+        await AgentWatch.shared.refresh()
+        XCTAssertEqual(AgentWatch.shared.agents.filter { $0.name == name }.count, 1)
+        browser.showNextWaitingAgent()
+        let back = try XCTUnwrap(browser.active?.terminal)
+        sessions.append(back)
+        XCTAssertEqual(back.name, name)
+        XCTAssertEqual(back.activity, .waiting, "the tab takes over what was heard")
+        XCTAssertFalse(browser.closedTerminalSessions.contains(name))
+        // Closed again, and stopped from the list.
+        let tabs = browser.tabs.count
+        browser.close(try XCTUnwrap(browser.active))
+        XCTAssertEqual(browser.tabs.count, tabs - 1)
+        XCTAssertTrue(TerminalSession.waiting.contains(name))
+        browser.forgetClosedTerminal(name)
+        AgentWatch.shared.stop(name)
+        XCTAssertFalse(TerminalSession.waiting.contains(name))
+        XCTAssertFalse(browser.closedTerminalSessions.contains(name))
+        await AgentWatch.shared.refresh()
+        XCTAssertFalse(AgentWatch.shared.agents.contains { $0.name == name })
+        let gone = await eventually { !Self.lives(name) }
+        XCTAssertTrue(gone)
+        browser.showNextWaitingAgent()
+        XCTAssertEqual(browser.announcement, AppLocalization.text("No agent is waiting for you"))
+    }
+
+    func testAnAgentTypedAtThePromptIsForgottenWhenItLeaves() async throws {
+        guard TerminalSession.tmuxPath != nil else { throw XCTSkip("tmux required") }
+        let project = try XCTUnwrap(try canvas().folders.first)
+        let tab = browser.newTerminalTab(in: project.path)
+        let session = try XCTUnwrap(tab.terminal)
+        sessions.append(session)
+        let known = await eventually { session.directory != nil }
+        XCTAssertTrue(known)
+        session.view.send(txt: "printf '\\033]777;search-claude-waiting\\007'; cat\r")
+        let waiting = await eventually { session.activity == .waiting }
+        XCTAssertTrue(waiting)
+        // tmux looks once a second: long enough to see what runs in front.
+        try await Task.sleep(for: .seconds(1.5))
+        XCTAssertEqual(session.activity, .waiting)
+        session.view.send(txt: "\u{4}")
+        let left = await eventually { session.activity == nil }
+        XCTAssertTrue(left, "the shell is in front again")
+        XCTAssertFalse(TerminalSession.waiting.contains(session.name))
+    }
+
+    private static func lives(_ name: String) -> Bool {
+        guard let tmux = TerminalSession.tmuxPath,
+              let ask = try? Process.run(URL(fileURLWithPath: tmux), arguments: ["-L", TerminalSession.tmuxServer, "has-session", "-t", "=" + name]) else { return false }
+        ask.waitUntilExit()
+        return ask.terminationStatus == 0
+    }
+
     func testAPrivateTerminalIsNeverWrittenDown() async throws {
         let tab = browser.newTerminalTab(in: TestWorld.home.path, shy: true)
         let session = try XCTUnwrap(tab.terminal)

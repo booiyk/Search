@@ -222,16 +222,36 @@ struct TmuxTurnStream {
 final class TerminalTurnLog {
     var panes: [Int: TerminalTurns] = [:]
     /// The pane that spoke last: the one whose question a key answers.
-    var last: Int?
+    private(set) var last: Int?
     var activity: AgentActivity? { last.flatMap { panes[$0]?.activity } }
+    var agent: CanvasAgent? { last.flatMap { panes[$0]?.agent } }
+    /// When it began what it is doing now: the longest wait is answered first.
+    private(set) var since = Date()
+    private var was: AgentActivity?
+    /// The subscription's last line, for a tab that joins later.
+    var status: String?
     nonisolated init() {}
+
+    func spoke(_ pane: Int) {
+        last = pane
+        guard activity != was else { return }
+        was = activity
+        since = Date()
+    }
+
+    /// The agent is gone, and what it said last with it.
+    func forget() {
+        panes.removeAll()
+        last = nil
+        was = nil
+    }
 }
 
 /// One control client shared by all views of a session. It never writes to
 /// the shell or participates in choosing the size of its windows. The one
 /// line it says is a subscription: tmux tells it, at most once a second and
-/// only on a change, whether the agent still runs and which folder the shell
-/// stands in, so nothing here has to ask.
+/// only on a change, whether the agent still runs, what runs in front and which
+/// folder the shell stands in, so nothing here has to ask.
 final class TmuxTurnObserver: Sendable {
     let log = TerminalTurnLog()
     private let input = Pipe()
@@ -239,6 +259,7 @@ final class TmuxTurnObserver: Sendable {
 
     init(tmux: String, server: String, name: String,
          status: @escaping @MainActor (TmuxTurnObserver, String) -> Void,
+         ended: @escaping @MainActor (TmuxTurnObserver) -> Void,
          receive: @escaping @MainActor (TmuxTurnObserver, Int, Int, String) -> Void) {
         let process = Process(), output = Pipe()
         // The terminal beside this one is forked with every descriptor left
@@ -262,7 +283,13 @@ final class TmuxTurnObserver: Sendable {
         let stream = OSAllocatedUnfairLock(initialState: TmuxTurnStream())
         output.fileHandleForReading.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
-            guard !data.isEmpty, let self else { handle.readabilityHandler = nil; return }
+            guard !data.isEmpty, let self else {
+                handle.readabilityHandler = nil
+                DispatchQueue.main.async { [weak self] in
+                    if let self { ended(self) }
+                }
+                return
+            }
             stream.withLock { parser in
                 parser.feed(data, status: { value in
                     DispatchQueue.main.async { [weak self] in
@@ -277,7 +304,7 @@ final class TmuxTurnObserver: Sendable {
         }
     }
 
-    private static let subscribe = "refresh-client -B 'search::#{@search-agent-state}|#{pane_current_path}'\n"
+    private static let subscribe = "refresh-client -B 'search::#{@search-agent-state}|#{pane_current_command}|#{pane_current_path}'\n"
 
     // The first view to receive output attaches, even while the UI is busy.
     func attach() {

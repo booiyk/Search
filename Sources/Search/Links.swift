@@ -200,7 +200,7 @@ final class Links: NSObject, NSApplicationDelegate {
         // here, before the first is drawn, once more a turn later, and as
         // each is dressed. Open, with their tabs, and written down as they
         // were, until one is wanted (see Browsers.keepAway).
-        MainActor.assumeIsolated { PerfLog.mark("didFinishLaunching"); Browsers.putAway(); DailyCopies.start() }
+        MainActor.assumeIsolated { PerfLog.mark("didFinishLaunching"); Browsers.putAway(); DailyCopies.start(); AgentWatch.shared.start() }
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
                 Browsers.putAway()

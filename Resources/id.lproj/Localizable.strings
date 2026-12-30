@@ -4877,3 +4877,13 @@
 "Too long. Put it in a file and name the file here." = "Terlalu panjang. Simpan di sebuah berkas, lalu sebutkan berkasnya di sini.";
 "Waiting for you" = "Menunggu Anda";
 "Waiting for your answer." = "Menunggu jawaban Anda.";
+"Terminal Agents" = "Agen di Terminal";
+"Next Agent Waiting for You" = "Agen Berikutnya yang Menunggu Anda";
+"No agent is waiting for you" = "Tidak ada agen yang menunggu Anda";
+"No agent is running in a terminal." = "Tidak ada agen yang berjalan di terminal.";
+"%@ waiting for you" = "%@ menunggu Anda";
+"Stop %@?" = "Hentikan %@?";
+"It ends where it is, and its terminal with it. The files it changed stay as they are." = "Agen berhenti di tempatnya, dan terminalnya ikut berakhir. File yang sudah diubahnya tidak berubah.";
+"its tab is closed" = "tabnya sudah ditutup";
+"Open its terminal" = "Buka terminalnya";
+"Open terminal" = "Buka terminal";

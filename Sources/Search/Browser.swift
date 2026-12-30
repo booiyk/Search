@@ -4049,6 +4049,13 @@ final class Browser: NSObject, ObservableObject {
         Browsers.discardTerminals(names, including: self)
     }
 
+    /// A closed terminal that was ended for good has nothing to come back to.
+    func forgetClosedTerminal(_ name: String) {
+        guard closedTerminalSessions.contains(name) else { return }
+        ghosts.removeAll { $0.url.scheme == "x-terminal" && $0.url.host == name }
+        saveNativeGhosts()
+    }
+
     private func restoreNativeGhosts() {
         guard !privateWindow, !websitePopup,
               let data = try? Data(contentsOf: terminalGhostsFile),

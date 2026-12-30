@@ -1283,13 +1283,7 @@ private struct CanvasAgentLink: View {
     }
     private var colour: Color {
         guard !ended else { return .gray }
-        switch session.activity {
-        case .working: return .green
-        case .waiting: return .orange
-        case .done, .ready: return .blue
-        case .error: return .red
-        case nil: return session.agentRunning == true ? .green.opacity(0.5) : .gray
-        }
+        return session.activity?.colour ?? (session.agentRunning == true ? .green.opacity(0.5) : .gray)
     }
     private var waiting: Bool { !ended && session.activity == .waiting }
 

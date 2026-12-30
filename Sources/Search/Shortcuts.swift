@@ -249,6 +249,8 @@ struct Command: Identifiable {
         Command("file.newTerminal", "New Terminal", .file, nil) { $0.newTerminalTab() },
         Command("file.openCanvas", "Open Canvas", .file, nil) { $0.openCanvasFromMenu() },
         Command("file.newCanvas", "New Canvas", .file, nil) { $0.newCanvas() },
+        Command("file.terminalAgents", "Terminal Agents", .file, nil) { $0.show(InternalPage(.agents)) },
+        Command("file.nextWaitingAgent", "Next Agent Waiting for You", .file, KeyCombo("a", control: true)) { $0.showNextWaitingAgent() },
         Command("file.reopen", "Reopen Closed Tab", .file, KeyCombo("t", shift: true)) { $0.reopen() },
         Command("file.openAddress", "Open Address…", .file, KeyCombo("l")) { $0.edit() },
         Command("file.openFile", "Open File…", .file, KeyCombo("o")) { $0.openFile() },
