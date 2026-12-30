@@ -4888,3 +4888,8 @@
 "Open its terminal" = "Buka terminalnya";
 "Open terminal" = "Buka terminal";
 "%@ at work" = "%@ bekerja";
+"Fold Terminals" = "Lipat Terminal";
+"Unfold Terminals" = "Tampilkan Terminal";
+"Stop Agent…" = "Hentikan Agen…";
+"%@ hidden. %@ brings it back" = "%@ disembunyikan. Tekan %@ untuk menampilkannya lagi";
+"Tab bar" = "Bilah tab";

@@ -2535,6 +2535,11 @@ struct TabMenu: View {
 
     @ViewBuilder
     private var singleMenu: some View {
+        if let terminal = tab.terminal, terminal.isRunning { TerminalMenu(browser: browser, tab: tab, terminal: terminal) }
+        if let canvas = tab.canvas, browser.prefs.sidebar, browser.canvasTerminals()[tab.id] != nil {
+            Button(AppLocalization.text(canvas.rowsFolded ? "Unfold Terminals" : "Fold Terminals")) { browser.foldCanvas(tab) }
+            Divider()
+        }
         groupMenu
         let rows = browser.prefs.showsPinRows
         if tab.pin == nil {

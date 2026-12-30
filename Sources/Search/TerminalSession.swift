@@ -22,7 +22,18 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
     private(set) var agent: CanvasAgent?
     private(set) var agentDirectory: String?
     /// Where the shell stands now.
-    private(set) var directory: String?
+    @Published private(set) var directory: String?
+    private var begun = NSHomeDirectory()
+    /// The best known of where it stands, from the first moment.
+    var folder: String { directory ?? agentDirectory ?? begun }
+    /// The folder's name, where that tells it from another terminal.
+    var place: String? {
+        guard isRunning, folder != NSHomeDirectory() else { return nil }
+        let name = (folder as NSString).lastPathComponent
+        return name.isEmpty || name == "/" ? nil : name
+    }
+    var agentAlive: Bool { isRunning && (agentRunning == true || activity != nil) }
+    var liveAgent: CanvasAgent? { agentAlive ? agent ?? (remembers ? TerminalRecords[name]?.agent : nil) : nil }
     private let remembers: Bool
     private var plainTurns: TerminalTurnLog?
     var onNotice: ((TerminalNotice) -> Void)?
@@ -89,6 +100,7 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
         let record = fresh || !remembers ? nil : TerminalRecords[sessionName]
         let kept = record.flatMap { FileManager.default.fileExists(atPath: $0.directory) ? $0.directory : nil }
         let start = directory ?? kept ?? NSHomeDirectory()
+        begun = start
         let launch = fresh && command?.isEmpty == false ? command : nil
         let agent = CanvasAgent.allCases.first { $0.command == launch || $0.rawValue == launch }
         self.agent = agent
@@ -271,6 +283,14 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
         open(name)?.agent ?? left[name]?.log.agent
     }
 
+    /// How many agents work, wait for you and are alive at all, with a tab
+    /// or without; a private tab's is in none of them.
+    static var tally: (working: Int, waiting: Int, alive: Int) {
+        var doing = left.values.map(\.log.activity)
+        doing += live.allObjects.filter { !$0.released && $0.remembers && $0.agentAlive }.map(\.activity)
+        return (doing.filter { $0 == .working }.count, doing.filter { $0 == .waiting }.count, doing.count)
+    }
+
     /// All that is shown of the sessions elsewhere, to tell whether a word
     /// from an agent changed any of it.
     static var said: [String: String] {
@@ -345,7 +365,7 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
         let fields = value.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false)
         guard fields.count == 3, fields[2].hasPrefix("/") else { return }
         let folder = String(fields[2])
-        directory = folder
+        if directory != folder { directory = folder }
         if fields[0] == "running" || fields[0] == "finished" {
             agentDirectory = folder
             if agentRunning != (fields[0] == "running") { agentRunning = fields[0] == "running" }

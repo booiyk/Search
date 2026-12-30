@@ -2501,7 +2501,9 @@ struct SideBar: View {
     private func dockCanvasTerminal(_ tab: Tab, at looseIndex: Int) {
         guard let headID = browser.canvasHead(of: tab, includingDetached: true),
               let head = looseTabs.firstIndex(where: { $0.id == headID }) else { return }
-        let count = browser.canvasTerminals()[headID]?.count ?? 0
+        // Those in sight: folded away, the rest have no place to be let go at.
+        let shown = Set(looseTabs.map(\.id))
+        let count = browser.canvasTerminals()[headID]?.filter { shown.contains($0.id) }.count ?? 0
         browser.setCanvasTerminalDetached(tab, detached: !(looseIndex > head && looseIndex <= head + 1 + count))
     }
 
@@ -2513,15 +2515,20 @@ struct SideBar: View {
         // A canvas's terminal, set in under its canvas tab on a shared ground
         // (arrangeCanvasTabs puts it there in the row): the column's one
         // group whose heading is a tab itself.
-        let underCanvas = !icons && browser.canvasHead(of: tab) != nil
+        let head = icons ? nil : browser.canvasHead(of: tab), underCanvas = head != nil
+        let block: CanvasBlock.Place? = {
+            guard !icons, underCanvas || tab.canvas != nil else { return nil }
+            let rows = looseTabs
+            let next = rows.indices.contains(index + 1) ? browser.canvasHead(of: rows[index + 1]) : nil
+            if underCanvas { return next == head ? .middle : .last }
+            return next == tab.id ? .head : nil
+        }()
         return rowItem(tab, tabs: browser.tabs, splits: browser.splits,
                        activeID: browser.activeID, interactive: true, pill: pill,
                        close: { browser.close(tab) })
             .padding(.leading, underCanvas ? SideRow.underCanvas : 0)
             .background {
-                if underCanvas {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(greys.tile)
-                }
+                if let block { CanvasBlock(place: block, fill: greys.tile, gap: rowGap) }
             }
             // Draw against the row's own top, before Carried replaces that
             // guide with the column offset to position it in the outer stack.
@@ -2538,9 +2545,9 @@ struct SideBar: View {
                                placement: rowPlacement(tab: tab)) {
                 dockCanvasTerminal(tab, at: $0)
                 if prefs.usesTabGroups {
-                    browser.move(tab, within: nil, to: $0)
+                    browser.move(tab, within: nil, to: browser.looseSlot($0))
                 } else {
-                    browser.moveDisplayedTab(tab, to: $0 + browser.pinnedCount)
+                    browser.moveDisplayedTab(tab, to: browser.looseSlot($0) + browser.pinnedCount)
                 }
             })
     }
@@ -2905,11 +2912,11 @@ struct SideBar: View {
             case .loose(let at):
                 dockCanvasTerminal(tab, at: at)
                 if tab.pin != nil {
-                    browser.unpinDropped(tab, at: at)
+                    browser.unpinDropped(tab, at: browser.looseSlot(at))
                 } else if let from = looseTabs.firstIndex(where: { $0.id == tab.id }) {
                     // Back to the slot move expects, counting without the
                     // carried row (see PinDrop.looseSlot).
-                    let slot = PinDrop.looseSlot(insertion: at, carrying: from)
+                    let slot = browser.looseSlot(PinDrop.looseSlot(insertion: at, carrying: from))
                     if prefs.usesTabGroups {
                         browser.move(tab, within: nil, to: slot)
                     } else {
@@ -3037,6 +3044,7 @@ struct SideBar: View {
 /// downloads stay put; the pinned extensions that don't fit give way, from
 /// the last, and are still in the puzzle's list.
 private struct SideFoot: View {
+    @ObservedObject private var watch = AgentWatch.shared
     @ObservedObject var browser: Browser
     @ObservedObject var prefs: Preferences
     @ObservedObject var gauge: FetchGauge
@@ -3112,6 +3120,7 @@ private struct SideFoot: View {
                 if !buttonsShown { Spacer(minLength: 0) }
                 }
                 .frame(maxWidth: .infinity)
+                AgentsTally(browser: browser)
                 // A new space: pinned to the foot's far corner, opposite
                 // Every space side by side, the spaces centred between.
                 if plusShown { NewSpaceButton(browser: browser, squeezes: true) }
@@ -3205,7 +3214,8 @@ private struct SideFoot: View {
         if prefs.showsProfileDoor { kept += 1 }
         // Up, downloads keep their place whether running or not.
         if up || FetchDoor.shows(gauge, prefs, hanging: browser.downloadsHanging) { kept += 1 }
-        let free = (up ? width : width - 2 * 10) + 2 - CGFloat(kept) * door
+        // At the foot, the agents' numbers too.
+        let free = (up ? width : width - 2 * 10 - AgentsTally.width) + 2 - CGFloat(kept) * door
         return max(0, Int((free / door).rounded(.down)))
     }
 }
@@ -3840,6 +3850,8 @@ private struct SideRow: View, Equatable {
     private let compact: Bool
     /// The icons opened over the page: the tile's title beside it.
     private let titled: Bool
+    /// A canvas with terminals under it: its row ends in their fold.
+    private let folds: Bool
 
     init(browser: Browser, prefs: Preferences, tab: Tab, live: Bool, pill: Namespace.ID,
          close: @escaping () -> Void, interactive: Bool = true, grouped: Bool? = nil,
@@ -3854,6 +3866,7 @@ private struct SideRow: View, Equatable {
         self.interactive = interactive
         self.compact = compact
         self.titled = titled
+        folds = interactive && tab.canvas != nil && browser.canvasTerminals()[tab.id] != nil
         // Only the column's own row: the map of every space's rows (SideBar.pages)
         // holds this space's rows too, and a second field there took the keys
         // from this one, which ended the edit as soon as it began.
@@ -3873,7 +3886,7 @@ private struct SideRow: View, Equatable {
             && a.pill == b.pill && a.interactive == b.interactive && a.editing == b.editing
             && a.selected == b.selected && a.pickedAmongOthers == b.pickedAmongOthers
             && a.peek === b.peek && a.refusals == b.refusals
-            && a.grouped == b.grouped && a.compact == b.compact && a.titled == b.titled
+            && a.grouped == b.grouped && a.compact == b.compact && a.titled == b.titled && a.folds == b.folds
     }
 
     @State private var hovering = false
@@ -4063,6 +4076,11 @@ private struct SideRow: View, Equatable {
                 title
             }
 
+            if folds, !editing, let canvas = tab.canvas {
+                // Left of where the cross comes, which it never moves for.
+                CanvasRowEnd(browser: browser, tab: tab, canvas: canvas).padding(.trailing, status || peeking ? 0 : 24)
+            }
+
             if peeking, let page = peek {
                 // Under the pointer the cross takes its place, unless the
                 // ring already holds the end of the row.
@@ -4095,7 +4113,7 @@ private struct SideRow: View, Equatable {
         // beneath the cross, rather than being cut shorter, so its end
         // doesn't jump on each row the pointer passes.
         .mask {
-            if hovering && closable && !editing && !status {
+            if hovering && closable && !editing && !status && !folds {
                 HStack(spacing: 0) {
                     Rectangle()
                     LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
@@ -4201,6 +4219,11 @@ private struct SideRow: View, Equatable {
         if interactive, !editing, tab.pin != nil || prefs.tabPreviews { PinPreview.hover(over, tab: tab, in: browser) }
     }
 
+    /// Not under glass, Arc's card or a Bold space's, which are cards already;
+    /// nor in a light window, where an edge reads as one more line between
+    /// the column's sections.
+    private var plainCard: Bool { scheme == .dark && !liquid && !isArc && !greys.bold }
+
     @ViewBuilder
     private var ground: some View {
         if live {
@@ -4208,6 +4231,7 @@ private struct SideRow: View, Equatable {
                 // Under a pane of Liquid Glass, the glass is its ground.
                 // On Bold, the tab in front a card of the page's ground, as Arc's.
                 Rectangle().fill(liquid ? Color.clear : greys.sidebarRowLive(arc: isArc, dark: scheme == .dark))
+                if plainCard { LiveRowCard(radius: rowCorner) }
                 if prefs.showsReading {
                     GeometryReader { geo in
                         ReadingFill(meter: tab.meter, width: geo.size.width)
@@ -4230,8 +4254,8 @@ private struct SideRow: View, Equatable {
             }
             .clipShape(RoundedRectangle(cornerRadius: rowCorner, style: .continuous))
             .shadow(color: .black.opacity(!liquid && (isArc || greys.bold)
-                                          ? (isArc ? (scheme == .dark ? 0.22 : 0.07) : 0.12) : 0),
-                    radius: !liquid && (isArc || greys.bold) ? (isArc ? 4 : 2) : 0, y: 1)
+                                          ? (isArc ? (scheme == .dark ? 0.22 : 0.07) : 0.12) : plainCard ? 0.3 : 0),
+                    radius: !liquid && (isArc || greys.bold) ? (isArc ? 4 : 2) : plainCard ? 4 : 0, y: 1)
             .modifier(LiveMatch(id: LivePill.id(browser), in: pill, tab: tab.id, reading: prefs.showsReading))
         } else if selected {
             RoundedRectangle(cornerRadius: rowCorner, style: .continuous)

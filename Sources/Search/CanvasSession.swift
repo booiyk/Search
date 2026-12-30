@@ -112,6 +112,8 @@ private struct CanvasFile: Codable {
     var agentY: Double? = nil
     /// Nama kanvas. Kosong untuk kanvas pertama dan berkas lama.
     var name: String? = nil
+    /// Terminalnya dilipat di sidebar. Kosong untuk berkas lama: terbuka.
+    var folded: Bool? = nil
 }
 
 @MainActor
@@ -132,6 +134,13 @@ final class CanvasSession: ObservableObject {
     @Published private(set) var name: String?
     var title: String { name ?? AppLocalization.text("Canvas") }
     var isPrivate: Bool { file == nil }
+    /// Its terminals are put away under its row in the sidebar.
+    @Published private(set) var rowsFolded = false
+
+    func foldRows() {
+        rowsFolded.toggle()
+        save()
+    }
 
     /// The board as it was before a change, for ⌘Z and ⇧⌘Z; this run only.
     private struct Board: Equatable {
@@ -206,6 +215,7 @@ final class CanvasSession: ObservableObject {
                 agent = kind
             }
             name = saved.name
+            rowsFolded = saved.folded ?? false
             if let zoom = saved.zoom {
                 self.zoom = min(max(CGFloat(zoom), Self.zoomLimits.lowerBound), Self.zoomLimits.upperBound)
             }
@@ -238,7 +248,7 @@ final class CanvasSession: ObservableObject {
         guard let file, !gone else { return }
         let snapshot = CanvasFile(folders: folders, agent: agent.rawValue, zoom: Double(zoom),
                                   agentX: Double(agentOffset.x), agentY: Double(agentOffset.y),
-                                  name: name)
+                                  name: name, folded: rowsFolded ? true : nil)
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         try? data.write(to: file, options: .atomic)
     }
@@ -538,7 +548,8 @@ struct CanvasTabView: View {
 
     var body: some View {
         ZStack {
-            CanvasBackground()
+            // Under the window's title bar too, where the controls stay out.
+            CanvasBackground().ignoresSafeArea()
             if session.folders.isEmpty {
                 GeometryReader { proxy in
                     ScrollView {

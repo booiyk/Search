@@ -248,7 +248,8 @@ struct AgentMark: View {
             }
             .padding(1.5)
             .background(Circle().fill(Palette.ground))
-            .offset(x: 3, y: 3)
+            // The question is larger: further out, the icon still shows.
+            .offset(x: sign == .waiting ? 6 : 3, y: sign == .waiting ? 5 : 3)
             .allowsHitTesting(false)
             .accessibilityLabel(sign.title)
             .transition(.opacity)

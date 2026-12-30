@@ -48,7 +48,8 @@ extension CanvasAgent {
         switch self {
         case .codex: return "chevron.left.forwardslash.chevron.right"
         case .claude: return "asterisk"
-        case .opencode: return "terminal"
+        // Not "terminal", which is a shell with no agent in it.
+        case .opencode: return "curlybraces"
         case .custom: return "command"
         }
     }

@@ -723,9 +723,10 @@ extension Browser {
 
     /// The tabs the column draws loose, out of any group (SideBar.looseTabs).
     var looseRow: [Tab] {
-        guard prefs.usesTabGroups else { return displayedTabs.filter { $0.pin == nil } }
+        let away = foldedAway
+        guard prefs.usesTabGroups else { return displayedTabs.filter { $0.pin == nil && !away.contains($0.id) } }
         let loose = tabs(in: nil)
-        let off = hiddenRowIDs
+        let off = hiddenRowIDs.union(away)
         guard !off.isEmpty else { return loose }
         return loose.filter { !off.contains($0.id) }
     }

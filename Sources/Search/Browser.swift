@@ -9148,6 +9148,7 @@ final class Browser: NSObject, ObservableObject {
     /// stands, with each block settled under its canvas.
     func arrangeCanvasTabs() {
         guard tabs.contains(where: { $0.canvas != nil }) else { return }
+        numberCanvasTerminals()
         let groups = canvasTerminals()
         guard !groups.isEmpty else { return }
         let grouped = Set(groups.values.flatMap { $0.map(\.id) })
@@ -9259,6 +9260,11 @@ final class Browser: NSObject, ObservableObject {
     /// in a group are not among them. Tab cycling and selection ranges count
     /// these; number shortcuts also give folded groups a place of their own.
     var shownTabs: [Tab] {
+        let away = foldedAway
+        return away.isEmpty ? unfoldedTabs : unfoldedTabs.filter { !away.contains($0.id) }
+    }
+
+    private var unfoldedTabs: [Tab] {
         guard prefs.usesTabGroups else { return displayedTabs }
         let off = hiddenRowIDs
         let buckets = grouping(tabs)
@@ -9271,7 +9277,8 @@ final class Browser: NSObject, ObservableObject {
     /// is shown below its heading. Other tab navigation keeps using shownTabs.
     /// Number shortcuts and cycling count the same kinds of pins.
     var tabShortcutTargets: [(id: UUID, tab: Tab)] {
-        let all = numberedTabs
+        let away = foldedAway
+        let all = away.isEmpty ? numberedTabs : numberedTabs.filter { !away.contains($0.tab.id) }
         return prefs.tabKeyPins == .all && !hidesPins ? all : all.filter { countsForTabKeys($0.tab) }
     }
 

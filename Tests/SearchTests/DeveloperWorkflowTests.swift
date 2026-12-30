@@ -738,6 +738,68 @@ final class DeveloperWorkflowTests: XCTestCase {
         XCTAssertEqual(browser.announcement, AppLocalization.text("No agent is waiting for you"))
     }
 
+    func testACanvasFoldsItsTerminalsAwayAndNamesThemByFolder() async throws {
+        let wasSidebar = Shared.prefs.sidebar, wasGroups = Shared.prefs.usesTabGroups
+        defer { Shared.prefs.sidebar = wasSidebar; Shared.prefs.usesTabGroups = wasGroups }
+        Shared.prefs.sidebar = true
+        Shared.prefs.usesTabGroups = true
+        // The canvas the terminals belong to, open in a tab of this window.
+        let made = try canvas()
+        let head = browser.newTab()
+        XCTAssertTrue(head.openCanvas(id: made.id))
+        let session = try XCTUnwrap(head.canvas), node = try XCTUnwrap(session.folders.first)
+        let one = await session.launch(node, agent: .codex, in: browser)
+        let two = await session.launch(node, agent: .codex, another: true, in: browser)
+        let first = try XCTUnwrap(one), second = try XCTUnwrap(two)
+        sessions += [first, second].compactMap(\.terminal)
+        let place = (node.path as NSString).lastPathComponent
+        XCTAssertEqual(first.label, place, "its folder, not the program's words")
+        XCTAssertEqual(second.label, place + " 2")
+        XCTAssertEqual(first.terminal?.liveAgent, .codex)
+        first.name = "Mine"
+        XCTAssertEqual(first.label, "Mine")
+        first.name = nil
+        let other = browser.newTab()
+        other.draft = "kept"
+        browser.select(other)
+        XCTAssertEqual(browser.looseRow.filter { $0 === first || $0 === second }.count, 2)
+        let all = Set(browser.tabs.map(\.id))
+        browser.foldCanvas(head)
+        XCTAssertFalse(browser.looseRow.contains { $0 === first || $0 === second })
+        XCTAssertFalse(browser.shownTabs.contains { $0 === first }, "the keys pass over them too")
+        // The one you are on keeps its row.
+        browser.select(second)
+        XCTAssertTrue(browser.looseRow.contains { $0 === second })
+        XCTAssertFalse(browser.looseRow.contains { $0 === first })
+        // Counted among the rows in sight, a tab still goes where it is let go.
+        browser.select(other)
+        let to = try XCTUnwrap(browser.looseRow.firstIndex { $0 === head })
+        browser.move(other, within: nil, to: browser.looseSlot(to))
+        XCTAssertLessThan(try XCTUnwrap(browser.tabs.firstIndex { $0 === other }), try XCTUnwrap(browser.tabs.firstIndex { $0 === head }))
+        XCTAssertEqual(browser.looseSlot(browser.looseRow.count), browser.looseRow.count + 2, "past the last row is past them all")
+        // Put in order again with them out of sight, none is lost, with
+        // groups or without, and none from what is written down.
+        browser.newTab()
+        XCTAssertTrue(all.isSubset(of: browser.tabs.map(\.id)))
+        Shared.prefs.usesTabGroups = false
+        XCTAssertFalse(browser.looseRow.contains { $0 === first })
+        browser.moveDisplayedTab(other, to: browser.looseSlot(0) + browser.pinnedCount)
+        XCTAssertTrue(all.isSubset(of: browser.tabs.map(\.id)))
+        Shared.prefs.usesTabGroups = true
+        XCTAssertTrue(all.isSubset(of: browser.tabs.map(\.id)))
+        XCTAssertEqual(browser.allRows().values.reduce(into: Set<String>()) { $0.formUnion($1.terminalSessions) }
+            .intersection([first, second].compactMap { $0.terminal?.name }).count, 2)
+        XCTAssertEqual(browser.canvasTerminals()[head.id]?.count, 2)
+        // Remembered with the canvas, and only the sidebar folds.
+        XCTAssertTrue(CanvasSession(id: made.id).rowsFolded)
+        Shared.prefs.sidebar = false
+        XCTAssertTrue(browser.foldedAway.isEmpty)
+        Shared.prefs.sidebar = true
+        browser.foldCanvas(head)
+        XCTAssertFalse(CanvasSession(id: made.id).rowsFolded)
+        XCTAssertTrue(browser.looseRow.contains { $0 === first })
+    }
+
     func testAnAgentTypedAtThePromptIsForgottenWhenItLeaves() async throws {
         guard TerminalSession.tmuxPath != nil else { throw XCTSkip("tmux required") }
         let project = try XCTUnwrap(try canvas().folders.first)

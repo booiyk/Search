@@ -77,7 +77,7 @@ struct Page: View {
             if let canvas = tab.canvas {
                 PanePageView(tab: tab.id) {
                     CanvasTabView(session: canvas, browser: browser, privateTab: tab.shy)
-                        .background(Color(white: 0.07))
+                        .background(Palette.frame)
                 }
                     .id(ObjectIdentifier(canvas))
                     .clipShape(Metrics.cardOutline(corner, squareTop: squareTop))

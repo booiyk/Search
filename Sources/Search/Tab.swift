@@ -1550,6 +1550,18 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     /// at, until it is picked: its icon says so (Tab.agentSign), and the row
     /// blinks where it waits for you (AgentWaitingBlink, Design.swift).
     @Published var agentNews: TerminalNotice.Event?
+    /// The second or a later agent of its kind in one folder of a canvas.
+    @Published var terminalNumber: Int?
+    private var terminalSymbol: String?
+
+    /// The icon is the agent's while one is alive in the terminal.
+    private func wearAgent() {
+        guard let terminal else { return }
+        let agent = terminal.liveAgent, symbol = agent?.symbol ?? "terminal"
+        guard symbol != terminalSymbol else { return }
+        terminalSymbol = symbol
+        icon = NSImage(systemSymbolName: symbol, accessibilityDescription: agent?.title ?? "Terminal")
+    }
 
     /// x: kanvas yang hidup di tab ini (lihat CanvasSession.swift).
     @Published private(set) var canvas: CanvasSession?
@@ -1586,9 +1598,14 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
             guard let self, let browser = self.delegate as? Browser else { return }
             browser.open(url, foreground: true, from: self)
         }
-        terminalWatch = session.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+        terminalWatch = session.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+            // Once it has changed: which agent it is, if any.
+            DispatchQueue.main.async { self?.wearAgent() }
+        }
         terminal = session
-        icon = NSImage(systemSymbolName: "terminal", accessibilityDescription: "Terminal")
+        terminalSymbol = nil
+        wearAgent()
         return true
     }
     // Retain native selection and undo when SwiftUI takes the editor off stage.
@@ -1746,7 +1763,12 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     /// can't find your way back to.
     var label: String {
         if let name, !name.isEmpty { return name }
-        if let terminal { return terminal.title.isEmpty ? "Terminal" : terminal.title }
+        if let terminal {
+            // Its folder, which stays while a program's own title changes
+            // with every step. Home says nothing: there, the title.
+            if let place = terminal.place { return terminalNumber.map { "\(place) \($0)" } ?? place }
+            return terminal.title.isEmpty ? "Terminal" : terminal.title
+        }
         if let canvas { return canvas.title }
         if let page { return page.title }
         if atPinnedPage, let pinTitle, !pinTitle.isEmpty { return pinTitle }

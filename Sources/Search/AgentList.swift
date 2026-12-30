@@ -11,6 +11,12 @@ struct LiveAgent: Identifiable, Equatable {
     let folder: String
     var id: String { name }
 
+    /// "Codex · project"
+    static func title(_ kind: CanvasAgent?, folder: String) -> String {
+        let folder = (folder as NSString).lastPathComponent
+        return (kind?.title ?? AppLocalization.text("Agent")) + (folder.isEmpty ? "" : " · " + folder)
+    }
+
     static let format = "#{session_name}|#{@search-agent-state}|#{pane_current_command}|#{pane_current_path}"
 
     /// One started here says so in its session's option; one typed at the
@@ -77,6 +83,12 @@ final class AgentWatch: ObservableObject {
         for browser in Browsers.all { browser.forgetClosedTerminal(name) }
         TerminalSession.stop(name)
         agents.removeAll { $0.name == name }
+    }
+
+    func askToStop(_ name: String, title: String) {
+        Ask.sure(AppLocalization.format("Stop %@?", title),
+                 detail: AppLocalization.text("It ends where it is, and its terminal with it. The files it changed stay as they are."),
+                 confirm: AppLocalization.text("Stop")) { self.stop(name) }
     }
 
     /// Every pane on x's own tmux server. Empty with no server, nil with no tmux.
@@ -192,7 +204,8 @@ struct AgentsPanel: View {
                         VStack(spacing: 0) {
                             ForEach(listed) { agent in
                                 if agent != listed.first { Rule() }
-                                Row(agent: agent, go: { browser.showAgent(agent.name) }, stop: { stop(agent) })
+                                Row(agent: agent, go: { browser.showAgent(agent.name) },
+                                    stop: { watch.askToStop(agent.name, title: Row.title(agent)) })
                             }
                         }
                     }
@@ -219,12 +232,6 @@ struct AgentsPanel: View {
         }
     }
 
-    private func stop(_ agent: LiveAgent) {
-        Ask.sure(AppLocalization.format("Stop %@?", Row.title(agent)),
-                 detail: AppLocalization.text("It ends where it is, and its terminal with it. The files it changed stay as they are."),
-                 confirm: AppLocalization.text("Stop")) { watch.stop(agent.name) }
-    }
-
     private struct Row: View {
         let agent: LiveAgent
         let go: () -> Void
@@ -233,8 +240,7 @@ struct AgentsPanel: View {
 
         static func title(_ agent: LiveAgent) -> String {
             let kind = agent.agent ?? TerminalSession.agent(of: agent.name) ?? TerminalRecords[agent.name]?.agent
-            let folder = (agent.folder as NSString).lastPathComponent
-            return (kind?.title ?? AppLocalization.text("Agent")) + (folder.isEmpty ? "" : " · " + folder)
+            return LiveAgent.title(kind, folder: agent.folder)
         }
 
         private var activity: AgentActivity? { TerminalSession.activity(of: agent.name) }
